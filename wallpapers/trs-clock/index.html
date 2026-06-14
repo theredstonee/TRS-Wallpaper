@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Clock</title>
+<style>
+  *{margin:0;padding:0}html,body{width:100%;height:100%;overflow:hidden;cursor:none;
+    font-family:"Segoe UI",sans-serif;color:#f3f4f6;
+    background:radial-gradient(1000px 700px at 50% 50%,rgba(220,38,38,.12),transparent 60%),#0a0a0a}
+  .wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .time{font-size:18vw;font-weight:800;line-height:.95;letter-spacing:-2px;
+    text-shadow:0 0 60px rgba(220,38,38,.4)}
+  .time .sec{color:#dc2626}
+  .date{font-size:2vw;letter-spacing:10px;color:#9ca3af;margin-top:1.5vh;text-transform:uppercase}
+  .bar{margin-top:3vh;width:260px;height:4px;border-radius:2px;background:#1f2937;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#ef4444,#dc2626);width:0}
+  .logo{position:absolute;top:5vh;left:50%;transform:translateX(-50%);width:46px;height:46px;
+    border-radius:10px;box-shadow:0 0 22px rgba(220,38,38,.4)}
+</style>
+</head>
+<body>
+  <img class="logo" src="logo.png" alt="">
+  <div class="wrap">
+    <div class="time" id="time">00:00<span class="sec" id="sec">:00</span></div>
+    <div class="date" id="date">—</div>
+    <div class="bar"><i id="bar"></i></div>
+  </div>
+<script>
+const days=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const months=['Jan','Feb','März','Apr','Mai','Juni','Juli','Aug','Sep','Okt','Nov','Dez'];
+let paused=false;
+function tick(){
+  if(!paused){
+    const n=new Date(),p=x=>String(x).padStart(2,'0');
+    document.getElementById('time').firstChild.textContent=p(n.getHours())+':'+p(n.getMinutes());
+    document.getElementById('sec').textContent=':'+p(n.getSeconds());
+    document.getElementById('date').textContent=
+      days[n.getDay()]+', '+n.getDate()+'. '+months[n.getMonth()]+' '+n.getFullYear();
+    document.getElementById('bar').style.width=(n.getSeconds()/60*100)+'%';
+  }
+  requestAnimationFrame(tick);
+}
+tick();
+if(window.chrome&&window.chrome.webview)window.chrome.webview.addEventListener('message',e=>{
+  if(e.data.type==='visibility')paused=!e.data.visible;
+});
+</script>
+</body>
+</html>

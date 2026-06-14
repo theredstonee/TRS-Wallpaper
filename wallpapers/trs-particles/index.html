@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Particles</title>
+<style>
+  *{margin:0;padding:0}html,body{width:100%;height:100%;overflow:hidden;background:#0a0a0a;cursor:none}
+  canvas{display:block}
+  .badge{position:absolute;left:36px;bottom:30px;font-family:"Segoe UI",sans-serif;
+    color:#374151;font-size:13px;letter-spacing:4px}
+  .badge b{color:#dc2626}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="badge">TEAM <b>REDSTONEE</b></div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W,H,P=[],mouse={x:-999,y:-999},paused=false;
+function size(){W=cv.width=innerWidth;H=cv.height=innerHeight}
+size();addEventListener('resize',()=>{size();init()});
+function init(){P=[];const n=Math.min(140,Math.floor(W*H/14000));
+  for(let i=0;i<n;i++)P.push({x:Math.random()*W,y:Math.random()*H,
+    vx:(Math.random()-.5)*.5,vy:(Math.random()-.5)*.5});}
+init();
+addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY});
+function loop(){
+  if(!paused){
+    ctx.fillStyle='#0a0a0a';ctx.fillRect(0,0,W,H);
+    for(const p of P){
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;
+      const dx=p.x-mouse.x,dy=p.y-mouse.y,d=Math.hypot(dx,dy);
+      if(d<160){p.x+=dx/d*1.2;p.y+=dy/d*1.2;}
+    }
+    for(let i=0;i<P.length;i++){
+      for(let j=i+1;j<P.length;j++){
+        const a=P[i],b=P[j],d=Math.hypot(a.x-b.x,a.y-b.y);
+        if(d<130){ctx.strokeStyle=`rgba(220,38,38,${(1-d/130)*.5})`;ctx.lineWidth=1;
+          ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
+      }
+      ctx.beginPath();ctx.arc(P[i].x,P[i].y,2,0,7);
+      ctx.fillStyle='#ef4444';ctx.fill();
+    }
+  }
+  requestAnimationFrame(loop);
+}
+loop();
+if(window.chrome&&window.chrome.webview)window.chrome.webview.addEventListener('message',e=>{
+  if(e.data.type==='visibility')paused=!e.data.visible;
+});
+</script>
+</body>
+</html>

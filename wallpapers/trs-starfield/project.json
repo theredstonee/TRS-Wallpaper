@@ -1,0 +1,9 @@
+{
+  "title": "TRS Hyperspace",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Warp-Sternenfeld in Rot und Weiß — Flug durch den Hyperspace.",
+  "author": "TheRedStonee",
+  "tags": ["space", "stars", "warp"]
+}

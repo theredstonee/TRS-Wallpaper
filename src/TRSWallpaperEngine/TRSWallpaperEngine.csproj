@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>TRSWallpaper</AssemblyName>
+    <RootNamespace>TRSWallpaperEngine</RootNamespace>
+    <Version>1.0.0</Version>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Authors>TheRedStonee</Authors>
+    <Company>TheRedStonee</Company>
+    <Product>TRS Wallpaper</Product>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <!-- Single self-contained .exe: everything (runtime, native libs, wallpapers) in one file. -->
+  <PropertyGroup>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2849.39" />
+  </ItemGroup>
+
+  <!-- Ship the logo on disk (used by the manager title bar and generated preview posters). -->
+  <ItemGroup>
+    <Content Include="Assets\logo.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>Assets\logo.png</Link>
+    </Content>
+  </ItemGroup>
+
+  <!-- The wallpaper bundles are packed into Wallpapers.zip (by build.ps1 / generate step)
+       and embedded here. The library extracts it to %APPDATA% on first run, so a lone
+       .exe ships every wallpaper. -->
+  <ItemGroup Condition="Exists('Wallpapers.zip')">
+    <EmbeddedResource Include="Wallpapers.zip" LogicalName="TRSWallpaperEngine.Wallpapers.zip" Visible="false" />
+  </ItemGroup>
+
+</Project>

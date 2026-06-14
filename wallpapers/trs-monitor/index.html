@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRS System Monitor</title>
+<style>
+  :root{ --red:#dc2626; --red-light:#ef4444; --bg:#0a0a0a; }
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html,body{ width:100%; height:100%; overflow:hidden; background:var(--bg);
+    font-family:"Segoe UI",system-ui,sans-serif; color:#f3f4f6; cursor:none; }
+  body{ background:
+      radial-gradient(1200px 800px at 50% -10%, rgba(220,38,38,.18), transparent 60%),
+      radial-gradient(900px 600px at 90% 110%, rgba(220,38,38,.10), transparent 60%),
+      var(--bg); }
+  .wrap{ position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:4.5vh; }
+  header{ position:absolute; top:5vh; display:flex; align-items:center; gap:18px; }
+  header img{ width:54px; height:54px; border-radius:12px;
+    box-shadow:0 0 24px rgba(220,38,38,.45); }
+  header .t{ font-size:26px; font-weight:800; letter-spacing:.5px; }
+  header .t span{ color:var(--red); }
+  header .s{ font-size:12px; color:#6b7280; letter-spacing:3px; margin-top:2px; }
+  .gauges{ display:flex; gap:5vw; }
+  .gauge{ width:200px; text-align:center; }
+  .ring{ position:relative; width:200px; height:200px; }
+  .ring svg{ transform:rotate(-90deg); filter:drop-shadow(0 0 8px rgba(220,38,38,.5)); }
+  .ring .val{ position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; }
+  .ring .pct{ font-size:40px; font-weight:800; }
+  .ring .pct small{ font-size:18px; font-weight:600; color:#9ca3af; }
+  .gauge .lbl{ margin-top:14px; font-size:13px; letter-spacing:3px; color:#9ca3af; font-weight:700; }
+  .gauge .sub{ font-size:12px; color:#6b7280; margin-top:3px; }
+  .clock{ position:absolute; bottom:6vh; text-align:center; }
+  .clock .time{ font-size:64px; font-weight:800; line-height:1;
+    text-shadow:0 0 30px rgba(220,38,38,.35); }
+  .clock .date{ font-size:15px; color:#9ca3af; letter-spacing:4px; margin-top:8px; text-transform:uppercase; }
+  .track{ stroke:#1f2937; }
+  .prog{ stroke:url(#grad); transition:stroke-dashoffset .6s cubic-bezier(.4,0,.2,1); stroke-linecap:round; }
+  body.paused *{ animation-play-state:paused !important; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <img src="logo.png" alt="">
+      <div>
+        <div class="t">TRS <span>System Monitor</span></div>
+        <div class="s">THEREDSTONEE</div>
+      </div>
+    </header>
+
+    <div class="gauges" id="gauges"></div>
+
+    <div class="clock">
+      <div class="time" id="time">--:--</div>
+      <div class="date" id="date">—</div>
+    </div>
+  </div>
+
+<script>
+const R = 88, C = 2 * Math.PI * R;
+const metrics = [
+  { key:'cpu',  label:'CPU' },
+  { key:'ram',  label:'RAM' },
+  { key:'disk', label:'SPEICHER' },
+  { key:'net',  label:'NETZWERK' },
+];
+const els = {};
+const gWrap = document.getElementById('gauges');
+
+for (const m of metrics) {
+  const g = document.createElement('div'); g.className = 'gauge';
+  g.innerHTML = `
+    <div class="ring">
+      <svg width="200" height="200" viewBox="0 0 200 200">
+        <defs><linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#ef4444"/><stop offset="100%" stop-color="#dc2626"/>
+        </linearGradient></defs>
+        <circle class="track" cx="100" cy="100" r="${R}" fill="none" stroke-width="14"/>
+        <circle class="prog" cx="100" cy="100" r="${R}" fill="none" stroke-width="14"
+          stroke-dasharray="${C}" stroke-dashoffset="${C}"/>
+      </svg>
+      <div class="val"><div class="pct" data-pct>0<small>%</small></div></div>
+    </div>
+    <div class="lbl">${m.label}</div>
+    <div class="sub" data-sub>—</div>`;
+  gWrap.appendChild(g);
+  els[m.key] = { prog: g.querySelector('.prog'), pct: g.querySelector('[data-pct]'), sub: g.querySelector('[data-sub]') };
+}
+
+function setGauge(key, pct, text){
+  const e = els[key]; if(!e) return;
+  pct = Math.max(0, Math.min(100, pct||0));
+  e.prog.style.strokeDashoffset = C * (1 - pct/100);
+  e.pct.innerHTML = Math.round(pct) + '<small>%</small>';
+  if (text != null) e.sub.textContent = text;
+}
+
+function apply(d){
+  setGauge('cpu', d.cpu, d.cpu.toFixed(0) + '% Auslastung');
+  setGauge('ram', d.ram, `${d.ramUsedGb} / ${d.ramTotalGb} GB`);
+  setGauge('disk', d.disk, `${d.diskUsedGb} / ${d.diskTotalGb} GB`);
+  setGauge('net', d.net, `↓ ${d.netDownMbps}  ↑ ${d.netUpMbps} Mbit/s`);
+  document.getElementById('time').textContent = d.time;
+  document.getElementById('date').textContent = d.date;
+}
+
+// Receive live stats from the host (C#); fall back to local clock if running standalone.
+if (window.chrome && window.chrome.webview){
+  window.chrome.webview.addEventListener('message', e => {
+    const m = e.data;
+    if (m.type === 'stats') apply(m.data);
+    else if (m.type === 'visibility') document.body.classList.toggle('paused', !m.visible);
+  });
+}
+setInterval(() => {
+  const n = new Date();
+  if (document.getElementById('time').textContent === '--:--')
+    document.getElementById('time').textContent =
+      String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+}, 1000);
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Matrix</title>
+<style>
+  *{margin:0;padding:0}html,body{width:100%;height:100%;overflow:hidden;background:#000;cursor:none}
+  canvas{display:block}
+  .tag{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;
+    font-family:"Segoe UI",sans-serif;pointer-events:none}
+  .tag h1{font-size:56px;font-weight:800;color:#f3f4f6;letter-spacing:4px;
+    text-shadow:0 0 40px rgba(220,38,38,.6)}
+  .tag h1 span{color:#dc2626}
+  .tag p{color:#7f1d1d;letter-spacing:10px;font-size:13px;margin-top:10px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="tag"><h1>TRS<span>.</span></h1><p>REDSTONEE</p></div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const chars='TRSREDSTONEE01010アカサ▮▯<>{}/#@'.split('');
+let W,H,cols,drops=[],fs=16,paused=false;
+function size(){W=cv.width=innerWidth;H=cv.height=innerHeight;cols=Math.floor(W/fs);
+  drops=Array(cols).fill(0).map(()=>Math.random()*-H/fs);}
+size();addEventListener('resize',size);
+function loop(){
+  if(!paused){
+    ctx.fillStyle='rgba(0,0,0,.08)';ctx.fillRect(0,0,W,H);
+    ctx.font=fs+'px monospace';
+    for(let i=0;i<cols;i++){
+      const ch=chars[Math.floor(Math.random()*chars.length)];
+      const x=i*fs,y=drops[i]*fs;
+      ctx.fillStyle=Math.random()<.06?'#fca5a5':'#dc2626';
+      ctx.fillText(ch,x,y);
+      if(y>H&&Math.random()>.975)drops[i]=0;
+      drops[i]+=0.5;
+    }
+  }
+  requestAnimationFrame(loop);
+}
+loop();
+if(window.chrome&&window.chrome.webview)window.chrome.webview.addEventListener('message',e=>{
+  if(e.data.type==='visibility')paused=!e.data.visible;
+});
+</script>
+</body>
+</html>

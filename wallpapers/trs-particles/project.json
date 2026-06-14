@@ -1,0 +1,9 @@
+{
+  "title": "TRS Particle Network",
+  "type": "web",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Vernetzte rote Partikel, die auf die Maus reagieren. Interaktives Web-Wallpaper.",
+  "author": "TheRedStonee",
+  "tags": ["particles", "interactive", "web"]
+}

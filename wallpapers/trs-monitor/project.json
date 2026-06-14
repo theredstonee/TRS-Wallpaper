@@ -1,0 +1,10 @@
+{
+  "title": "TRS System Monitor",
+  "type": "monitor",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Live CPU, RAM, Speicher und Akku als Ring-Gauges mit Uhr — im RedMonitor-Look.",
+  "author": "TheRedStonee",
+  "tags": ["system", "monitor", "live"],
+  "liveStats": true
+}

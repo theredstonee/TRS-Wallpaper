@@ -1,0 +1,9 @@
+{
+  "title": "TRS Equalizer",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Animierte Equalizer-Bars mit rotem Verlauf und Spiegelung.",
+  "author": "TheRedStonee",
+  "tags": ["audio", "equalizer", "bars"]
+}

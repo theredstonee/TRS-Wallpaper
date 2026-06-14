@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Grid</title>
+<style>
+  *{margin:0;padding:0}html,body{width:100%;height:100%;overflow:hidden;cursor:none;
+    background:linear-gradient(#0a0a0a 0%,#1a0606 55%,#2a0808 100%)}
+  canvas{display:block;position:absolute;inset:0}
+  .sun{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);
+    width:300px;height:300px;border-radius:50%;
+    background:linear-gradient(#ef4444,#dc2626 45%,#7f1d1d);
+    box-shadow:0 0 120px rgba(220,38,38,.6);overflow:hidden}
+  .sun::after{content:"";position:absolute;left:0;right:0;bottom:0;height:55%;
+    background:repeating-linear-gradient(#0a0a0a00 0 14px,#1a0606 14px 20px)}
+  .t{position:absolute;left:50%;top:20%;transform:translateX(-50%);text-align:center;
+    font-family:"Segoe UI",sans-serif;width:100%}
+  .t h1{font-size:46px;font-weight:800;letter-spacing:6px;color:#fff;text-shadow:0 0 24px rgba(239,68,68,.8)}
+  .t h1 span{color:#fca5a5}
+</style>
+</head>
+<body>
+<div class="sun"></div>
+<div class="t"><h1>TEAM <span>REDSTONEE</span></h1></div>
+<canvas id="c"></canvas>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W,H,off=0,paused=false;
+function size(){W=cv.width=innerWidth;H=cv.height=innerHeight}
+size();addEventListener('resize',size);
+function loop(){
+  if(!paused){
+    ctx.clearRect(0,0,W,H);
+    const hz=H*0.5;
+    ctx.strokeStyle='rgba(220,38,38,.6)';ctx.lineWidth=1.5;
+    // vertical lines converging to center
+    for(let i=-14;i<=14;i++){
+      const x=W/2+i*60;
+      ctx.beginPath();ctx.moveTo(W/2+i*8,hz);ctx.lineTo(x*1.6-W*0.3,H);ctx.stroke();
+    }
+    // horizontal lines moving toward viewer
+    off=(off+1.6)%48;
+    for(let y=hz;y<H;){
+      const p=(y-hz)/(H-hz);
+      ctx.globalAlpha=p;
+      ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
+      y+=8+p*40;
+    }
+    ctx.globalAlpha=1;
+  }
+  requestAnimationFrame(loop);
+}
+loop();
+if(window.chrome&&window.chrome.webview)window.chrome.webview.addEventListener('message',e=>{
+  if(e.data.type==='visibility')paused=!e.data.visible;
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "title": "TRS Clock",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Große, minimalistische Uhr mit Datum und rotem Sekunden-Akzent.",
+  "author": "TheRedStonee",
+  "tags": ["clock", "minimal", "time"]
+}

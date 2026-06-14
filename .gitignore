@@ -1,0 +1,17 @@
+# Build output
+bin/
+obj/
+publish/
+dist/
+
+# Generated embedded payload
+src/TRSWallpaperEngine/Wallpapers.zip
+
+# IDE
+.vs/
+.idea/
+*.user
+
+# OS
+Thumbs.db
+desktop.ini

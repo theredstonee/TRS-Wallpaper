@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Equalizer</title>
+<style>
+  *{margin:0;padding:0}html,body{width:100%;height:100%;overflow:hidden;background:#0a0a0a;cursor:none}
+  canvas{display:block}
+  .t{position:absolute;top:8vh;left:0;right:0;text-align:center;font-family:"Segoe UI",sans-serif}
+  .t h1{font-size:40px;font-weight:800;color:#f3f4f6;letter-spacing:4px}
+  .t h1 span{color:#dc2626}
+  .t p{color:#6b7280;letter-spacing:8px;font-size:12px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="t"><h1>TRS <span>SOUND</span></h1><p>EQUALIZER</p></div>
+<canvas id="c"></canvas>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W,H,paused=false,t=0;
+const N=64, phase=[], freq=[];
+for(let i=0;i<N;i++){phase[i]=Math.random()*7;freq[i]=.03+Math.random()*.06;}
+function size(){W=cv.width=innerWidth;H=cv.height=innerHeight}
+size();addEventListener('resize',size);
+function loop(){
+  if(!paused){
+    ctx.clearRect(0,0,W,H);
+    const bw=W/N, base=H*0.78;
+    for(let i=0;i<N;i++){
+      const env=Math.sin((i/N)*Math.PI); // taller in middle
+      let h=(Math.sin(t*freq[i]+phase[i])*.5+.5);
+      h*= (Math.sin(t*.02+i)*.25+.75);
+      const bh=(0.08+h*0.62*env)*H;
+      const x=i*bw+bw*0.18, w=bw*0.64;
+      const g=ctx.createLinearGradient(0,base-bh,0,base);
+      g.addColorStop(0,'#ef4444');g.addColorStop(1,'#7f1d1d');
+      ctx.fillStyle=g;
+      roundRect(x,base-bh,w,bh,3);ctx.fill();
+      // reflection
+      ctx.globalAlpha=.15;
+      roundRect(x,base+4,w,bh*.4,3);ctx.fill();
+      ctx.globalAlpha=1;
+    }
+    t++;
+  }
+  requestAnimationFrame(loop);
+}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+loop();
+if(window.chrome&&window.chrome.webview)window.chrome.webview.addEventListener('message',e=>{
+  if(e.data.type==='visibility')paused=!e.data.visible;
+});
+</script>
+</body>
+</html>

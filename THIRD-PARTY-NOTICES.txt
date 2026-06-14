@@ -1,0 +1,48 @@
+TRS Wallpaper — Third-Party Notices
+====================================
+
+Diese Anwendung enthält bzw. nutzt die folgenden Drittanbieter-Komponenten.
+Die jeweiligen Lizenzbedingungen gelten für diese Komponenten.
+
+-------------------------------------------------------------------------------
+1) Microsoft .NET Runtime (self-contained, win-x64)
+-------------------------------------------------------------------------------
+© Microsoft Corporation. Alle Rechte vorbehalten.
+Lizenz: MIT License (.NET Runtime/Libraries) sowie die .NET Library License.
+        https://github.com/dotnet/runtime/blob/main/LICENSE.TXT
+        https://dotnet.microsoft.com/
+
+Die .NET-Laufzeit ist in dieser Anwendung als self-contained Bestandteil
+enthalten und wird gemäß den oben genannten Bedingungen weitergegeben.
+
+-------------------------------------------------------------------------------
+2) Microsoft Edge WebView2 (SDK + Runtime)
+-------------------------------------------------------------------------------
+© Microsoft Corporation. Alle Rechte vorbehalten.
+Lizenz: Microsoft Software License Terms / WebView2 SDK Redistribution Terms.
+        https://developer.microsoft.com/microsoft-edge/webview2/
+
+Die WebView2-SDK-Assemblies (Microsoft.Web.WebView2.*) werden gemäß den
+Microsoft-Bedingungen mitgeliefert. Die WebView2-Runtime ist Bestandteil von
+Windows 11 bzw. wird separat von Microsoft bereitgestellt und nicht von dieser
+Anwendung weitergegeben.
+
+-------------------------------------------------------------------------------
+3) Segoe UI / Segoe MDL2 Assets (Schriftarten)
+-------------------------------------------------------------------------------
+© Microsoft Corporation.
+Diese Schriftarten werden NICHT mitgeliefert. Die Anwendung verweist lediglich
+auf die im Betriebssystem (Windows) installierten Schriften und nutzt sie zur
+Darstellung. Es findet keine Weitergabe der Schriftdateien statt.
+
+-------------------------------------------------------------------------------
+Eigene Inhalte
+-------------------------------------------------------------------------------
+Logo, Name "TRS Wallpaper" / "TheRedStonee" sowie alle mitgelieferten Wallpaper
+wurden von TheRedStonee selbst erstellt.
+
+Hinweis zu importierten Inhalten: Für selbst hinzugefügte Wallpaper
+(Videos, Bilder, GIFs, HTML) ist der jeweilige Nutzer verantwortlich; es dürfen
+nur Inhalte verwendet werden, an denen die erforderlichen Rechte bestehen.
+
+© TheRedStonee — TRS Wallpaper v1.0
