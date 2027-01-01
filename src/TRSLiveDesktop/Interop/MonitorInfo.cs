@@ -13,6 +13,17 @@ public sealed record MonitorInfo(string Key, int Number, System.Drawing.Rectangl
             .Select((s, i) => new MonitorInfo(StableKey(s.DeviceName), i + 1, s.Bounds, s.Primary))
             .ToList();
 
+    public JsonObject AreaWithin(IReadOnlyCollection<MonitorInfo> group, long epoch)
+    {
+        var all = group.Select(m => m.Bounds).Aggregate(System.Drawing.Rectangle.Union);
+        var anchor = (group.FirstOrDefault(m => m.Primary) ?? group.First()).Bounds;
+        return new JsonObject
+        {
+            ["w"] = all.Width, ["h"] = all.Height, ["x"] = Bounds.X - all.X, ["y"] = Bounds.Y - all.Y, ["mw"] = Bounds.Width, ["mh"] = Bounds.Height,
+            ["ax"] = anchor.X - all.X, ["ay"] = anchor.Y - all.Y, ["aw"] = anchor.Width, ["ah"] = anchor.Height, ["epoch"] = epoch
+        };
+    }
+
     public JsonObject SafeArea()
     {
         var work = Screen.AllScreens.FirstOrDefault(s => s.Bounds == Bounds)?.WorkingArea ?? Bounds;

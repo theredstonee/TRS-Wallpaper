@@ -1,0 +1,40 @@
+{
+  "title": "TRS Wolkenmeer",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Ein Flug über den Wolken im Morgenlicht. Ein Panorama über alle Monitore.",
+  "author": "TheRedStonee",
+  "tags": [
+    "panorama",
+    "3d",
+    "ruhig",
+    "natur"
+  ],
+  "span": true,
+  "mouse": true,
+  "transition": "burn",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Morgenlicht",
+      "type": "color",
+      "value": "#ffad6b"
+    },
+    {
+      "key": "color2",
+      "label": "Himmel",
+      "type": "color",
+      "value": "#5f8fe0"
+    },
+    {
+      "key": "amount",
+      "label": "Wolkendichte",
+      "type": "range",
+      "min": 40,
+      "max": 160,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "title": "TRS Polarlicht",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Nordlichter tanzen über einem stillen Bergsee. Ein Panorama über alle Monitore.",
+  "author": "TheRedStonee",
+  "tags": [
+    "panorama",
+    "3d",
+    "ruhig",
+    "natur"
+  ],
+  "span": true,
+  "mouse": true,
+  "transition": "vortex",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Nordlicht",
+      "type": "color",
+      "value": "#4dffa6"
+    },
+    {
+      "key": "color2",
+      "label": "Oberkante",
+      "type": "color",
+      "value": "#9a5cff"
+    },
+    {
+      "key": "strength",
+      "label": "Stärke",
+      "type": "range",
+      "min": 30,
+      "max": 180,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

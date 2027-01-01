@@ -135,7 +135,7 @@ public sealed class UiBridge : IDisposable
             {
                 ["key"] = m.Key, ["number"] = m.Number, ["primary"] = m.Primary,
                 ["x"] = m.Bounds.X, ["y"] = m.Bounds.Y, ["w"] = m.Bounds.Width, ["h"] = m.Bounds.Height,
-                ["safe"] = m.SafeArea(), ["wallpaper"] = Controller.AssignedId(m)
+                ["safe"] = m.SafeArea(), ["span"] = Controller.SpanFor(m), ["wallpaper"] = Controller.AssignedId(m)
             }).ToArray()),
             ["wallpapers"] = new JsonArray(Library.LoadAll().Select(Describe).ToArray())
         };

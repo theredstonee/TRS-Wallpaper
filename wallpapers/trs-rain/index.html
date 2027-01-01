@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Regenfenster</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0a0c14;cursor:none}
+</style>
+</head>
+<body>
+<script>
+trs.paint(`
+uniform vec3 lamps, night; uniform float rain;
+vec3 town(vec2 p, float blur) {
+  float y = p.y + .12; vec3 c = mix(night * .13 + lamps * .028, night * .035, smoothstep(-.1, .62, y)) * (.75 + .5 * fbm(p * 1.5 + time * .01)); c = mix(c, night * .05 + vec3(.004), smoothstep(-.06, -.5, y));
+  for (int l = 0; l < 4; l++) {
+    float k = float(l), n = 4.2 + k * 2.4; vec2 q = vec2(p.x * n + k * 5.3, y * n * 1.1 + k * 1.7), cell = floor(q);
+    for (int j = 0; j < 9; j++) { vec2 id = cell + vec2(j % 3, j / 3) - 1., r = hash2(id + k * 19.); float s = hash(id + k * 7. + 3.), h = (id.y + .5 - k * 1.7) / (n * 1.1); if (s < .30 + .68 * smoothstep(.0, .36, abs(h + .02))) continue;
+      float size = mix(.05, .18 + .20 * r.x * r.x, blur), dist = length(q - id - .2 - r * .6), disc = smoothstep(size, size * mix(.3, .74, blur), dist) * (.72 + .5 * smoothstep(size * .55, size * .95, dist)); vec3 tint = r.y < .62 ? lamps * (.8 + .5 * r.x) : r.y < .76 ? vec3(1., .10, .05) : r.y < .90 ? mix(lamps, vec3(1., .9, .7), .75) : night * 2.6 + .12;
+      c += tint * disc * (.025 + .55 * pow(s, 7.)) * mix(2.6, 1., blur) * (.9 + .1 * sin(time * (1. + s) + s * 40.)) / (1. + k * .25); }
+  }
+  return c;
+}
+float bead(vec2 q, float r) { return max(0., 1. - dot(q, q) / (r * r)); }
+vec2 glass(vec2 p) {
+  float h = 0., wet = 0.;
+  for (int l = 0; l < 2; l++) { float k = float(l), n = 15. + k * 17.; vec2 q = p * n + k * 31., cell = floor(q), r = hash2(cell + k * 3.); float s = hash(cell + 9.), life = fract(time * .03 * (.5 + s) + s * 7.), size = (.05 + .20 * s * s * s) * smoothstep(0., .25, life) * smoothstep(1., .85, life) * step(1. - .75 * rain, r.x + .15); vec2 o = fract(q) - .32 - r * .36; o.x *= 1. + .25 * sin(o.y * 9. + s * 20.); h += bead(o, size + .001) * .5 / (1. + k); }
+  for (int l = 0; l < 3; l++) {
+    float k = float(l), n = 5.5 + k * 3.4; vec2 q = vec2(p.x * n + k * 7.7, p.y); float cell = floor(q.x), s = hash(vec2(cell, k * 5. + 1.)); if (s > .62 * rain + .12) continue; float pace = .055 + .10 * hash(vec2(cell, k + 9.)), t = time * pace + s * 19., turnNo = floor(t), f = fract(t), slip = f + .09 * sin(f * 18.85) * (1. - f) , y = .82 - slip * 1.75 * 1.05, sway = (noise(vec2(p.y * 5. + cell * 3., turnNo)) - .5) * .5, x = fract(q.x) - .5 - (hash(vec2(cell, turnNo + k)) - .5) * .35 - sway;
+    vec2 o = vec2(x / n, p.y - y); float size = (.0125 + .009 * hash(vec2(cell, turnNo))) / (1. + k * .3); h += bead(vec2(o.x, o.y * (o.y > 0. ? .52 : .85)), size) * 1.15; float trail = smoothstep(size * .75, size * .3, abs(o.x)) * step(0., o.y) * smoothstep(.62, 0., o.y); wet = max(wet, trail); float beads = fract(p.y * 46. + s * 9.) - .5; h += bead(vec2(o.x * 1.2, beads / 46.), size * .5 * smoothstep(.6, .05, o.y)+.0001) * step(size, o.y) * .55 * step(.35, hash(vec2(floor(p.y * 46. + s * 9.), cell)));
+  }
+  return vec2(h, wet);
+}
+vec3 scene(vec2 p) {
+  float e = .0013; vec2 g = glass(p), dx = glass(p + vec2(e, 0.)), dy = glass(p + vec2(0., e)); vec2 n = vec2(dx.x - g.x, dy.x - g.x) / e * .0045; float drop = smoothstep(.02, .22, g.x), clear = max(drop, g.y * .75);
+  vec2 view = p + mouse * .02; vec3 mist = town(view, 1.) * .92 + night * .035, sharp = town(vec2(view.x, view.y * .6 - .05) - n * .85, .55) * 1.7; vec3 c = mix(mist, sharp, clear);
+  c += lamps * .035 * exp(-pow((p.y + .12) * 3.2, 2.));
+  float rim = smoothstep(.28, .02, g.x) * step(.012, g.x); c *= 1. - rim * .22; c += vec3(.75, .85, 1.) * pow(max(0., dot(normalize(vec3(-n * 9., 1.)), normalize(vec3(-.4, .75, .55)))), 26.) * drop * .32;
+  return c;
+}`, () => ({ lamps: trs.light(trs.prop('color', '#ff9a4d')), night: trs.light(trs.prop('color2', '#2c4a86')), rain: trs.prop('rain', 100) / 100 }), { bloom: .35, vignette: .35, maxPixels: 1700000, fps: 30 });
+</script>
+</body>
+</html>

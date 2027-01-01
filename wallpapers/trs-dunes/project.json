@@ -1,0 +1,40 @@
+{
+  "title": "TRS Dünen",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Wind treibt Sand über endlose Dünen im Gegenlicht. Ein Panorama über alle Monitore.",
+  "author": "TheRedStonee",
+  "tags": [
+    "panorama",
+    "3d",
+    "ruhig",
+    "natur"
+  ],
+  "span": true,
+  "mouse": true,
+  "transition": "strips",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Sand",
+      "type": "color",
+      "value": "#e0925a"
+    },
+    {
+      "key": "color2",
+      "label": "Himmel",
+      "type": "color",
+      "value": "#7a8fc4"
+    },
+    {
+      "key": "wind",
+      "label": "Wind",
+      "type": "range",
+      "min": 20,
+      "max": 200,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

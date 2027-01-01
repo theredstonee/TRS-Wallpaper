@@ -19,7 +19,7 @@ public static class WebViewHub
     private static string? _transition;
 
     public static string TransitionScript => _transition ??= File.ReadAllText(Path.Combine(AppPaths.WebFolder, "transition.js"));
-    public static string RuntimeScript => _runtime ??= File.ReadAllText(Path.Combine(AppPaths.WebFolder, "runtime.js"));
+    public static string RuntimeScript => _runtime ??= string.Join('\n', new[] { "runtime.js", "engine.js" }.Select(name => File.ReadAllText(Path.Combine(AppPaths.WebFolder, name))));
 
     public static Task<CoreWebView2Environment> GetEnvironmentAsync()
     {

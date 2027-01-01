@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Umlaufbahn</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#02030a;cursor:none}
+</style>
+</head>
+<body>
+<script>
+trs.paint(`
+uniform vec3 air, lamps; uniform float light;
+float terrain(vec3 q) { return fbm(q * 2.6 + 3.) * .64 + fbm(q * 13.) * .35; }
+vec3 stars(vec3 d) {
+  vec3 c = vec3(0.);
+  for (int i = 0; i < 3; i++) { vec2 q = vec2(atan(d.x, d.z), d.y * 1.2) * (60. + float(i) * 70.), cell = floor(q), r = hash2(cell + float(i) * 17.); float s = hash(cell + 3.), size = .035 + .09 * s * s * s * s; c += smoothstep(size, size * .2, length(fract(q) - .2 - r * .6)) * step(.6, r.x) * (.12 + 2.6 * pow(s, 6.)) * mix(vec3(.65, .8, 1.), vec3(1., .85, .68), r.y); }
+  float way = exp(-pow(dot(d, normalize(vec3(-.35, .8, -.25))) * 3. - .9, 2.) * 2.), dust = fbm(d * 7.); return c * (.45 + way * 1.2) + way * (vec3(.05, .055, .085) * smoothstep(.25, .75, dust) + vec3(.05, .03, .025) * smoothstep(.5, .8, fbm(d * 13.)));
+}
+vec3 scene(vec2 p) {
+  vec3 d = normalize(vec3(p.x * .52, p.y * .52, 1.)); d.yz = turn(.08 + mouse.y * .02) * d.yz; d.xz = turn(mouse.x * .02) * d.xz; d.xy = turn(.05) * d.xy;
+  float R = 6.37, H = .17; vec3 o = vec3(0., R + .62, 0.), sun = normalize(vec3(.42, -.05 + .26 * sin(time * .021), .8)); d.yz = turn(.40) * d.yz;
+  vec3 c = stars(d); float b = dot(o, d), s = dot(d, sun);
+  c += vec3(1., .93, .82) * (smoothstep(.99994, .99997, s) * 30. + pow(max(0., s), 5000.) * 1.2 + pow(max(0., s), 260.) * .10);
+  float disc = b * b - dot(o, o) + R * R, top = b * b - dot(o, o) + (R + H * 2.6) * (R + H * 2.6), hit = disc > 0. && b < 0. ? -b - sqrt(disc) : -1.;
+  if (hit > 0.) {
+    vec3 n = (o + d * hit) / R, q = n; q.yz = turn(time * .0045) * q.yz; q.xy = turn(.5) * q.xy;
+    float ndl = dot(n, sun), day = smoothstep(-.05, .22, ndl), t = terrain(q), e = .004, coast = smoothstep(.505, .525, t); vec3 side = sun; side.yz = turn(time * .0045) * side.yz; side.xy = turn(.5) * side.xy; float relief = clamp(1. + (t - terrain(q + side * e)) * coast * 9., .35, 1.8);
+    vec3 green = mix(vec3(.030, .085, .022), vec3(.26, .19, .09), smoothstep(.42, .66, fbm(q * 4.5 + 9.))); green = mix(green, vec3(.34, .31, .29), smoothstep(.64, .74, t)); vec3 sea = mix(vec3(.004, .018, .05), vec3(.01, .07, .1), smoothstep(.44, .515, t)), ground = mix(sea, green, coast);
+    vec3 w = q * 3.1 + fbm(q * 2.5 + time * .002) * 1.6; float cloud = smoothstep(.47, .70, fbm(w * 1.6 + fbm(w * 3.) * .9) * .68 + fbm(q * 22. + time * .003) * .34), shade = cloud * .6;
+    vec3 warmth = mix(vec3(1., .42, .16), vec3(1., .97, .92), smoothstep(-.02, .15, ndl)), lit = ground * (1. - shade * .45) * max(0., ndl) * relief * warmth * 2.6;
+    lit += warmth * pow(max(0., dot(reflect(d, n), sun)), 90.) * (1. - coast) * (1. - cloud) * 1.6 * day; lit = mix(lit, vec3(.85) * warmth * (smoothstep(-.06, .9, ndl) * 1.5 + .003), cloud * .9);
+    float town = smoothstep(.56, .86, noise(q * 27.) * .6 + noise(q * 90.) * .4) * coast, dots = pow(noise(q * 520.), 7.) * 12. + pow(noise(q * 1300.), 6.) * 9. + .05; lit += lamps * town * dots * (1. - day) * (1. - cloud * .8) * 2.6; lit += (ground * .05 + cloud * .018) * vec3(.5, .7, 1.) * (1. - day); c = lit * light;
+    float lane = 1. - max(0., dot(n, -d)); vec3 scatter = air * smoothstep(-.10, .30, ndl) + vec3(1., .35, .12) * smoothstep(-.14, .03, ndl) * smoothstep(.18, .02, ndl) * .8 * pow(lane, 4.); c = mix(c, scatter * 1.05 * light, pow(lane, 5.) * .8 + .03);
+  } else if (b < 0.) {
+    vec3 n = normalize(o - d * b); float miss = length(o - d * b) - R, ndl = dot(n, sun), near = exp(-miss / (H * .30)), wide = exp(-miss / (H * .95)), lit = smoothstep(-.2, .28, ndl), dusk = smoothstep(-.20, -.02, ndl) * smoothstep(.28, .0, ndl);
+    c = c * (1. - near * .9) + (air * (near * 1.15 + wide * .38) * lit + vec3(1., .42, .15) * near * dusk * 1.1 + vec3(.1, .4, .2) * wide * .022) * light; c += vec3(1., .55, .25) * pow(max(0., s), 60.) * near * 1.9 * light;
+  }
+  for (int i = 0; i < 3; i++) { float k = float(i), run = fract(time * (.006 + k * .0021) + k * .37), x = mix(stage.x - .1, stage.y + .1, run); vec2 a = vec2(x, .30 - k * .07 + .1 * sin(x * .8 + k * 2.)); c += vec3(1., .95, .9) * smoothstep(.0022, .0004, length(p - a)) * (1. + .6 * sin(time * 3. + k)) * 1.6; }
+  return c;
+}`, () => ({ air: trs.light(trs.prop('color', '#4f9dff')), lamps: trs.light(trs.prop('color2', '#ffb35c')), light: trs.prop('light', 100) / 100 }), { bloom: .55, vignette: .2, maxPixels: 1600000, fps: 30 });
+</script>
+</body>
+</html>

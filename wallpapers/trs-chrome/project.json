@@ -1,0 +1,37 @@
+{
+  "title": "TRS Flüssigmetall",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Tropfen aus flüssigem Chrom verschmelzen und treiben über alle Monitore.",
+  "author": "TheRedStonee",
+  "tags": [
+    "panorama",
+    "3d",
+    "abstrakt",
+    "interaktiv"
+  ],
+  "span": true,
+  "mouse": true,
+  "transition": "ball",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Erstes Licht",
+      "type": "color",
+      "value": "#ff5a3c"
+    },
+    {
+      "key": "color2",
+      "label": "Zweites Licht",
+      "type": "color",
+      "value": "#3f7bff"
+    },
+    {
+      "key": "background",
+      "label": "Hintergrund",
+      "type": "color",
+      "value": "#2a2e3c"
+    }
+  ]
+}

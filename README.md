@@ -1,7 +1,7 @@
 # TRS Live Desktop
 
 Animierte Hintergründe für Windows im **TheRedStonee**-Design: dunkel, rot und hinter deinen
-Desktop-Icons. Mit 35 Wallpapern, eigenem Ersteller und einem eigenen Bild für jeden Monitor.
+Desktop-Icons. Mit 45 Wallpapern, eigenem Ersteller und einem eigenen Bild für jeden Monitor.
 
 ![TRS Crystals](wallpapers/trs-crystals/preview.png)
 
@@ -28,10 +28,11 @@ Wallpaper, Einstellungen und Autostart.
 - Ein Hintergrund für alle Monitore oder für jeden ein eigener
 - Ersteller mit Bildern, Videos, Text, Uhr, Formen, 3D-Körpern, Partikeln, Cover, Liedtext und Systemwerten
 - Farben, Texte und Tempo anpassen, ohne etwas zu programmieren
+- Panorama-Wallpaper: ein durchgehendes Bild über alle Monitore, auch wenn sie verschieden groß sind
 - Echte 3D-Wallpaper und Wallpaper, die auf Musik oder die Maus reagieren
 - Zeigt das laufende Lied samt Cover, zum Beispiel aus Spotify, ohne Anmeldung
 - Musik anhalten und weiterschalten, direkt in der App oder über das Symbol im Infobereich
-- Neun Wechsel-Animationen auf dem Monitor, auf Wunsch für jedes Wallpaper eine eigene
+- Neun Wechsel-Animationen, die über alle Monitore laufen, auf Wunsch für jedes Wallpaper eine eigene
 - Teilen als `.trswall`-Datei
 - Texte und Musikbalken bleiben über der Taskleiste, auf jedem Monitor
 - Wählbare Bildrate
@@ -42,6 +43,16 @@ Wallpaper, Einstellungen und Autostart.
 
 | Name | Beschreibung |
 |------|--------------|
+| TRS Ozean | Panorama: offenes Meer im Abendlicht |
+| TRS Polarlicht | Panorama: Polarlicht über Bergen und einem See |
+| TRS Umlaufbahn | Panorama: Erde aus dem All mit Tag, Nacht und Städten |
+| TRS Wolkenmeer | Panorama: Flug über ein Wolkenmeer |
+| TRS Seide | Panorama: fließender Seidenstoff |
+| TRS Tiefsee | Panorama: Tiefsee mit Lichtstrahlen |
+| TRS Regenfenster | Panorama: Regen an der Scheibe vor einer Stadt |
+| TRS Flüssigmetall | Panorama: flüssiges Metall, das verschmilzt |
+| TRS Glaskugeln | Panorama: Glaskugeln mit echter Lichtbrechung |
+| TRS Dünen | Panorama: Wüstendünen im Streiflicht |
 | TRS System Monitor | CPU, RAM, Speicher und Netzwerk live |
 | TRS Logo Pulse | Logo mit pulsierenden Ringen |
 | TRS Particle Network | Vernetzte Partikel |
@@ -94,6 +105,7 @@ Am einfachsten baust du einen im **Ersteller** oder ziehst eine Datei in das Fen
   "liveStats": false,
   "audio": true,
   "mouse": false,
+  "span": false,
   "media": false,
   "properties": [
     { "key": "color", "label": "Farbe", "type": "color", "value": "#dc2626" },
@@ -116,6 +128,18 @@ trs.on('stats', s => console.log(s.cpu, s.ram));   // mit "liveStats": true
 trs.on('mouse', m => console.log(m.x, m.y));       // mit "mouse": true, Werte 0 bis 1
 console.log(trs.safe.bottom);                      // Höhe der Taskleiste in Pixeln, in CSS: var(--safe-bottom)
 ```
+
+Mit `"span": true` läuft ein Hintergrund als ein Bild über alle Monitore, auf denen er liegt. `trs.span` nennt den
+Ausschnitt dieses Monitors, `trs.clock()` ist auf allen gleich. Für Shader gibt es `trs.paint`, das beides schon berücksichtigt:
+
+```js
+trs.paint(`
+  uniform vec3 tint;
+  vec3 scene(vec2 p) { return tint * (.5 + .5 * sin(p.x * 4. + time)) * smoothstep(.5, .0, abs(p.y)); }
+`, () => ({ tint: trs.light(trs.prop('color', '#dc2626')) }), { bloom: .4, fps: 30 });
+```
+
+`p` ist in Bildschirmhöhen gemessen, der Hauptmonitor liegt in der Mitte.
 
 Arten für `properties`: `color`, `range`, `text`, `toggle`, `select` und `image`.
 

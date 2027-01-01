@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Flüssigmetall</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0c0d12;cursor:none}
+</style>
+</head>
+<body>
+<script>
+trs.paint(`
+uniform vec3 one, two, ground; const int N = 15; vec4 drops[N];
+float shape(vec3 q) { float v = 0., best = 9.; for (int i = 0; i < N; i++) { float d = length(q - drops[i].xyz) - drops[i].w; best = min(best, d); v += exp(-d * 5.2); } return min(-log(v) / 5.2, best + .25) + .010 * sin(q.x * 5. + time * .7) * sin(q.y * 4. - time * .5) * sin(q.z * 5.); }
+vec3 studio(vec3 r, vec3 q) {
+  vec3 w = r * 1.15 + q * .22; float flow = noise(w * 1.1 + vec3(0., time * .05, 0.)), veil = noise(w * vec3(.9, 2.6, .9) + flow * 1.6 + 5.) * .8 + .1, up = smoothstep(-.9, 1., r.y); vec3 c = mix(ground * .22, ground * 2.1 + .10, up);
+  c += vec3(1., .97, .93) * smoothstep(.42, .80, veil) * (.22 + 1.5 * up * up); c += one * smoothstep(.2, 1., -r.x + .35 * (flow - .5)) * 1.25 * smoothstep(.30, .75, veil + .1); c += two * smoothstep(.2, 1., r.x + .35 * (flow - .5)) * 1.4 * smoothstep(.30, .75, veil + .1);
+  c += vec3(1., .98, .95) * smoothstep(.90, .985, dot(r, normalize(vec3(-.35, .78, .52)))) * 4.; return c * mix(.5, 1., smoothstep(.2, .55, flow));
+}
+vec3 backdrop(vec2 p) { float d = length(p * vec2(.55, 1.)); vec3 c = ground * mix(1.9, .45, smoothstep(0., 1.1, d)); c += one * .07 * exp(-dot(p - vec2(-.85, -.2), p - vec2(-.85, -.2)) * 2.) + two * .07 * exp(-dot(p - vec2(.9, .15), p - vec2(.9, .15)) * 2.); return c; }
+vec3 scene(vec2 p) {
+  float wide = stage.y - stage.x + 1.6;
+  for (int i = 0; i < N; i++) { float k = float(i), s = hash(k * 3.7 + 1.), x; if (i < 6) x = sin(time * (.11 + s * .07) + k * 1.9) * (.26 + .30 * s) * 2.; else { x = (stage.x - .8 + mod(k * wide / 8. + s * .5 + time * (.018 + s * .02), wide)) * 2.; } drops[i] = vec4(x, sin(time * (.17 + s * .1) + k * 2.4) * (i < 6 ? .46 : .52), cos(time * .13 + k * 1.7) * .4, .20 + .26 * hash(k + 9.)); }
+  drops[N - 1] = vec4(mouse.x * 2., mouse.y * 2., .1, .17);
+  vec3 o = vec3(p * 2., 5.), d = normalize(vec3(p * .10, -1.)); float t = 3.4, near = 9.; bool hit = false;
+  for (int i = 0; i < 52; i++) { float v = shape(o + d * t); near = min(near, v); if (v < .0012) { hit = true; break; } t += v * .82; if (t > 6.8) break; }
+  vec3 back = backdrop(p); if (!hit) return back * (1. - .35 * exp(-near * 7.));
+  vec3 q = o + d * t; vec2 e = vec2(.0025, 0.); vec3 n = normalize(vec3(shape(q + e.xyy) - shape(q - e.xyy), shape(q + e.yxy) - shape(q - e.yxy), shape(q + e.yyx) - shape(q - e.yyx))), r = reflect(d, n); float f = pow(1. - max(0., dot(n, -d)), 5.), open = clamp(shape(q + r * .35) / .28, .18, 1.) * clamp(shape(q + n * .22) / .2, .35, 1.);
+  vec3 c = studio(r, q) * vec3(.94, .95, .97) * open; vec3 film = .5 + .5 * cos(6.283 * (dot(n, -d) * 1.1 + vec3(0., .33, .67)) + 1.5); c *= mix(vec3(1.), film * 1.3, .10); return mix(c, studio(r, q) * 1.15, f);
+}`, () => ({ one: trs.light(trs.prop('color', '#ff5a3c')), two: trs.light(trs.prop('color2', '#3f7bff')), ground: trs.light(trs.prop('background', '#2a2e3c')) }), { bloom: .35, vignette: .3, maxPixels: 1700000 });
+</script>
+</body>
+</html>

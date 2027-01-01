@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.0
+
+**Neu**
+- Zehn Panorama-Wallpaper: Ozean, Polarlicht, Umlaufbahn, Wolkenmeer, Seide, Tiefsee, Regenfenster, Flüssigmetall, Glaskugeln und Dünen. Jedes läuft als ein durchgehendes Bild über alle Monitore, auch wenn sie verschieden groß sind. Keines braucht Musik. Damit sind es 45 Wallpaper.
+- Filter „Panorama“ in der Übersicht.
+- Eigene HTML-Wallpaper können mit `"span": true` ebenfalls über alle Monitore laufen.
+
+**Verbessert**
+- Alle neun Wechsel-Animationen sind neu gezeichnet: Glas mit Kanten und Spiegelungen, Papier mit Rückseite, Glut mit Funken und echte Schatten auf dem neuen Bild.
+- Scherben, Kacheln, Lamellen, Feuer und Schmelzen laufen jetzt als eine Bewegung über alle Monitore.
+- Die 3D-Wallpaper haben echte Schatten, Spiegelungen, runde Kanten und weicheres Leuchten.
+
 ## 1.4.2
 
 **Behoben**

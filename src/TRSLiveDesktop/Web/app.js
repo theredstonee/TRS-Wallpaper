@@ -1,7 +1,7 @@
 (() => {
   const { h, run, toast, menu, field, throttle } = ui;
   const $ = id => document.getElementById(id);
-  const FILTERS = [['alle', 'Alle'], ['eigene', 'Eigene'], ['musik', 'Musik'], ['interaktiv', 'Interaktiv'], ['ruhig', 'Ruhig'], ['3d', '3D']];
+  const FILTERS = [['alle', 'Alle'], ['panorama', 'Panorama'], ['eigene', 'Eigene'], ['musik', 'Musik'], ['interaktiv', 'Interaktiv'], ['ruhig', 'Ruhig'], ['3d', '3D']];
   const app = { state: null, view: 'library', monitor: null, chosen: null, filter: 'alle', query: '', visible: true };
   window.app = app;
 
@@ -35,6 +35,7 @@
     const frame = h('iframe', { src: wallpaper.url, tabIndex: -1, dataset: { id: wallpaper.id } });
     frame.setAttribute('sandbox', 'allow-scripts');
     frame.setAttribute('aria-hidden', 'true');
+    frame.addEventListener('load', () => { if (frame.span) tell(frame, { type: 'span', data: frame.span }); });
     if (wallpaper.media) frame.addEventListener('load', () => { if (app.song) tell(frame, app.song); });
     frame.style.width = width + 'px';
     frame.style.height = height + 'px';
@@ -115,6 +116,7 @@
       const stamp = wallpaper ? wallpaper.id + (wallpaper.scene ? wallpaper.preview : '') : null;
       if (entry.stamp !== stamp) { showOn(entry, wallpaper, m, entry.stamp !== undefined); entry.stamp = stamp; }
       entry.shown = wallpaper?.id ?? null;
+      entry.node.querySelectorAll('iframe').forEach(f => { if (f.dataset.id === m.wallpaper && JSON.stringify(f.span) !== JSON.stringify(m.span)) { f.span = m.span; tell(f, { type: 'span', data: m.span }); } });
     });
 
     if (!$('everywhere') && monitors.length > 1)

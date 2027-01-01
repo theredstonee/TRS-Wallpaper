@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Wolkenmeer</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#2a2438;cursor:none}
+</style>
+</head>
+<body>
+<script>
+trs.paint(`
+uniform vec3 warm, cool; uniform float amount;
+vec3 sun;
+vec3 heaven(vec3 d) { float s = max(0., dot(d, sun)), up = max(0., d.y); vec3 c = mix(mix(cool * .55, warm * .95, pow(s, 2.5) * .9 + .1), cool * .38, smoothstep(0., .28, up)); c = mix(c, cool * .12, smoothstep(.2, .9, up)); return c + warm * pow(s, 24.) * .5 + vec3(1., .85, .62) * (pow(s, 900.) * 2.2 + smoothstep(.99975, .99988, s) * 18.); }
+float mass(vec3 q, int detail) {
+  float base = 1.25 * noise(q.xz * .11 + 3.) + .75 * noise(q.xz * .31) - .35, y = q.y; q.z += time * .05; float v = 0., a = .55; vec3 w = q * .62;
+  for (int i = 0; i < detail; i++) { v += a * noise(w); w = w * 2.17 + vec3(1.7, time * .03, 4.1); w.xz = TWIST * w.xz; a *= .48; }
+  float tower = pow(noise(q.xz * .17 + 20.), 2.) * 3.2; return base * 1.1 + tower + v * 2.5 - 2.25 - y * 1.15 + (amount - 1.) * 1.6;
+}
+vec3 scene(vec2 p) {
+  float yaw = p.x * .85 + mouse.x * .05, pitch = (p.y - .09) * .8 + mouse.y * .02; sun = normalize(vec3(.34, .115, 1.)); vec3 eye = vec3(0., 3.15, time * .55), d = normalize(vec3(sin(yaw), tan(pitch), cos(yaw))), sky = heaven(d), sum = vec3(0.);
+  if (d.y > .16) return sky;
+  float clear = 1., t = d.y < 0. ? max(.1, (eye.y - 2.5) / -d.y) : 3.; t += hash(gl_FragCoord.xy + fract(time) * 61.) * .12 * max(1., t * .12);
+  for (int i = 0; i < 64; i++) {
+    vec3 q = eye + d * t; if (clear < .02 || t > 90. || q.y < -1.6) break;
+    float step = max(.11, t * .032) * (.8 + .4 * hash(gl_FragCoord.xy + float(i) * 7.)), v = mass(q, t < 16. ? 5 : t < 34. ? 4 : 3);
+    if (v > 0.) {
+      vec3 l = normalize(sun + vec3(0., .22, 0.)); float thick = max(0., mass(q + l * .22, 4)) * .45 + max(0., mass(q + l * .6, 3)) * .8 + max(0., mass(q + l * 1.5, 2)) * 1.3, lit = exp(-thick * 1.15), edge = exp(-v * 2.6), toSun = pow(max(0., dot(d, sun)), 5.);
+      vec3 c = mix(cool * .17 + warm * .02, warm * .72 + vec3(.30, .25, .20), lit) * (.45 + .55 * smoothstep(-1.4, 1.2, q.y)) + warm * edge * toSun * lit * 1.5;
+      c = mix(c, heaven(normalize(vec3(d.x, .01, d.z))) , 1. - exp(-t * .017)); float a = 1. - exp(-v * step * 3.1); sum += c * a * clear; clear *= 1. - a; t += step * (.5 + .5 * clear);
+    } else t += max(step, -v * .42);
+  }
+  vec3 low = heaven(normalize(vec3(d.x, max(.01, d.y), d.z))); return sum + clear * mix(low * .8, sky, smoothstep(-.03, .004, d.y));
+}`, () => ({ warm: trs.light(trs.prop('color', '#ffad6b')), cool: trs.light(trs.prop('color2', '#5f8fe0')), amount: trs.prop('amount', 100) / 100 }), { bloom: .4, vignette: .2, maxPixels: 620000, fps: 30 });
+</script>
+</body>
+</html>

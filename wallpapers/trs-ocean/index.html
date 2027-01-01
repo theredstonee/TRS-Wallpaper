@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Ozean</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#120d18;cursor:none}
+</style>
+</head>
+<body>
+<script>
+trs.paint(`
+uniform vec3 warm, cool; uniform float swell;
+vec3 sunWay;
+float cloudField(vec2 q) { float d = fbm(q + vec2(time * .012, 0.)); return d + .38 * fbm(q * 3.3 - vec2(0., time * .02)) + .16 * noise(q * 13.) - .26; }
+vec3 heaven(vec3 d, bool detail) {
+  float up = max(d.y, 0.), toSun = max(0., dot(d, sunWay)), side = dot(normalize(d.xz), normalize(sunWay.xz));
+  vec3 gold = warm * vec3(1.05, 1.25, 1.1), rose = mix(warm, cool, .45) * vec3(1., .62, .9);
+  vec3 low = mix(cool * .34, gold * .8, smoothstep(.1, 1., side)), c = mix(low, mix(cool * .24, rose * .55, smoothstep(0., 1., side)), smoothstep(0., .16, up));
+  c = mix(c, cool * .2, smoothstep(.1, .42, up)); c = mix(c, cool * .06, smoothstep(.32, 1., up));
+  c += gold * (pow(toSun, 14.) * .28 + pow(toSun, 110.) * .5) * exp(-up * 2.);
+  c += vec3(1., .74, .42) * (smoothstep(.99982, .99990, toSun) * 14. + pow(toSun, 2600.) * 1.6);
+  if (detail && d.y > .008) {
+    vec2 q = d.xz / (d.y + .075) * .55; float f = cloudField(q), k = smoothstep(.40, .74, f), lit = smoothstep(-.16, .2, f - cloudField(q + normalize(sunWay.xz) * .22));
+    vec3 cloud = mix(cool * .15 + rose * .05, gold * 1.1, lit * (.22 + .78 * pow(toSun, 3.))) + gold * pow(toSun, 40.) * (1. - k) * 2.; c = mix(c, cloud, k * smoothstep(.008, .12, d.y) * .92);
+  }
+  return c;
+}
+float waves(vec2 p, int count) {
+  float h = 0., a = 1., f = .13, w = 0.; vec2 drift = vec2(0.);
+  for (int i = 0; i < count; i++) {
+    float t = float(i) * 2.399 + .6 * sin(float(i) * 3.7); vec2 dir = normalize(vec2(cos(t) * .8 + .22, sin(t) - .55));
+    float x = dot(p + drift, dir) * f + time * sqrt(f * 9.8) * .42 + float(i * i) * 1.7, s = exp(sin(x) - 1.); drift -= dir * s * cos(x) * a * .9; h += s * a; w += a; a *= .81; f *= 1.2;
+  }
+  return h / w * 2.7 * swell;
+}
+vec3 scene(vec2 p) {
+  float yaw = p.x * .92 + mouse.x * .03, pitch = (p.y - .07) * .92; sunWay = normalize(vec3(.16, .07, 1.));
+  vec3 eye = vec3(0., 3.3, time * .5), d = normalize(vec3(sin(yaw), tan(pitch), cos(yaw)));
+  if (d.y > -.0012) return heaven(d, true);
+  float t = (eye.y - 2.7 * swell) / -d.y, far = eye.y / -d.y;
+  for (int i = 0; i < 28; i++) { vec3 q = eye + d * t; float gap = q.y - waves(q.xz, 12); if (gap < .003 * t) break; t += max(gap * .55, .004 * t); if (t > far) { t = far; break; } }
+  vec3 q = eye + d * t; float e = max(.008, t * .0016); int fine = t < 50. ? 36 : 22;
+  float a = waves(q.xz, fine), b = waves(q.xz + vec2(e, 0.), fine), g = waves(q.xz + vec2(0., e), fine), calm = exp(-t * .01); vec3 n = normalize(vec3((a - b) * 1.5, e, (a - g) * 1.5));
+  n = normalize(mix(vec3(0., 1., 0.), n, mix(.2, 1., calm)));
+  float facing = max(0., dot(n, -d)), fresnel = .02 + .98 * pow(1. - facing, 5.); vec3 r = reflect(d, n); r.y = abs(r.y) + .004; r = normalize(r);
+  vec3 deep = cool * .012 + vec3(0., .004, .008), lift = (cool * .05 + vec3(0., .035, .035)) * smoothstep(.7, 2., a / swell) * (.3 + .9 * pow(max(0., dot(normalize(d.xz), normalize(sunWay.xz))), 3.));
+  vec3 c = mix(deep + lift, heaven(r, false), fresnel);
+  c += vec3(1., .62, .3) * pow(max(0., dot(r, sunWay)), mix(500., 1400., calm)) * mix(2., 7., calm) * (.3 + fresnel * 2.);
+  return mix(c, heaven(normalize(vec3(d.x, .004, d.z)), false), 1. - exp(-t * .0032));
+}`, () => ({ warm: trs.light(trs.prop('color', '#ff8a4f')), cool: trs.light(trs.prop('color2', '#6f8fd8')), swell: trs.prop('waves', 100) / 100 }), { bloom: .5, vignette: .3, maxPixels: 1500000 });
+</script>
+</body>
+</html>

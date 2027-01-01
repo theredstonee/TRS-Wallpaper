@@ -30,6 +30,7 @@ public sealed class WallpaperManifest
     [JsonPropertyName("liveStats")] public bool LiveStats { get; set; }
     [JsonPropertyName("audio")] public bool Audio { get; set; }
     [JsonPropertyName("media")] public bool Media { get; set; }
+    [JsonPropertyName("span")] public bool Span { get; set; }
     [JsonPropertyName("transition")] public string? Transition { get; set; }
     [JsonPropertyName("mouse")] public bool Mouse { get; set; }
     [JsonPropertyName("properties")] public List<WallpaperProperty> Properties { get; set; } = new();
@@ -82,10 +83,10 @@ public sealed class WallpaperManifest
         return values;
     }
 
-    public string RelativeUrl(int fps, JsonObject? safe = null)
+    public string RelativeUrl(int fps, JsonObject? safe = null, JsonObject? span = null)
     {
         var file = string.Join('/', File.Split('/', '\\').Select(Uri.EscapeDataString));
-        var start = new JsonObject { ["fps"] = fps, ["props"] = EffectiveValues(), ["safe"] = safe?.DeepClone() };
+        var start = new JsonObject { ["fps"] = fps, ["props"] = EffectiveValues(), ["safe"] = safe?.DeepClone(), ["span"] = span?.DeepClone() };
         var changed = new DirectoryInfo(FolderPath).EnumerateFiles().Select(f => f.LastWriteTimeUtc.Ticks).DefaultIfEmpty().Max();
         return $"{file}?w={Uri.EscapeDataString(Id)}&v={changed:x}#trs={Uri.EscapeDataString(start.ToJsonString())}";
     }

@@ -1,0 +1,40 @@
+{
+  "title": "TRS Ozean",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Offenes Meer im letzten Abendlicht. Läuft als ein einziges Panorama über alle Monitore.",
+  "author": "TheRedStonee",
+  "tags": [
+    "panorama",
+    "3d",
+    "ruhig",
+    "natur"
+  ],
+  "span": true,
+  "mouse": true,
+  "transition": "melt",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Abendlicht",
+      "type": "color",
+      "value": "#ff8a4f"
+    },
+    {
+      "key": "color2",
+      "label": "Himmel",
+      "type": "color",
+      "value": "#6f8fd8"
+    },
+    {
+      "key": "waves",
+      "label": "Wellen",
+      "type": "range",
+      "min": 30,
+      "max": 170,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

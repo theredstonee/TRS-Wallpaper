@@ -26,6 +26,7 @@ public partial class WallpaperHostWindow : Window
     public System.Drawing.Rectangle ScreenBounds => _bounds;
     public WallpaperManifest? Manifest { get; private set; }
     public JsonObject? SafeArea { get; private set; }
+    public JsonObject? Span { get; private set; }
     public bool Broken { get; private set; }
     public bool Paused => _paused;
 
@@ -74,12 +75,12 @@ public partial class WallpaperHostWindow : Window
         _transition = null;
     }
 
-    public async Task ChangeWallpaperAsync(WallpaperManifest manifest, int fps, string transition, bool showOld, int delay)
+    public async Task ChangeWallpaperAsync(WallpaperManifest manifest, int fps, string transition, bool showOld, JsonObject stage, int seed, long begin)
     {
         if (_ready && !_paused && !Broken && transition != "off")
         {
             string? image = showOld ? await CaptureOldAsync() : null;
-            _transition = JsonSerializer.Serialize(new { type = "transition", style = transition, image, delay });
+            _transition = JsonSerializer.Serialize(new { type = "transition", style = transition, image, stage, seed, begin });
         }
         LoadWallpaper(manifest, fps);
     }
@@ -126,7 +127,7 @@ public partial class WallpaperHostWindow : Window
         var core = Web.CoreWebView2;
         if (core.IsSuspended) core.Resume();
         // Gleiche Adresse mit neuem Hash lädt nicht neu
-        var address = $"https://{VirtualHost}/{manifest.RelativeUrl(fps, SafeArea).Replace("#", $"&r={Environment.TickCount64}#")}" + (_transition is null ? "" : "&transition");
+        var address = $"https://{VirtualHost}/{manifest.RelativeUrl(fps, SafeArea, Span).Replace("#", $"&r={Environment.TickCount64}#")}" + (_transition is null ? "" : "&transition");
         if (!sameFolder)
         {
             if (_mapped) core.ClearVirtualHostNameToFolderMapping(VirtualHost);
@@ -134,6 +135,13 @@ public partial class WallpaperHostWindow : Window
             _mapped = true;
         }
         core.Navigate(address);
+    }
+
+    public void SetSpan(JsonObject? span, bool tell)
+    {
+        if (JsonNode.DeepEquals(span, Span)) return;
+        Span = span;
+        if (tell) Post(new JsonObject { ["type"] = "span", ["data"] = span?.DeepClone() }.ToJsonString());
     }
 
     public void SetSafeArea(JsonObject area)

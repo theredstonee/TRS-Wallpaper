@@ -1,0 +1,40 @@
+{
+  "title": "TRS Umlaufbahn",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Die Erde zieht unter dir vorbei, mit Sonnenaufgang und Lichtern der Städte. Ein Panorama über alle Monitore.",
+  "author": "TheRedStonee",
+  "tags": [
+    "panorama",
+    "3d",
+    "ruhig",
+    "weltraum"
+  ],
+  "span": true,
+  "mouse": true,
+  "transition": "ball",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Atmosphäre",
+      "type": "color",
+      "value": "#4f9dff"
+    },
+    {
+      "key": "color2",
+      "label": "Stadtlichter",
+      "type": "color",
+      "value": "#ffb35c"
+    },
+    {
+      "key": "light",
+      "label": "Helligkeit",
+      "type": "range",
+      "min": 40,
+      "max": 180,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

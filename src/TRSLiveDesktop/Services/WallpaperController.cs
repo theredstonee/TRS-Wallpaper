@@ -12,6 +12,7 @@ namespace TRSLiveDesktop.Services;
 public sealed class WallpaperController : IDisposable
 {
     private const int MaxRecoveriesPerMinute = 3;
+    private const int TransitionLead = 900;
 
     private sealed record Slot(MonitorInfo Monitor, WallpaperHostWindow Host);
 
@@ -27,6 +28,8 @@ public sealed class WallpaperController : IDisposable
     private readonly DispatcherTimer _watchTimer;
     private readonly DispatcherTimer _mouseTimer;
     private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
+
+    private readonly long _epoch = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
     private IntPtr _layer;
     private Task? _syncing;
@@ -143,6 +146,16 @@ public sealed class WallpaperController : IDisposable
         return SyncAsync();
     }
 
+    // Panorama
+    public JsonObject? SpanFor(MonitorInfo monitor)
+    {
+        if (AssignedId(monitor) is not { } id || _library.FindById(id)?.Span != true) return null;
+        return monitor.AreaWithin(MonitorInfo.All().Where(m => AssignedId(m) == id).ToList(), _epoch);
+    }
+
+    private static JsonObject? SpanFor(MonitorInfo monitor, WallpaperManifest manifest, Dictionary<MonitorInfo, string> wanted, long epoch)
+        => manifest.Span ? monitor.AreaWithin(wanted.Where(w => w.Value == manifest.Id).Select(w => w.Key).ToList(), epoch) : null;
+
     // Abgleich
     public Task SyncAsync()
     {
@@ -182,15 +195,19 @@ public sealed class WallpaperController : IDisposable
         var demo = _demo;
         _demo = null;
         var changes = new List<Task>();
+        int seed = Random.Shared.Next(1, int.MaxValue);
+        long begin = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + TransitionLead;
         foreach (var (monitor, id) in wanted)
         {
             var manifest = _library.FindById(id);
             if (manifest is null) continue;
 
             var slot = _slots.FirstOrDefault(s => s.Monitor == monitor);
+            var span = SpanFor(monitor, manifest, wanted, _epoch);
             if (slot is not null)
             {
-                if (slot.Host.Manifest?.Id != id || demo is not null) changes.Add(ChangeAsync(slot, manifest, changes.Count, demo));
+                slot.Host.SetSpan(span, tell: slot.Host.Manifest?.Id == id);
+                if (slot.Host.Manifest?.Id != id || demo is not null) changes.Add(ChangeAsync(slot, manifest, demo, monitor.AreaWithin(wanted.Keys, _epoch), seed, begin));
                 else if (_reload.Contains(id)) slot.Host.LoadWallpaper(manifest, _settings.Current.Fps);
                 continue;
             }
@@ -208,6 +225,7 @@ public sealed class WallpaperController : IDisposable
             await host.InitializeAsync();
             host.SetMuted(_settings.Current.Muted);
             host.SetSafeArea(monitor.SafeArea());
+            host.SetSpan(span, tell: false);
             host.LoadWallpaper(manifest, _settings.Current.Fps);
             RuntimeMissing = false;
         }
@@ -215,14 +233,14 @@ public sealed class WallpaperController : IDisposable
         _reload.Clear();
     }
 
-    private Task ChangeAsync(Slot slot, WallpaperManifest next, int order, string? demo)
+    private Task ChangeAsync(Slot slot, WallpaperManifest next, string? demo, JsonObject stage, int seed, long begin)
     {
         AppLog.Info("Wechsel", $"Monitor {slot.Monitor.Number}: {next.Id}");
         var current = slot.Host.Manifest;
         // Fremde Seiten dürfen weder Liedtitel noch eigene Bilder sehen
         bool showOld = current is not null && (_library.IsTrusted(next) || (_library.IsBundled(current) && !current.Media));
         var style = demo is { Length: > 0 } ? demo : Transitions.Resolve(_settings.Current.Transition, current, next);
-        return slot.Host.ChangeWallpaperAsync(next, _settings.Current.Fps, style, showOld, order * 90);
+        return slot.Host.ChangeWallpaperAsync(next, _settings.Current.Fps, style, showOld, stage, seed, begin);
     }
 
     private Dictionary<MonitorInfo, string> WantedWallpapers()

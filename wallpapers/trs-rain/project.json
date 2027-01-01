@@ -1,0 +1,40 @@
+{
+  "title": "TRS Regenfenster",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Regentropfen laufen über die Scheibe, dahinter verschwimmen die Lichter der Nacht.",
+  "author": "TheRedStonee",
+  "tags": [
+    "panorama",
+    "3d",
+    "ruhig",
+    "wetter"
+  ],
+  "span": true,
+  "mouse": true,
+  "transition": "melt",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Lichter",
+      "type": "color",
+      "value": "#ff9a4d"
+    },
+    {
+      "key": "color2",
+      "label": "Nacht",
+      "type": "color",
+      "value": "#2c4a86"
+    },
+    {
+      "key": "rain",
+      "label": "Regen",
+      "type": "range",
+      "min": 20,
+      "max": 160,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

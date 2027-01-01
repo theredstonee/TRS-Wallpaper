@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Tiefsee</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#01060f;cursor:none}
+</style>
+</head>
+<body>
+<script>
+trs.paint(`
+uniform vec3 glow, water; uniform float count;
+vec4 jelly(vec2 q, float id, float blur) {
+  float beat = time * (1.5 + .5 * hash(id)) + id * 2.3, squeeze = .5 + .5 * sin(beat), wide = .36 + .07 * (1. - squeeze), tall = .30 + .08 * squeeze, soft = .006 + blur * .05; vec3 c = vec3(0.); float a = 0.;
+  float y = q.y / tall, x = q.x / (wide * (1. + .12 * sin(beat - .9) * (1. - clamp(y, 0., 1.)))), dome = y > 0. ? length(vec2(x, y)) : length(vec2(x, y * 3.2)); float rim = .10 * (1. - abs(x)) * sin(x * 34. + id) * step(y, 0.) * .5; dome += rim;
+  float body = smoothstep(1. + soft * 4., 1. - soft * 4., dome);
+  if (body > 0.) { float z = sqrt(max(0., 1. - min(1., dome * dome))), ang = x / max(.15, sqrt(max(.02, 1. - clamp(y, 0., 1.) * clamp(y, 0., 1.)))), rib = pow(abs(cos(asin(clamp(ang, -1., 1.)) * 8.)), 18.), edge = pow(1. - z, 2.4);
+    vec3 skin = glow * (.05 + edge * .85 + rib * .16 * (1. - y * .5)) + vec3(.7, .85, 1.) * edge * .10; float core = exp(-pow(length(vec2(x * 1.5, (y - .42) * 2.1)), 2.) * 5.); skin += mix(glow, vec3(1., .8, .6), .55) * core * (.75 + .25 * sin(beat)); float spots = smoothstep(.72, .9, noise(vec2(ang * 9. + id, y * 9.))); skin += glow * spots * .22 * z;
+    skin += vec3(.8, .9, 1.) * pow(max(0., dot(normalize(vec3(x, y, z + .2)), normalize(vec3(-.3, .85, .45)))), 22.) * .35; skin += glow * exp(-pow(y * 9., 2.)) * .35; c += skin * body; a = body * (.34 + edge * .4); }
+  for (int i = 0; i < 9; i++) {
+    float k = float(i), s = (k - 4.) / 4., fall = -q.y; if (fall < 0.) break; float len = .75 + .75 * hash(id * 7. + k), f = fall / len; if (f > 1.) continue; float thick = i % 3 == 1 ? .030 : .0045;
+    float w = s * wide * .82 * (1. - f * .35) + sin(fall * 7. - beat * 1.1 + k * 1.3 + id) * .05 * f * (1. + f) + sin(fall * 17. - beat * 1.7 + k) * .012 * f; thick *= (i % 3 == 1 ? (.55 + .45 * sin(fall * 40. + k * 3. - beat)) * (1. - f) + .1 : 1. - f * .7); float line = smoothstep(thick + soft, thick * .3, abs(q.x - w)) * (1. - f) * smoothstep(0., .04, fall); c += glow * line * (i % 3 == 1 ? .30 : .55) * (1. - a); }
+  float halo = exp(-dot(q, q) * 5.); c += glow * halo * .055; return vec4(c, a);
+}
+vec3 scene(vec2 p) {
+  vec2 o = p; p += mouse * .02; float up = smoothstep(-.9, .75, p.y); vec3 c = mix(vec3(.0006, .002, .006), water * .17, up * up * up); float fan = atan(p.x - .25, 1.9 - p.y);
+  float rays = noise(vec2(fan * 15. + time * .05, time * .07)) * noise(vec2(fan * 33. - time * .06, 3. + time * .05)); c += water * rays * .62 * up * up * smoothstep(1.9, 0., abs(p.x - .25) * .7); c += water * .05 * fbm(p * 1.7 + vec2(time * .02, -time * .015)) * up;
+  for (int l = 0; l < 3; l++) { float k = float(l); vec2 q = (p + mouse * .03 * k) * (9. + k * 8.) + vec2(time * .05 * (k + 1.), time * (.10 + k * .06)) + k * 17., cell = floor(q), r = hash2(cell); float s = hash(cell + 3.); q = fract(q) - .25 - r * .5; c += (water * .5 + .1) * smoothstep(.06 + .1 * s, 0., length(q)) * step(.55, s) * (.05 + .2 * s * s) * (.5 + .5 * up); }
+  int n = int(count); float wide = stage.y - stage.x + 1.6;
+  for (int i = 0; i < n; i++) {
+    float id = float(i) + 1., depth = float(i) / max(1., count - 1.), size = mix(.17, .50, depth * depth), speed = mix(.010, .030, depth) * (.8 + .4 * hash(id + .3)), x = stage.x - .8 + mod(hash(id * 3.1) * wide * .35 + id * wide / count + time * speed, wide), beat = time * (1.5 + .5 * hash(id)) + id * 2.3;
+    vec2 at = vec2(x, mix(.22, -.02, hash(id * 5.)) + .11 * sin(time * .11 + id * 1.9) + .012 * sin(beat - 1.2) + .08 * (hash(id) - .5)); vec2 q = (p + mouse * .05 * depth - at) / size; if (abs(q.x) > 1.4 || q.y > 1. || q.y < -1.7) continue;
+    q = turn(.32 * sin(time * .09 + id * 2.1) - .18) * q; vec4 j = jelly(q, id, 1. - depth); float fog = mix(.26, 1.05, depth); c = c * (1. - j.a * fog * .8) + mix(j.rgb * water * 1.6, j.rgb, .25 + .75 * depth) * fog;
+  }
+  return c;
+}`, () => ({ glow: trs.light(trs.prop('color', '#ff7ab8')), water: trs.light(trs.prop('color2', '#1f7fd0')), count: Number(trs.prop('count', 8)) }), { bloom: .75, vignette: .3, maxPixels: 1800000, fps: 30 });
+</script>
+</body>
+</html>

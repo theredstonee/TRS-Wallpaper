@@ -1,0 +1,40 @@
+{
+  "title": "TRS Seide",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Schwere Seide legt sich in weiche Falten. Fließt über alle Monitore hinweg.",
+  "author": "TheRedStonee",
+  "tags": [
+    "panorama",
+    "3d",
+    "ruhig",
+    "abstrakt"
+  ],
+  "span": true,
+  "mouse": true,
+  "transition": "page",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Stoff",
+      "type": "color",
+      "value": "#c4122f"
+    },
+    {
+      "key": "color2",
+      "label": "Glanz",
+      "type": "color",
+      "value": "#ffc9b0"
+    },
+    {
+      "key": "folds",
+      "label": "Falten",
+      "type": "range",
+      "min": 50,
+      "max": 180,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

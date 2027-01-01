@@ -1,0 +1,40 @@
+{
+  "title": "TRS Tiefsee",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Leuchtende Quallen ziehen von Monitor zu Monitor durch die Tiefsee.",
+  "author": "TheRedStonee",
+  "tags": [
+    "panorama",
+    "3d",
+    "ruhig",
+    "natur"
+  ],
+  "span": true,
+  "mouse": true,
+  "transition": "melt",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Quallen",
+      "type": "color",
+      "value": "#ff7ab8"
+    },
+    {
+      "key": "color2",
+      "label": "Wasser",
+      "type": "color",
+      "value": "#1f7fd0"
+    },
+    {
+      "key": "count",
+      "label": "Anzahl",
+      "type": "range",
+      "min": 3,
+      "max": 12,
+      "value": 8,
+      "unit": ""
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "title": "TRS Glaskugeln",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Glaskugeln schweben über einer glatten Fläche, mit echter Lichtbrechung und Spiegelung.",
+  "author": "TheRedStonee",
+  "tags": [
+    "panorama",
+    "3d",
+    "abstrakt",
+    "interaktiv"
+  ],
+  "span": true,
+  "mouse": true,
+  "transition": "shatter",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Warmes Glas",
+      "type": "color",
+      "value": "#ff6a3d"
+    },
+    {
+      "key": "color2",
+      "label": "Kühles Glas",
+      "type": "color",
+      "value": "#3fa7ff"
+    },
+    {
+      "key": "background",
+      "label": "Raum",
+      "type": "color",
+      "value": "#8d83a3"
+    }
+  ]
+}

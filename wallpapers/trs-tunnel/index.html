@@ -17,7 +17,7 @@ trs.loop((delta, time) => {
   const color = trs.prop('color', '#ff4d3a'), hot = trs.unit(color), cold = trs.unit(trs.prop('tile', '#33262b')), sides = Number(trs.prop('sides', 14)), twist = trs.prop('twist', 100) / 100;
   pulse += (trs.audio.bass - pulse) * Math.min(1, delta * 9); travel += delta * (6 + pulse * 5);
   const eye = bend(travel), ahead = bend(travel + 9); view.eye = [...eye, -travel]; view.look = [...ahead, -travel - 9];
-  view.begin({ back: '#0b0709', shine: color, strength: .5 + pulse * .5, spread: 9, fog: .042, lamp: [Math.sin(time * .3), .8, .6], gloss: .5 });
+  view.begin({ back: '#0b0709', shine: color, strength: .5 + pulse * .5, spread: 9, fog: .042, lamp: [Math.sin(time * .3), .8, .6], gloss: .5, shade: -1 });
   const first = Math.floor(travel / GAP); let n = 0;
   for (let k = 0; k < RINGS; k++) {
     const id = first + k, z = id * GAP, [cx, cy] = bend(z), band = trs.audio.bands[id % 40] || 0;
