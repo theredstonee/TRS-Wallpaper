@@ -6,6 +6,9 @@ namespace TRSLiveDesktop.Core;
 
 public sealed class AppSettings
 {
+    public const int CurrentVersion = 2;
+
+    [JsonPropertyName("version")] public int Version { get; set; }
     [JsonPropertyName("activeWallpaperId")] public string? ActiveWallpaperId { get; set; }
     [JsonPropertyName("stopped")] public bool Stopped { get; set; }
     [JsonPropertyName("muted")] public bool Muted { get; set; } = true;
@@ -35,12 +38,21 @@ public sealed class SettingsStore
         {
             if (File.Exists(AppPaths.SettingsFile))
                 Current = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(AppPaths.SettingsFile), JsonOpts) ?? new();
+            Upgrade();
         }
         catch (Exception ex)
         {
             AppLog.Write("Einstellungen", ex);
             Current = new AppSettings();
         }
+    }
+
+    private void Upgrade()
+    {
+        if (Current.Version >= AppSettings.CurrentVersion) return;
+        if (Current.Transition == "shatter") Current.Transition = "match";
+        Current.Version = AppSettings.CurrentVersion;
+        if (File.Exists(AppPaths.SettingsFile)) Save();
     }
 
     public void Save()

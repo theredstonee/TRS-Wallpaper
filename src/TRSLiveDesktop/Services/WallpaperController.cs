@@ -179,6 +179,8 @@ public sealed class WallpaperController : IDisposable
         var wanted = WantedWallpapers();
         CloseWhere(slot => IsDead(slot) || !wanted.ContainsKey(slot.Monitor));
 
+        var demo = _demo;
+        _demo = null;
         var changes = new List<Task>();
         foreach (var (monitor, id) in wanted)
         {
@@ -188,7 +190,7 @@ public sealed class WallpaperController : IDisposable
             var slot = _slots.FirstOrDefault(s => s.Monitor == monitor);
             if (slot is not null)
             {
-                if (slot.Host.Manifest?.Id != id || _demo is not null) changes.Add(ChangeAsync(slot, manifest, changes.Count));
+                if (slot.Host.Manifest?.Id != id || demo is not null) changes.Add(ChangeAsync(slot, manifest, changes.Count, demo));
                 else if (_reload.Contains(id)) slot.Host.LoadWallpaper(manifest, _settings.Current.Fps);
                 continue;
             }
@@ -209,17 +211,16 @@ public sealed class WallpaperController : IDisposable
             RuntimeMissing = false;
         }
         await Task.WhenAll(changes);
-        _demo = null;
         _reload.Clear();
     }
 
-    private Task ChangeAsync(Slot slot, WallpaperManifest next, int order)
+    private Task ChangeAsync(Slot slot, WallpaperManifest next, int order, string? demo)
     {
         AppLog.Info("Wechsel", $"Monitor {slot.Monitor.Number}: {next.Id}");
         var current = slot.Host.Manifest;
         // Fremde Seiten dürfen weder Liedtitel noch eigene Bilder sehen
         bool showOld = current is not null && (_library.IsTrusted(next) || (_library.IsBundled(current) && !current.Media));
-        var style = _demo is { Length: > 0 } ? _demo : Transitions.Resolve(_settings.Current.Transition, current, next);
+        var style = demo is { Length: > 0 } ? demo : Transitions.Resolve(_settings.Current.Transition, current, next);
         return slot.Host.ChangeWallpaperAsync(next, _settings.Current.Fps, style, showOld, order * 90);
     }
 
