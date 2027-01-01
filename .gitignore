@@ -2,10 +2,9 @@
 bin/
 obj/
 publish/
+build/
 dist/
 
-# Generated embedded payload
-src/TRSWallpaperEngine/Wallpapers.zip
 
 # IDE
 .vs/

@@ -1,50 +1,47 @@
-# ============================================================
-#  TRS Wallpaper Engine — one-shot build script
-#  Publishes the self-contained app and compiles the installer.
-# ============================================================
-param(
+﻿param(
     [switch]$SkipInstaller
 )
 
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
-$proj = Join-Path $root "src\TRSWallpaperEngine\TRSWallpaperEngine.csproj"
+$version = "1.1.0"
+$publish = Join-Path $root "publish"
+$dist = Join-Path $root "dist"
+$assets = Join-Path $root "build\installer"
 
-Write-Host "==> Packing wallpapers into embedded zip..." -ForegroundColor Cyan
-$zip = Join-Path $root "src\TRSWallpaperEngine\Wallpapers.zip"
-if (Test-Path $zip) { Remove-Item $zip -Force }
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-[System.IO.Compression.ZipFile]::CreateFromDirectory(
-    (Join-Path $root "wallpapers"), $zip,
-    [System.IO.Compression.CompressionLevel]::Optimal, $false)
-Write-Host ("    Wallpapers.zip: {0:N0} KB" -f ((Get-Item $zip).Length/1KB)) -ForegroundColor DarkGray
-
-Write-Host "==> Publishing single-file self-contained Release (win-x64)..." -ForegroundColor Cyan
-if (Test-Path "$root\publish") { Remove-Item "$root\publish" -Recurse -Force }
-# RID, self-contained, single-file and embedded wallpapers are all configured in the .csproj.
-dotnet publish $proj -c Release -o "$root\publish"
+# App
+if (Test-Path $publish) { Remove-Item $publish -Recurse -Force }
+dotnet publish "$root\src\TRSLiveDesktop\TRSLiveDesktop.csproj" -c Release -o $publish
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
 
-$exe = Get-Item "$root\publish\TRSWallpaper.exe" -ErrorAction SilentlyContinue
-if ($exe) { Write-Host ("    Single exe: {0:N0} MB" -f ($exe.Length/1MB)) -ForegroundColor DarkGray }
+# Portable
+New-Item -ItemType Directory -Force $dist | Out-Null
+$portable = Join-Path $dist "TRS-Live-Desktop-Portable-$version.zip"
+Compress-Archive -Force -DestinationPath $portable -Path `
+    "$publish\TRSLiveDesktop.exe", "$root\LICENSE", "$root\THIRD-PARTY-NOTICES.txt", "$root\licenses"
 
-if ($SkipInstaller) { Write-Host "Done (installer skipped)." -ForegroundColor Green; return }
+if ($SkipInstaller) { Write-Host "Done: $portable" -ForegroundColor Green; return }
 
-# Locate ISCC (Inno Setup 6) in the common install locations.
+# Intro
+dotnet build "$root\installer\intro\TRSIntro.csproj" -c Release -o $assets
+if ($LASTEXITCODE -ne 0) { throw "intro build failed" }
+$render = Start-Process "$assets\TRSIntro.exe" -ArgumentList "--render", "`"$assets`"" -Wait -PassThru
+if ($render.ExitCode -ne 0) { throw "wizard images failed" }
+
+# Installer
 $iscc = @(
     "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
-    "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
-    "C:\Program Files\Inno Setup 6\ISCC.exe"
+    "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+    "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
 ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $iscc) { throw "Inno Setup fehlt: winget install JRSoftware.InnoSetup" }
 
-if (-not $iscc) {
-    Write-Warning "Inno Setup (ISCC.exe) not found. Install with: winget install JRSoftware.InnoSetup"
-    Write-Host "Published app is in: $root\publish" -ForegroundColor Green
-    return
-}
-
-Write-Host "==> Compiling installer..." -ForegroundColor Cyan
-& $iscc "$root\installer\TRSWallpaperEngine.iss"
+& $iscc /Qp "$root\installer\TRSLiveDesktop.iss"
 if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
 
-Write-Host "`nDone. Installer: $root\dist\TRS-Wallpaper-Engine-Setup.exe" -ForegroundColor Green
+# Prüfsummen
+$files = Get-ChildItem $dist -File | Where-Object { $_.Name -like "*-$version.*" }
+$files | Get-FileHash -Algorithm SHA256 |
+    ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } |
+    Set-Content "$dist\SHA256SUMS.txt" -Encoding ascii
+Write-Host "Done: $dist" -ForegroundColor Green

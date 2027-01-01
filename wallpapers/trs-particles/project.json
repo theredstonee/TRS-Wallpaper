@@ -3,7 +3,7 @@
   "type": "web",
   "file": "index.html",
   "preview": "preview.png",
-  "description": "Vernetzte rote Partikel, die auf die Maus reagieren. Interaktives Web-Wallpaper.",
+  "description": "Vernetzte rote Partikel, die ruhig über den Desktop treiben.",
   "author": "TheRedStonee",
-  "tags": ["particles", "interactive", "web"]
+  "tags": ["particles", "web"]
 }
