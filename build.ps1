@@ -4,7 +4,7 @@
 
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
-$version = "1.4.1"
+$version = "1.4.2"
 $publish = Join-Path $root "publish"
 $dist = Join-Path $root "dist"
 $assets = Join-Path $root "build\installer"

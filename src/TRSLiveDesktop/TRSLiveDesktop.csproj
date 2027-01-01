@@ -10,14 +10,14 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>TRSLiveDesktop</AssemblyName>
     <RootNamespace>TRSLiveDesktop</RootNamespace>
-    <Version>1.4.1</Version>
+    <Version>1.4.2</Version>
     <Authors>TheRedStonee</Authors>
     <Company>TheRedStonee</Company>
     <Product>TRS Live Desktop</Product>
     <AssemblyTitle>TRS Live Desktop</AssemblyTitle>
     <Copyright>© 2026-2027 TheRedStonee</Copyright>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>

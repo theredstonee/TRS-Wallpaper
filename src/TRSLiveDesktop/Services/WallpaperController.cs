@@ -170,7 +170,7 @@ public sealed class WallpaperController : IDisposable
 
     private async Task SyncOnceAsync()
     {
-        var layer = TestMode.Active ? IntPtr.Zero
+        var layer = TestMode.Active ? TestMode.Layer
             : WorkerWManager.IsAlive(_layer) ? _layer : WorkerWManager.GetOrCreateWorkerW();
         if (layer == IntPtr.Zero && !TestMode.Active) return;
         if (layer != _layer) CloseWhere(_ => true);
@@ -204,7 +204,7 @@ public sealed class WallpaperController : IDisposable
             host.ContentLoaded += PushStats;
             host.ContentLoaded += () => { UpdateTimers(); RepeatMedia(); };
             host.Show();
-            if (!TestMode.Active) host.AttachToDesktop(_layer);
+            if (_layer != IntPtr.Zero) host.AttachToDesktop(_layer);
             await host.InitializeAsync();
             host.SetMuted(_settings.Current.Muted);
             host.SetSafeArea(monitor.SafeArea());

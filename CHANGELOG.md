@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.2
+
+**Behoben**
+- Nach dem Schließen ließ sich das Fenster nicht mehr öffnen und meldete „Die Oberfläche kann nicht geladen werden“. Auch „Noch einmal versuchen“ half nicht.
+
 ## 1.4.1
 
 **Behoben**

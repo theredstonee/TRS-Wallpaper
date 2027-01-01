@@ -7,7 +7,7 @@
   #define Payload "..\publish"
 #endif
 #ifndef MyAppVersion
-  #define MyAppVersion "1.4.1"
+  #define MyAppVersion "1.4.2"
 #endif
 #define MyAppPublisher "TheRedStonee"
 #define MyAppURL "https://github.com/theredstonee/TRS-Live-Desktop"
