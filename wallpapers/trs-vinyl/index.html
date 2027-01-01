@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Vinyl</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d090a;cursor:none}
+</style>
+</head>
+<body>
+<script>
+const view = trs.canvas(); let turn = 0, level = 0;
+trs.loop((delta, time) => {
+  const { ctx, W, H } = view, color = trs.prop('color', '#ef4444'), cx = W / 2, cy = H / 2, R = Math.min(W, H) * .29, bands = trs.audio.bands, quiet = !bands.some(v => v > 0);
+  level += (trs.audio.level - level) * Math.min(1, delta * 5); turn += delta * 1.6;
+  ctx.fillStyle = trs.prop('background', '#17100f'); ctx.fillRect(0, 0, W, H);
+  const glow = ctx.createRadialGradient(cx, cy, R, cx, cy, R * 3); glow.addColorStop(0, trs.rgba(color, .24 + level * .5)); glow.addColorStop(1, 'transparent'); ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+  ctx.lineCap = 'round'; ctx.lineWidth = R * .022;
+  for (let i = 0; i < 128; i++) { const v = quiet ? .035 + .03 * Math.sin(time * 2 + i * .2) ** 2 : bands[i < 64 ? i : 127 - i], a = i / 128 * 6.2832 + Math.PI / 2, q = R * 1.07, l = q + v * R * .62 * trs.prop('reach', 100) / 100 + 2; ctx.strokeStyle = trs.mix(color, '#ffd9c8', v * .7); ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); ctx.lineTo(cx + Math.cos(a) * l, cy + Math.sin(a) * l); ctx.stroke(); }
+  ctx.fillStyle = '#0a0808'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
+  ctx.lineWidth = 1; for (let r = R * .42; r < R * .97; r += R * .019) { ctx.strokeStyle = `rgba(255,255,255,${.035 + .03 * Math.sin(r * 3)})`; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke(); }
+  const shine = ctx.createConicGradient(.6 + Math.sin(turn) * .03, cx, cy); [[0, 0], [.07, .17], [.14, 0], [.5, 0], [.57, .13], [.64, 0], [1, 0]].forEach(([p, a]) => shine.addColorStop(p, `rgba(255,235,228,${a})`)); ctx.fillStyle = shine; ctx.beginPath(); ctx.arc(cx, cy, R * .98, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(turn); ctx.fillStyle = trs.prop('label', '#b91c1c'); ctx.beginPath(); ctx.arc(0, 0, R * .36, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff1ea'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const title = String(trs.prop('title', 'TRS')); ctx.font = `700 ${R * Math.min(.19, .8 / Math.max(3, title.length))}px Bahnschrift`; ctx.fillText(title, 0, -R * .18); ctx.fillRect(-R * .17, R * .16, R * .34, 2); ctx.fillRect(-R * .11, R * .21, R * .22, 2); ctx.restore();
+  ctx.fillStyle = trs.prop('background', '#17100f'); ctx.beginPath(); ctx.arc(cx, cy, R * .035, 0, 7); ctx.fill();
+});
+</script>
+</body>
+</html>

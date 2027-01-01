@@ -4,44 +4,42 @@
 <meta charset="utf-8">
 <title>TRS Code Rain</title>
 <style>
-  *{margin:0;padding:0}html,body{width:100%;height:100%;overflow:hidden;background:#000;cursor:none}
-  canvas{display:block}
-  .tag{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;
-    font-family:"Segoe UI",sans-serif;pointer-events:none}
-  .tag h1{font-size:56px;font-weight:800;color:#f3f4f6;letter-spacing:4px;
-    text-shadow:0 0 40px rgba(220,38,38,.6)}
-  .tag h1 span{color:#dc2626}
-  .tag p{color:#7f1d1d;letter-spacing:10px;font-size:13px;margin-top:10px}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d090a;cursor:none}
+  .title{position:fixed;left:0;right:0;text-align:center;font:600 clamp(60px,15vh,190px) Bahnschrift,"Segoe UI",sans-serif;color:#f4ece8;letter-spacing:.02em;text-shadow:0 2px 40px rgba(0,0,0,.55)}
+  .title{top:50%;transform:translateY(-50%)}
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
-<div class="tag"><h1>TRS<span>.</span></h1><p>REDSTONEE</p></div>
+<div class="title" id="title"></div>
 <script>
-const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-const chars='TRSREDSTONEE01010アカサ▮▯<>{}/#@'.split('');
-let W,H,cols,drops=[],fs=16,paused=false;
-function size(){W=cv.width=innerWidth;H=cv.height=innerHeight;cols=Math.floor(W/fs);
-  drops=Array(cols).fill(0).map(()=>Math.random()*-H/fs);}
-size();addEventListener('resize',size);
-function loop(){
-  if(!paused){
-    ctx.fillStyle='rgba(0,0,0,.08)';ctx.fillRect(0,0,W,H);
-    ctx.font=fs+'px monospace';
-    for(let i=0;i<cols;i++){
-      const ch=chars[Math.floor(Math.random()*chars.length)];
-      const x=i*fs,y=drops[i]*fs;
-      ctx.fillStyle=Math.random()<.06?'#fca5a5':'#dc2626';
-      ctx.fillText(ch,x,y);
-      if(y>H&&Math.random()>.975)drops[i]=0;
-      drops[i]+=0.5;
-    }
-  }
-  requestAnimationFrame(loop);
+trs.text(document.getElementById('title'), 'title', 'TRS');
+const glyphs = [...'TRSREDSTONE0123456789<>{}[]/=+*#アカサタナハマヤラワ'];
+let drops = [], cell = 18;
+trs.limit(20);
+const view = trs.canvas(setup, 2100000);
+function setup(v) {
+  cell = Number(trs.prop('size', 18));
+  drops = Array.from({ length: Math.ceil(v.W / cell) }, () => ({ y: -Math.random() * v.H / cell * 1.4, v: .5 + Math.random() * .7, on: Math.random() }));
+  v.ctx.fillStyle = '#0a0607'; v.ctx.fillRect(0, 0, v.W, v.H);
 }
-loop();
-if(window.chrome&&window.chrome.webview)window.chrome.webview.addEventListener('message',e=>{
-  if(e.data.type==='visibility')paused=!e.data.visible;
+trs.on('props', () => { if (Number(trs.prop('size', 18)) !== cell) setup(view); });
+trs.loop(delta => {
+  const { ctx, W, H } = view, color = trs.prop('color', '#dc2626'), head = trs.mix(color, '#ffffff', .72), density = trs.prop('density', 80) / 100;
+  ctx.fillStyle = 'rgba(10,6,7,.11)'; ctx.fillRect(0, 0, W, H);
+  ctx.font = `600 ${cell}px Consolas,"MS Gothic",monospace`; ctx.textAlign = 'center';
+  drops.forEach((d, i) => {
+    if (d.on > density) return;
+    const x = (i + .5) * cell, before = Math.floor(d.y);
+    d.y += d.v * delta * 20;
+    const now = Math.floor(d.y);
+    if (now !== before) {
+      if (d.last) { ctx.fillStyle = color; ctx.fillText(d.last, x, before * cell); }
+      d.last = glyphs[Math.floor(Math.random() * glyphs.length)];
+      ctx.fillStyle = head; ctx.fillText(d.last, x, now * cell);
+    }
+    if (d.y * cell > H && Math.random() > .96) { d.y = -Math.random() * 12; d.v = .5 + Math.random() * .7; d.last = ''; }
+  });
 });
 </script>
 </body>

@@ -3,7 +3,47 @@
   "type": "scene",
   "file": "index.html",
   "preview": "preview.png",
-  "description": "Weiche, langsam treibende rote Lichtschleier — minimalistisch und ruhig.",
+  "description": "Weiche Lichtschleier treiben über den Himmel.",
   "author": "TheRedStonee",
-  "tags": ["aurora", "calm", "gradient"]
+  "tags": [
+    "ruhig"
+  ],
+  "properties": [
+    {
+      "key": "color",
+      "label": "Farbe",
+      "type": "color",
+      "value": "#dc2626"
+    },
+    {
+      "key": "color2",
+      "label": "Zweite Farbe",
+      "type": "color",
+      "value": "#7a1f4b"
+    },
+    {
+      "key": "strength",
+      "label": "Helligkeit",
+      "type": "range",
+      "min": 20,
+      "max": 150,
+      "value": 90,
+      "unit": "%"
+    },
+    {
+      "key": "title",
+      "label": "Text",
+      "type": "text",
+      "value": "TEAM REDSTONEE"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
 }

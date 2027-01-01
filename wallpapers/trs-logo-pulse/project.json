@@ -3,7 +3,52 @@
   "type": "scene",
   "file": "index.html",
   "preview": "preview.png",
-  "description": "Das TheRedStonee-Logo mit pulsierenden Ringen, Glow und aufsteigenden Funken.",
+  "description": "Das TRS-Logo schlägt im Takt der Musik.",
   "author": "TheRedStonee",
-  "tags": ["logo", "brand", "glow"]
+  "tags": [
+    "logo",
+    "musik"
+  ],
+  "audio": true,
+  "properties": [
+    {
+      "key": "color",
+      "label": "Farbe",
+      "type": "color",
+      "value": "#dc2626"
+    },
+    {
+      "key": "title",
+      "label": "Text",
+      "type": "text",
+      "value": "TEAM REDSTONEE"
+    },
+    {
+      "key": "size",
+      "label": "Logo-Größe",
+      "type": "range",
+      "min": 40,
+      "max": 180,
+      "value": 100,
+      "unit": "%"
+    },
+    {
+      "key": "sparks",
+      "label": "Funken",
+      "type": "range",
+      "min": 0,
+      "max": 200,
+      "value": 90,
+      "unit": ""
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
 }

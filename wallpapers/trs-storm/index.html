@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Storm</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d090a;cursor:none}
+</style>
+</head>
+<body>
+<script>
+let city, flash = 0, next = 3, bolt = [];
+const view = trs.canvas(build), drops = [];
+function build(v) {
+  city = [0, 1, 2].map(layer => {
+    const list = []; for (let x = -20; x < v.W + 20;) {
+      const w = v.H * (.05 + Math.random() * .07), h = v.H * (.16 + Math.random() * .27) * (1 - layer * .17) + (2 - layer) * v.H * .05, lights = [];
+      for (let a = 0; a < w / 15 - 1; a++) for (let b = 0; b < h / 19 - 1; b++) if (Math.random() < .2 + layer * .09) lights.push([9 + a * 15, 12 + b * 19, Math.random()]);
+      list.push({ x, w, h, lights, mast: Math.random() < .2 }); x += w + Math.random() * 8;
+    } return list;
+  });
+}
+trs.loop((delta, time) => {
+  const { ctx, W, H } = view, color = trs.prop('color', '#ff6a3d'), wind = trs.prop('wind', 14) / 100, count = Number(trs.prop('rain', 240)), rate = Number(trs.prop('lightning', 40));
+  next -= delta * rate / 40; if (rate && next < 0) { next = 3 + Math.random() * 9; flash = 1; bolt = []; let x = W * (.15 + Math.random() * .7), y = 0; while (y < H * .62) { bolt.push([x, y]); x += (Math.random() - .5) * H * .09; y += H * .035; } }
+  flash *= Math.exp(-delta * 4.5); const lit = flash * (.6 + .4 * Math.sin(time * 70));
+  const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, trs.mix('#0b0a10', '#8d86a8', lit)); sky.addColorStop(1, trs.mix(trs.mix('#1d1522', color, .36), '#c8c0dc', lit * .7)); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  if (flash > .12) { ctx.strokeStyle = `rgba(240,236,255,${flash})`; ctx.lineWidth = 3; ctx.shadowColor = '#cfc6ff'; ctx.shadowBlur = 30; ctx.beginPath(); bolt.forEach(p => ctx.lineTo(...p)); ctx.stroke(); ctx.shadowBlur = 0; }
+  city.forEach((list, layer) => {
+    for (const b of list) {
+      const y = H * (.93 + layer * .03) - b.h; ctx.fillStyle = ['#1a141d', '#130e14', '#0b080c'][layer]; ctx.fillRect(b.x, y, b.w, H);
+      if (b.mast) { ctx.fillRect(b.x + b.w / 2, y - H * .05, 2, H * .05); ctx.fillStyle = color; ctx.globalAlpha = .3 + .7 * (Math.sin(time * 2 + b.x) > 0); ctx.fillRect(b.x + b.w / 2 - 1, y - H * .05, 4, 4); ctx.globalAlpha = 1; }
+      ctx.fillStyle = trs.mix(color, '#ffe3b0', .4); for (const [x, yy, r] of b.lights) { ctx.globalAlpha = (.4 + r * .6) * (.5 + layer * .25) * (Math.sin(time * .1 + r * 90) > -.9 ? 1 : .1); ctx.fillRect(b.x + x, y + yy, 5, 7); } ctx.globalAlpha = 1;
+    }
+  });
+  while (drops.length < count) drops.push({ x: Math.random(), y: Math.random(), z: .35 + Math.random() * .65 }); drops.length = count;
+  ctx.strokeStyle = '#cfc9dd';
+  for (const level of [.35, .57, .79]) { ctx.globalAlpha = level * .42; ctx.lineWidth = level * 1.7; ctx.beginPath(); for (const d of drops) { if (d.z < level || d.z >= level + .22) continue; d.y += delta * (1.1 + d.z * 1.1); d.x += delta * wind * 1.3; if (d.y > 1.05) { d.y = -.05; d.x = Math.random() * 1.2 - .1; } const x = d.x * W, y = d.y * H, l = H * .045 * d.z; ctx.moveTo(x, y); ctx.lineTo(x - wind * l, y - l); } ctx.stroke(); }
+  ctx.globalAlpha = 1;
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,479 @@
+const creator = (() => {
+  const { h, run, toast, field } = ui;
+  const root = document.getElementById('creator');
+  const W = TrsScene.WIDTH, H = TrsScene.HEIGHT;
+  const newId = () => 'l' + Math.random().toString(36).slice(2, 9);
+  const copy = value => JSON.parse(JSON.stringify(value));
+  const range = (key, label, min, max, reset, unit, step) => ({ key, label, type: 'range', min, max, reset, unit, step });
+  const color = (key, label) => ({ key, label, type: 'color' });
+  const select = (key, label, options) => ({ key, label, type: 'select', options });
+
+  // Ebenen
+  const FONTS = Object.fromEntries(['Bahnschrift', 'Segoe UI', 'Impact', 'Georgia', 'Consolas', 'Comic Sans MS', 'Trebuchet MS', 'Palatino Linotype', 'Segoe Script', 'Ink Free', 'Arial Black', 'Courier New'].map(f => [f, f]));
+  const WEIGHTS = { 300: 'Dünn', 400: 'Normal', 600: 'Kräftig', 800: 'Fett' };
+  const LETTERS = [select('font', 'Schrift', FONTS), range('size', 'Größe', 12, 500, 120, 'px'), select('weight', 'Stärke', WEIGHTS), color('color', 'Farbe'), range('spacing', 'Abstand', -10, 60, 0, 'px'), select('align', 'Ausrichtung', { left: 'Links', center: 'Mitte', right: 'Rechts' }), range('glow', 'Leuchten', 0, 120, 0, 'px')];
+  const PICTURE = [select('fit', 'Anpassung', { cover: 'Ausfüllen', contain: 'Ganz zeigen', fill: 'Strecken' }), select('mask', 'Form', { none: 'Rechteck', circle: 'Kreis', crystal: 'Kristall', hexagon: 'Sechseck', triangle: 'Dreieck', star: 'Stern' }), range('radius', 'Runde Ecken', 0, 300, 0, 'px'), range('brightness', 'Helligkeit', 0, 200, 100, '%'), range('saturate', 'Sättigung', 0, 200, 100, '%'), range('blur', 'Weichzeichnen', 0, 60, 0, 'px'), range('shadow', 'Schatten', 0, 120, 0, 'px')];
+  const KINDS = {
+    image: { label: 'Bild', icon: '\uEB9F', fields: PICTURE, base: { w: 800, h: 450, fit: 'cover', mask: 'none' } },
+    video: { label: 'Video', icon: '\uE714', fields: PICTURE, base: { w: 960, h: 540, fit: 'cover', mask: 'none' } },
+    text: { label: 'Text', icon: '\uE8D2', fields: [{ key: 'text', label: 'Text', type: 'area' }, ...LETTERS], base: { w: 1100, h: 190, text: 'Dein Text', font: 'Bahnschrift', size: 130, weight: 600, color: '#f4ece8', align: 'center' } },
+    clock: { label: 'Uhr', icon: '\uE823', fields: [select('format', 'Zeigt', { time: 'Uhrzeit', 'time-seconds': 'Uhrzeit mit Sekunden', 'time-12': 'Uhrzeit 12 Stunden', date: 'Datum ausgeschrieben', 'date-short': 'Datum kurz', weekday: 'Wochentag' }), ...LETTERS], base: { w: 1000, h: 280, format: 'time', font: 'Bahnschrift', size: 260, weight: 600, color: '#f4ece8', align: 'center' } },
+    shape: { label: 'Form', icon: '\u2B21', fields: [select('kind', 'Form', { crystal: 'Kristall', rect: 'Rechteck', circle: 'Kreis', hexagon: 'Sechseck', triangle: 'Dreieck', star: 'Stern' }), color('color', 'Farbe'), { key: 'gradient', label: 'Farbverlauf', type: 'toggle' }, color('color2', 'Zweite Farbe'), range('angle', 'Winkel', 0, 360, 160, '°'), range('radius', 'Runde Ecken', 0, 300, 0, 'px'), range('blur', 'Weichzeichnen', 0, 150, 0, 'px'), range('glow', 'Leuchten', 0, 150, 0, 'px')], base: { w: 220, h: 440, kind: 'crystal', color: '#ff8a7a', color2: '#9c1717', gradient: true, angle: 115, glow: 60 } },
+    particles: { label: 'Partikel', icon: '\uE945', fields: [select('kind', 'Art', { embers: 'Funken', snow: 'Schnee', rain: 'Regen', stars: 'Sterne', dust: 'Staub', bubbles: 'Blasen' }), color('color', 'Farbe'), range('count', 'Anzahl', 5, 600, 120), range('size', 'Größe', 20, 400, 100, '%'), range('flow', 'Tempo', 0, 400, 100, '%')], base: { w: W, h: H, x: W / 2, y: H / 2, kind: 'embers', color: '#ff7a4a', count: 140, size: 100, flow: 100 } },
+    waves: { label: 'Wellen', icon: '\u2248', fields: [color('color', 'Helle Farbe'), color('color2', 'Dunkle Farbe'), range('count', 'Anzahl', 1, 8, 4), range('size', 'Höhe', 10, 250, 100, '%')], base: { w: W, h: 520, x: W / 2, y: H - 250, color: '#ef4444', color2: '#5b1220', count: 4, size: 100 } },
+    bars: { label: 'Musik', icon: '\uE8D6', fields: [select('style', 'Stil', { bars: 'Balken', mirror: 'Balken aus der Mitte', ring: 'Ring', line: 'Linie' }), color('color', 'Farbe'), color('color2', 'Zweite Farbe'), range('count', 'Anzahl', 8, 64, 48)], base: { w: 1300, h: 320, style: 'bars', color: '#ef4444', color2: '#7f1d1d', count: 48 } },
+    gauge: { label: 'Anzeige', icon: '\uE9D9', fields: [select('metric', 'Zeigt', { cpu: 'Prozessor', ram: 'Arbeitsspeicher', disk: 'Festplatte', net: 'Netzwerk' }), select('style', 'Stil', { ring: 'Ring', bar: 'Balken' }), color('color', 'Farbe'), color('color2', 'Schriftfarbe')], base: { w: 320, h: 320, metric: 'cpu', style: 'ring', color: '#ef4444', color2: '#f4ece8' } }
+  };
+  const MOTION = [select('motion', 'Art', { none: 'Keine', float: 'Schweben', sway: 'Pendeln', drift: 'Treiben', pulse: 'Pulsieren', spin: 'Drehen', zoom: 'Langsam zoomen', flicker: 'Flackern' }), range('motionAmount', 'Stärke', 1, 200, 40), range('motionSpeed', 'Tempo', 5, 400, 100, '%'), range('audio', 'Reagiert auf Musik', 0, 100, 0, '%'), range('depth', 'Folgt der Maus', 0, 200, 0)];
+  const LOOK = [range('opacity', 'Deckkraft', 0, 100, 100, '%'), range('rotation', 'Drehung', -180, 180, 0, '°'), select('blend', 'Mischen', { normal: 'Normal', screen: 'Aufhellen', multiply: 'Abdunkeln', overlay: 'Überlagern', 'color-dodge': 'Ausbrennen', difference: 'Umkehren' })];
+  const DEFAULTS = { opacity: 100, rotation: 0, blend: 'normal', motion: 'none', motionAmount: 40, motionSpeed: 100, audio: 0, depth: 0, brightness: 100, saturate: 100, mask: 'none', angle: 160, weight: 600, align: 'center' };
+
+  const make = (type, values = {}) => ({ id: newId(), type, name: KINDS[type].label, x: W / 2, y: H / 2, ...copy(KINDS[type].base), ...values });
+
+  // Vorlagen
+  const TEMPLATES = [
+    { title: 'Leere Fläche', note: 'Fang bei null an', scene: () => ({ background: { type: 'radial', color: '#120c0d', color2: '#3a1a1c' }, layers: [] }) },
+    { title: 'Foto mit Uhr', note: 'Dein Bild, darauf Uhr und Datum', photo: true, scene: () => ({ background: { type: 'gradient', color: '#4a2530', color2: '#d9735a', angle: 170, brightness: 75 }, layers: [
+      make('particles', { kind: 'dust', color: '#ffe9d6', count: 70 }), make('clock', { y: 480, size: 280, glow: 40, glowColor: '#000000' }), make('clock', { name: 'Datum', format: 'date', y: 660, h: 90, size: 54, weight: 400 })] }) },
+    { title: 'Kristallglut', note: 'Schwebender Kristall im Funkenflug', scene: () => ({ background: { type: 'radial', color: '#0f0809', color2: '#5a1512' }, layers: [
+      make('particles', { name: 'Funken hinten', count: 120, size: 70, depth: 20 }), make('shape', { name: 'Kristall', y: 470, motion: 'float', motionAmount: 40, audio: 30, depth: 50 }), make('particles', { name: 'Funken vorne', count: 30, size: 230, flow: 160, depth: 120 }), make('text', { text: 'Redstone', y: 890, size: 110 })] }) },
+    { title: 'Musikbühne', note: 'Ring und Balken folgen der Musik', scene: () => ({ background: { type: 'gradient', color: '#1a0e1e', color2: '#57162b', angle: 155 }, layers: [
+      make('bars', { name: 'Balken', w: W, h: 420, y: H - 210, count: 64, color: '#a3233f', color2: '#3b1030', opacity: 55 }), make('bars', { name: 'Ring', style: 'ring', w: 820, h: 820, y: 500, color: '#ff8a66', color2: '#e0322d', count: 64 }), make('clock', { y: 500, w: 420, h: 140, size: 120, audio: 25 })] }) },
+    { title: 'Winternacht', note: 'Schnee, Sterne und Wellen aus Eis', scene: () => ({ background: { type: 'gradient', color: '#0b1226', color2: '#3d5a86', angle: 180 }, layers: [
+      make('particles', { name: 'Sterne', kind: 'stars', color: '#ffffff', count: 180, h: 700, y: 350 }), make('shape', { name: 'Mond', kind: 'circle', w: 170, h: 170, x: 1440, y: 240, color: '#f5f0e2', gradient: false, glow: 90 }), make('waves', { name: 'Schneehügel', color: '#dbe8f5', color2: '#5b7ba6', count: 4, size: 60, motionSpeed: 50 }), make('particles', { name: 'Schnee', kind: 'snow', color: '#ffffff', count: 190 })] }) },
+    { title: 'Kontrollraum', note: 'Uhr und Systemwerte im Blick', scene: () => ({ background: { type: 'radial', color: '#14100f', color2: '#33201c' }, layers: [
+      make('clock', { y: 320, size: 240, format: 'time-seconds', w: 1300 }), ...['cpu', 'ram', 'disk', 'net'].map((metric, i) => make('gauge', { name: ['Prozessor', 'Arbeitsspeicher', 'Festplatte', 'Netzwerk'][i], metric, x: 420 + i * 360, y: 730 }))] }) }
+  ];
+
+  const SAMPLE = {
+    audio: { bands: Array.from({ length: 64 }, (_, i) => (.3 + .55 * Math.abs(Math.sin(i * .55) * Math.cos(i * .13))) * (1 - i / 110)), bass: .4, level: .4 },
+    stats: { cpu: 34, ram: 58, disk: 47, net: 62, ramUsedGb: 18.6, netDownMbps: 84 }
+  };
+
+  const edit = { id: null, folder: '', title: '', scene: null, chosen: null, past: [], future: [], player: null, dirty: false };
+  let previews = [], saveTimer, clip = null;
+
+  // Start
+  function renderStart() {
+    previews.forEach(p => p.destroy()); previews = [];
+    const own = app.state.wallpapers.filter(w => w.scene);
+    const grid = h('div', { class: 'templates' }, TEMPLATES.map(t => {
+      const picture = h('div', { class: 'picture' });
+      const scene = t.scene();
+      const player = new TrsScene(picture, scene, { sample: SAMPLE });
+      player.time = 3;
+      previews.push(player);
+      let frames = 0;
+      const warm = setInterval(() => { player.frame(.06); if (++frames > 20) clearInterval(warm); }, 30);
+      const button = h('button', { onclick: () => begin(t) }, picture, h('strong', {}, t.title), h('small', {}, t.note));
+      button.addEventListener('pointerenter', () => { player.start(); });
+      button.addEventListener('pointerleave', () => { player.stop?.(); });
+      return button;
+    }));
+    root.replaceChildren(h('div', { class: 'start' },
+      h('h1', {}, 'Bau dein eigenes Wallpaper'),
+      h('p', {}, 'Leg Bilder, Videos, Text und Effekte übereinander. Alles bewegt sich schon beim Bauen, so wie später auf dem Desktop.'),
+      h('h2', {}, 'Womit willst du anfangen?'), grid,
+      own.length ? [h('h2', {}, 'Weiterbauen'), h('div', { class: 'templates' }, own.map(w => h('button', { onclick: () => open(w.id) },
+        h('div', { class: 'picture' }, w.preview ? h('img', { src: w.preview, alt: '' }) : null), h('strong', {}, w.title))))] : null));
+  }
+
+  async function begin(template) {
+    const scene = { version: 1, ...template.scene() };
+    scene.needs = TrsScene.needs(scene);
+    const title = template.title === 'Leere Fläche' ? 'Mein Wallpaper' : template.title;
+    const id = await run('sceneSave', { title, scene });
+    if (!id) return;
+    await app.refresh();
+    await open(id);
+    if (template.photo) chooseBackground();
+  }
+
+  async function open(id) {
+    const loaded = await run('sceneLoad', { id });
+    if (!loaded) return;
+    Object.assign(edit, { id, folder: app.state.wallpapers.find(w => w.id === id)?.folder ?? '', title: loaded.title, scene: loaded.scene, chosen: null, past: [], future: [], dirty: false, stale: !app.state.wallpapers.find(w => w.id === id)?.preview });
+    app.chosen = id;
+    renderEditor();
+  }
+
+  async function close() {
+    await save(true);
+    stopEditor();
+    renderStart();
+    app.updateLive();
+  }
+
+  function stopEditor() {
+    edit.player?.destroy();
+    edit.player = null;
+    edit.id = null;
+  }
+
+  // Speichern
+  function changed(structural = false) {
+    edit.scene.needs = TrsScene.needs(edit.scene);
+    edit.player.update(edit.scene);
+    edit.dirty = true;
+    placeFrame();
+    if (structural) { renderLayers(); renderDetails(); }
+    mark('Wird gespeichert');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => save(false), 1200);
+    app.updateLive();
+  }
+
+  const mark = text => { const note = root.querySelector('.saved'); if (note) note.textContent = text; };
+
+  async function save(withPreview) {
+    clearTimeout(saveTimer);
+    if (!edit.id) return;
+    const id = edit.id;
+    if (edit.dirty) {
+      edit.dirty = false;
+      if (await run('sceneSave', { id, title: edit.title, scene: edit.scene }) === undefined) { edit.dirty = true; mark('Nicht gespeichert'); return; }
+      edit.stale = true;
+      mark('Gespeichert');
+    }
+    if (withPreview && edit.stale) { edit.stale = false; run('scenePreview', { id }).then(() => app.refresh()); }
+  }
+
+  let lastRemember = { key: '', time: 0 };
+  function remember(key = '') {
+    const now = Date.now();
+    if (key && key === lastRemember.key && now - lastRemember.time < 700) { lastRemember.time = now; return; }
+    lastRemember = { key, time: now };
+    edit.past.push(JSON.stringify(edit.scene));
+    if (edit.past.length > 100) edit.past.shift();
+    edit.future = [];
+    historyButtons();
+  }
+
+  function travel(from, to) {
+    if (!from.length) return;
+    to.push(JSON.stringify(edit.scene));
+    edit.scene = JSON.parse(from.pop());
+    lastRemember.key = '';
+    if (!current()) edit.chosen = null;
+    changed(true);
+    historyButtons();
+  }
+
+  const undo = () => travel(edit.past, edit.future), redo = () => travel(edit.future, edit.past);
+  function historyButtons() {
+    const [a, b] = root.querySelectorAll('.history');
+    if (a) { a.disabled = !edit.past.length; b.disabled = !edit.future.length; }
+  }
+
+  // Editor
+  const current = () => edit.scene.layers.find(l => l.id === edit.chosen) || null;
+  let paper, overlay, frameBox, area;
+
+  function renderEditor() {
+    previews.forEach(p => p.destroy()); previews = [];
+    edit.player?.destroy();
+    paper = h('div', { class: 'paper' });
+    overlay = h('div', { class: 'overlay' });
+    area = h('div', { class: 'canvas-area' }, paper, overlay);
+    const adder = h('div', { class: 'adder' },
+      h('button', { onclick: addMedia }, h('i', {}, KINDS.image.icon), 'Bild / Video'),
+      ['text', 'clock', 'shape', 'particles', 'waves', 'bars', 'gauge'].map(type => h('button', { onclick: () => add(make(type)) }, h('i', {}, KINDS[type].icon), KINDS[type].label)));
+    root.replaceChildren(h('div', { class: 'editor' },
+      h('div', { class: 'bar' },
+        h('button', { class: 'plain', onclick: close }, 'Zurück'),
+        h('input', { type: 'text', value: edit.title, maxLength: 80, 'aria-label': 'Name', oninput: e => { edit.title = e.target.value; edit.dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(() => save(false), 1200); } }),
+        h('button', { class: 'glyph history', title: 'Rückgängig (Strg+Z)', onclick: undo }, '\uE7A7'),
+        h('button', { class: 'glyph history', title: 'Wiederholen (Strg+Y)', onclick: redo }, '\uE7A6'),
+        h('span', { class: 'saved' }), h('span', { class: 'grow' }),
+        h('button', { class: 'solid', onclick: useNow }, 'Auf den Desktop setzen')),
+      h('div', { class: 'layers' }), area, adder, h('div', { class: 'details' })));
+    edit.player = new TrsScene(paper, edit.scene, { base: edit.folder, editing: true }).start();
+    new ResizeObserver(fitPaper).observe(area);
+    area.addEventListener('pointerdown', startMove);
+    area.addEventListener('pointermove', e => {
+      const box = paper.getBoundingClientRect(), m = edit.player?.mouse;
+      if (m) { m.tx = Math.max(-.5, Math.min(.5, (e.clientX - box.left) / box.width - .5)); m.ty = Math.max(-.5, Math.min(.5, (e.clientY - box.top) / box.height - .5)); }
+    });
+    fitPaper(); renderLayers(); renderDetails(); historyButtons(); app.updateLive();
+  }
+
+  async function useNow() {
+    await save(true);
+    const id = edit.id;
+    if (await run('apply', app.monitor ? { id, monitor: app.monitor } : { id }) !== undefined) {
+      const m = app.state.monitors.find(x => x.key === app.monitor);
+      toast(m ? `Läuft auf Monitor ${m.number}` : 'Läuft auf deinem Desktop');
+    }
+  }
+
+  function fitPaper() {
+    if (!area?.isConnected) return;
+    const scale = Math.min((area.clientWidth - 48) / W, (area.clientHeight - 48) / H);
+    if (scale <= 0) return;
+    for (const node of [paper, overlay]) { node.style.width = W * scale + 'px'; node.style.height = H * scale + 'px'; }
+    edit.view = scale;
+    placeFrame();
+  }
+
+  // Auswahlrahmen
+  function placeFrame() {
+    const layer = current();
+    if (!layer || layer.hidden) { overlay.replaceChildren(); frameBox = null; return; }
+    if (!frameBox?.isConnected) {
+      const handles = [[0, 0, 'nwse'], [.5, 0, 'ns'], [1, 0, 'nesw'], [1, .5, 'ew'], [1, 1, 'nwse'], [.5, 1, 'ns'], [0, 1, 'nesw'], [0, .5, 'ew']].map(([x, y, cursor]) => {
+        const handle = h('div', { class: 'handle', onpointerdown: e => startResize(e, x, y) });
+        Object.assign(handle.style, { left: x * 100 + '%', top: y * 100 + '%', cursor: cursor + '-resize' });
+        return handle;
+      });
+      const turn = h('div', { class: 'handle turn', title: 'Drehen', onpointerdown: startTurn });
+      Object.assign(turn.style, { left: '50%', top: '-28px' });
+      frameBox = h('div', { class: 'frame' }, handles, turn);
+      overlay.replaceChildren(frameBox);
+    }
+    const s = edit.view;
+    frameBox.querySelectorAll('.handle').forEach(x => { x.style.display = layer.locked ? 'none' : ''; });
+    Object.assign(frameBox.style, { width: layer.w * s + 'px', height: layer.h * s + 'px', transform: `translate(${(layer.x - layer.w / 2) * s}px,${(layer.y - layer.h / 2) * s}px) rotate(${layer.rotation || 0}deg)` });
+  }
+
+  function track(event, move) {
+    event.preventDefault(); event.stopPropagation();
+    let remembered = false;
+    const onMove = e => { if (!remembered) { remember(); remembered = true; } move(e, (e.clientX - event.clientX) / edit.view, (e.clientY - event.clientY) / edit.view); changed(); };
+    const end = () => { removeEventListener('pointermove', onMove); removeEventListener('pointerup', end); overlay.querySelectorAll('.guide').forEach(g => g.remove()); if (remembered) renderDetails(); };
+    addEventListener('pointermove', onMove); addEventListener('pointerup', end);
+  }
+
+  function hit(event) {
+    const box = paper.getBoundingClientRect(), px = (event.clientX - box.left) / edit.view, py = (event.clientY - box.top) / edit.view;
+    const inside = l => {
+      const a = -(l.rotation || 0) * Math.PI / 180, dx = px - l.x, dy = py - l.y;
+      return Math.abs(dx * Math.cos(a) - dy * Math.sin(a)) <= l.w / 2 && Math.abs(dx * Math.sin(a) + dy * Math.cos(a)) <= l.h / 2;
+    };
+    const open = edit.scene.layers.filter(l => !l.hidden && !l.locked && inside(l)).reverse();
+    return open.find(l => l.w < W * .98 || l.h < H * .98) || open.find(l => l.id === edit.chosen) || null;
+  }
+
+  function startMove(event) {
+    if (event.button !== 0) return;
+    document.activeElement?.blur();
+    const layer = hit(event);
+    choose(layer?.id ?? null);
+    if (!layer) return;
+    const from = { x: layer.x, y: layer.y };
+    track(event, (e, dx, dy) => {
+      if (e.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
+      layer.x = Math.round(from.x + dx); layer.y = Math.round(from.y + dy);
+      overlay.querySelectorAll('.guide').forEach(g => g.remove());
+      if (!e.altKey) snap(layer);
+    });
+  }
+
+  function snap(layer) {
+    const near = 10 / edit.view, others = edit.scene.layers.filter(l => l !== layer && !l.hidden);
+    for (const [axis, size, full] of [['x', 'w', W], ['y', 'h', H]]) {
+      const lines = [0, full / 2, full, ...others.map(l => l[axis])];
+      let best = null;
+      for (const line of lines) for (const offset of [0, -layer[size] / 2, layer[size] / 2]) {
+        const gap = line - (layer[axis] + offset);
+        if (Math.abs(gap) < near && (!best || Math.abs(gap) < Math.abs(best.gap))) best = { gap, line };
+      }
+      if (!best) continue;
+      layer[axis] = Math.round(layer[axis] + best.gap);
+      const guide = h('div', { class: 'guide' });
+      Object.assign(guide.style, axis === 'x' ? { left: best.line * edit.view + 'px', top: 0, width: '1px', height: '100%' } : { top: best.line * edit.view + 'px', left: 0, height: '1px', width: '100%' });
+      overlay.append(guide);
+    }
+  }
+
+  function startResize(event, hx, hy) {
+    const layer = current(), from = copy(layer), angle = (layer.rotation || 0) * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
+    const corner = hx !== .5 && hy !== .5;
+    track(event, (e, dx, dy) => {
+      const lx = dx * cos + dy * sin, ly = -dx * sin + dy * cos;
+      let w = Math.max(20, from.w + lx * (hx * 2 - 1)), t = Math.max(20, from.h + ly * (hy * 2 - 1));
+      if (corner && !e.shiftKey) { const k = Math.max(w / from.w, t / from.h); w = from.w * k; t = from.h * k; }
+      const ox = (w - from.w) / 2 * (hx * 2 - 1), oy = (t - from.h) / 2 * (hy * 2 - 1);
+      layer.w = Math.round(w); layer.h = Math.round(t);
+      layer.x = Math.round(from.x + ox * cos - oy * sin); layer.y = Math.round(from.y + ox * sin + oy * cos);
+      if (from.size && corner && (layer.type === 'text' || layer.type === 'clock')) layer.size = Math.round(Math.max(8, from.size * w / from.w));
+    });
+  }
+
+  function startTurn(event) {
+    const layer = current(), box = paper.getBoundingClientRect();
+    track(event, e => {
+      let angle = Math.atan2(e.clientY - box.top - layer.y * edit.view, e.clientX - box.left - layer.x * edit.view) * 180 / Math.PI + 90;
+      if (angle > 180) angle -= 360;
+      layer.rotation = e.shiftKey ? Math.round(angle / 15) * 15 : Math.abs(angle % 90) < 3 ? Math.round(angle / 90) * 90 : Math.round(angle);
+    });
+  }
+
+  // Ebenenliste
+  function choose(id) {
+    if (edit.chosen === id) return;
+    edit.chosen = id;
+    frameBox?.remove();
+    placeFrame(); renderLayers(); renderDetails();
+  }
+
+  function renderLayers() {
+    const list = h('ul'), layers = edit.scene.layers;
+    [...layers].reverse().forEach(layer => {
+      const flag = (key, on, off, title) => h('button', { class: 'glyph' + (layer[key] ? ' on' : ''), title, onclick: e => { e.stopPropagation(); remember(); layer[key] = !layer[key]; changed(true); } }, layer[key] ? on : off);
+      const item = h('li', { class: (layer.id === edit.chosen ? 'chosen' : '') + (layer.hidden ? ' off' : ''), draggable: true, onclick: () => choose(layer.id) },
+        h('span', {}, layer.name), flag('hidden', '\uED1A', '\uE7B3', 'Ein- und ausblenden'), flag('locked', '\uE72E', '\uE785', 'Sperren'));
+      item.addEventListener('dragstart', e => { edit.dragged = layer.id; e.dataTransfer.setData('text/plain', layer.name); });
+      item.addEventListener('dragover', e => { if (edit.dragged) { e.preventDefault(); item.classList.add('over'); } });
+      item.addEventListener('dragleave', () => item.classList.remove('over'));
+      item.addEventListener('dragend', () => { edit.dragged = null; });
+      item.addEventListener('drop', e => {
+        if (!edit.dragged || edit.dragged === layer.id) return;
+        e.preventDefault(); remember();
+        const moved = layers.splice(layers.findIndex(l => l.id === edit.dragged), 1)[0];
+        layers.splice(layers.findIndex(l => l.id === layer.id) + 1, 0, moved);
+        edit.dragged = null; changed(true);
+      });
+      list.append(item);
+    });
+    list.append(h('li', { class: edit.chosen ? '' : 'chosen', onclick: () => choose(null) }, h('span', {}, 'Hintergrund')));
+    root.querySelector('.layers').replaceChildren(list);
+  }
+
+  // Eigenschaften
+  const fieldsFor = (specs, object, key) => specs.map(spec => field(spec, object[spec.key] ?? DEFAULTS[spec.key] ?? spec.reset ?? (spec.type === 'color' ? '#ffffff' : ''), value => { remember(key + spec.key); object[spec.key] = value; changed(); }));
+
+  function renderDetails() {
+    const layer = current(), box = root.querySelector('.details');
+    if (!box) return;
+    const scroll = box.dataset.for === String(edit.chosen) ? box.scrollTop : 0;
+    box.dataset.for = String(edit.chosen);
+    box.replaceChildren(h('div', { class: 'fields' }, layer ? layerDetails(layer) : backgroundDetails()));
+    box.scrollTop = scroll;
+  }
+
+  function layerDetails(layer) {
+    const number = (key, label) => h('label', {}, label, h('input', { type: 'number', value: Math.round(layer[key]), onchange: e => { const v = Number(e.target.value); if (Number.isFinite(v)) { remember(); layer[key] = key === 'w' || key === 'h' ? Math.max(20, v) : v; changed(); } } }));
+    const media = layer.type === 'image' || layer.type === 'video';
+    return [
+      h('h2', {}, KINDS[layer.type].label),
+      field({ label: 'Name', type: 'text' }, layer.name, v => { remember('name'); layer.name = v || KINDS[layer.type].label; changed(); renderLayers(); }),
+      media ? h('button', { class: 'plain', onclick: () => replaceMedia(layer) }, 'Datei tauschen') : null,
+      ...fieldsFor(KINDS[layer.type].fields, layer, layer.id),
+      h('h3', {}, 'Aussehen'), ...fieldsFor(LOOK, layer, layer.id),
+      h('h3', {}, 'Bewegung'), ...fieldsFor(MOTION, layer, layer.id),
+      h('h3', {}, 'Position und Größe'), h('div', { class: 'quad' }, number('x', 'X'), number('y', 'Y'), number('w', 'B'), number('h', 'H')),
+      h('div', { class: 'quad' },
+        h('button', { class: 'plain', onclick: () => { remember(); Object.assign(layer, { x: W / 2, y: H / 2 }); changed(true); } }, 'Zentrieren'),
+        h('button', { class: 'plain', onclick: () => { remember(); Object.assign(layer, { x: W / 2, y: H / 2, w: W, h: H, rotation: 0 }); changed(true); } }, 'Füllen'),
+        h('button', { class: 'plain', onclick: duplicate }, 'Duplizieren'),
+        h('button', { class: 'plain danger', onclick: remove }, 'Löschen'))
+    ];
+  }
+
+  function backgroundDetails() {
+    const bg = edit.scene.background;
+    const put = (key, value) => { remember('bg' + key); bg[key] = value; changed(); };
+    return [
+      h('h2', {}, 'Hintergrund'),
+      h('div', { class: 'quad' }, h('button', { class: 'plain', onclick: chooseBackground }, bg.src ? 'Bild tauschen' : 'Bild oder Video'),
+        bg.src ? h('button', { class: 'plain', onclick: () => { remember(); delete bg.src; changed(true); } }, 'Entfernen') : null),
+      field(select('type', 'Füllung', { color: 'Eine Farbe', gradient: 'Farbverlauf', radial: 'Lichtschein' }), bg.type, v => { remember(); bg.type = v; changed(true); }),
+      field(color('color', 'Farbe'), bg.color, v => put('color', v)),
+      bg.type !== 'color' ? field(color('color2', 'Zweite Farbe'), bg.color2, v => put('color2', v)) : null,
+      bg.type === 'gradient' ? field(range('angle', 'Winkel', 0, 360, 160, '°'), bg.angle ?? 160, v => put('angle', v)) : null,
+      ...(bg.src ? [range('brightness', 'Helligkeit', 0, 200, 100, '%'), range('saturate', 'Sättigung', 0, 200, 100, '%'), range('blur', 'Weichzeichnen', 0, 60, 0, 'px'), range('focusX', 'Ausschnitt waagerecht', 0, 100, 50, '%'), range('focusY', 'Ausschnitt senkrecht', 0, 100, 50, '%')].map(s => field(s, bg[s.key] ?? s.reset, v => put(s.key, v))) : [])
+    ];
+  }
+
+  // Bearbeiten
+  function add(layer) {
+    remember();
+    const same = edit.scene.layers.filter(l => l.type === layer.type).length;
+    if (same) layer.name += ' ' + (same + 1);
+    edit.scene.layers.push(layer);
+    edit.chosen = layer.id;
+    frameBox?.remove();
+    changed(true);
+  }
+
+  const measure = (src, video) => new Promise(resolve => {
+    const node = document.createElement(video ? 'video' : 'img');
+    const done = () => resolve({ w: node.naturalWidth || node.videoWidth || 800, h: node.naturalHeight || node.videoHeight || 450 });
+    node.addEventListener(video ? 'loadedmetadata' : 'load', done);
+    node.addEventListener('error', done);
+    node.src = edit.folder + src.split('/').map(encodeURIComponent).join('/');
+  });
+
+  async function place(assets) {
+    for (const asset of assets || []) {
+      const size = await measure(asset.src, asset.kind === 'video'), k = Math.min(1, W * .6 / size.w, H * .6 / size.h);
+      add(make(asset.kind, { src: asset.src, name: asset.name || KINDS[asset.kind].label, w: Math.round(size.w * k), h: Math.round(size.h * k) }));
+    }
+  }
+
+  async function addMedia() { place(await run('sceneAsset', { id: edit.id, kind: 'media' })); }
+  async function dropped(files) { place(await run('sceneDropped', { id: edit.id }, files)); }
+
+  async function replaceMedia(layer) {
+    const [asset] = await run('sceneAsset', { id: edit.id, kind: 'media' }) || [];
+    if (!asset) return;
+    remember(); layer.src = asset.src; layer.type = asset.kind; changed(true);
+  }
+
+  async function chooseBackground() {
+    const [asset] = await run('sceneAsset', { id: edit.id, kind: 'media' }) || [];
+    if (!asset) return;
+    remember(); Object.assign(edit.scene.background, { src: asset.src, video: asset.kind === 'video' }); changed(true);
+  }
+
+  function duplicate() {
+    const layer = current();
+    if (!layer) return;
+    remember();
+    const twin = { ...copy(layer), id: newId(), name: layer.name + ' Kopie', x: layer.x + 40, y: layer.y + 40 };
+    edit.scene.layers.splice(edit.scene.layers.indexOf(layer) + 1, 0, twin);
+    edit.chosen = twin.id; changed(true);
+  }
+
+  function remove() {
+    const layer = current();
+    if (!layer) return;
+    remember();
+    edit.scene.layers.splice(edit.scene.layers.indexOf(layer), 1);
+    edit.chosen = null; changed(true);
+  }
+
+  function reorder(step) {
+    const layers = edit.scene.layers, from = layers.findIndex(l => l.id === edit.chosen), to = from + step;
+    if (from < 0 || to < 0 || to >= layers.length) return;
+    remember(); layers.splice(to, 0, layers.splice(from, 1)[0]); changed(true);
+  }
+
+  // Tastatur
+  addEventListener('keydown', e => {
+    if (!edit.id || root.hidden || e.target.closest('input:not([type="range"],[type="checkbox"],[type="color"]),textarea,select')) return;
+    const key = e.key.toLowerCase(), layer = current(), step = e.shiftKey ? 10 : 1;
+    const moves = { arrowleft: [-step, 0], arrowright: [step, 0], arrowup: [0, -step], arrowdown: [0, step] };
+    if (e.ctrlKey) {
+      const actions = { z: e.shiftKey ? redo : undo, y: redo, d: duplicate, s: () => save(true), c: () => { clip = layer && copy(layer); }, v: () => { if (clip) add({ ...copy(clip), id: newId(), x: clip.x + 40, y: clip.y + 40 }); } };
+      if (!actions[key]) return;
+      e.preventDefault(); actions[key]();
+    } else if (key === 'delete' || key === 'backspace') { e.preventDefault(); remove(); }
+    else if (key === 'escape') choose(null);
+    else if (key === '+' || key === 'pageup') reorder(1);
+    else if (key === '-' || key === 'pagedown') reorder(-1);
+    else if (moves[key] && layer && !layer.locked && e.target.type !== 'range') { e.preventDefault(); remember('move'); layer.x += moves[key][0]; layer.y += moves[key][1]; changed(); }
+  });
+
+  return {
+    open, dropped,
+    flush() { if (edit.id) save(true); },
+    get active() { return !!edit.id; },
+    show() { if (!edit.id) renderStart(); },
+    hide() {
+      if (edit.id) save(true).then(() => { if (root.hidden) { stopEditor(); root.replaceChildren(); } });
+      previews.forEach(p => p.destroy()); previews = [];
+    },
+    needs: () => edit.scene && edit.id ? TrsScene.needs(edit.scene) : { audio: false, stats: false }
+  };
+})();

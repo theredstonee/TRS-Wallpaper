@@ -14,9 +14,13 @@ Lizenztexte liegen im Ordner "licenses".
    licenses/WebView2-LICENSE.txt
    licenses/WebView2-NOTICE.txt
 
+3) NAudio (NAudio.Core, NAudio.Wasapi)
+   Copyright Mark Heath und Mitwirkende, MIT-Lizenz
+   licenses/NAudio-LICENSE.txt
+
 Nicht enthalten, aber genutzt:
 
 - Microsoft Edge WebView2 Runtime (Bestandteil von Windows 11)
-- Schriften Segoe UI und Segoe MDL2 Assets (Bestandteil von Windows)
+- Schriften Segoe UI, Bahnschrift und Segoe MDL2 Assets (Bestandteil von Windows)
 
 Der Installer wird mit Inno Setup erstellt (https://jrsoftware.org).

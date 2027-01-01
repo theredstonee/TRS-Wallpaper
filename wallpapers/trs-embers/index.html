@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Embers</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d090a;cursor:none}
+</style>
+</head>
+<body>
+<script>
+const view = trs.canvas(), sparks = [], halo = document.createElement('canvas');
+halo.width = halo.height = 64;
+function glow(color) {
+  if (halo.color === color) return halo;
+  halo.color = color; const g = halo.getContext('2d'), fill = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  fill.addColorStop(0, trs.rgba(color, .9)); fill.addColorStop(.25, trs.rgba(color, .3)); fill.addColorStop(1, trs.rgba(color, 0));
+  g.clearRect(0, 0, 64, 64); g.fillStyle = fill; g.fillRect(0, 0, 64, 64); return halo;
+}
+const born = (p, spread) => { p.x = Math.random(); p.y = spread ? Math.random() : 1.03; p.v = .05 + Math.random() ** 2 * .2; p.r = .7 + Math.random() ** 3 * 3.2; p.life = .5 + Math.random() * .5; p.s = Math.random() * 9; return p; };
+trs.loop((delta, time) => {
+  const { ctx, W, H } = view, color = trs.prop('color', '#ff5a26'), count = Number(trs.prop('count', 320)), wind = trs.prop('wind', 100) / 100, heat = trs.prop('glow', 90) / 100;
+  ctx.fillStyle = '#0c0707'; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 3; i++) { const x = W * (.2 + i * .3 + Math.sin(time * .3 + i * 2) * .06), r = H * (.55 + .07 * Math.sin(time * 1.3 + i * 4)), g = ctx.createRadialGradient(x, H * 1.1, 0, x, H * 1.1, r * 1.35); g.addColorStop(0, trs.rgba(color, .5 * heat)); g.addColorStop(1, 'transparent'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+  while (sparks.length < count) sparks.push(born({}, true)); sparks.length = count;
+  ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  for (const p of sparks) {
+    const a = Math.sin(p.x * 7 + time * .5) + Math.sin(p.y * 9 - time * .7 + p.s * .2), vx = a * .045 * wind, vy = -p.v * (1 + .3 * Math.sin(time + p.s)); p.x += vx * delta; p.y += vy * delta;
+    const fade = Math.min(1, (p.y - 1 + p.life) * 3 / p.life); if (fade <= 0 || p.x < -.05 || p.x > 1.05) { born(p, false); continue; }
+    const x = p.x * W, y = p.y * H, f = fade * (.55 + .45 * Math.sin(time * 6 + p.s * 5));
+    ctx.strokeStyle = trs.rgba(trs.mix(color, '#ffe2a0', Math.min(1, p.y * .8)), f); ctx.lineWidth = p.r * 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - vx * W * .05, y - vy * H * .05); ctx.stroke();
+    if (p.r > 1.3) { const r = p.r * 9; ctx.globalAlpha = f * .6; ctx.drawImage(glow(color), x - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1; }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+});
+</script>
+</body>
+</html>

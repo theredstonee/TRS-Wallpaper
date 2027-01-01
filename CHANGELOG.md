@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.2.0
+
+**Neu**
+- Ersteller: Bilder, Videos, Text, Uhr, Formen, Partikel, Wellen, Musikbalken und Systemwerte frei übereinanderlegen. Mit Vorlagen, Ebenen, Rückgängig und automatischem Speichern.
+- Eigenes Wallpaper je Monitor. Zieh es einfach auf den Bildschirm in der App.
+- Jedes mitgelieferte Wallpaper lässt sich anpassen: Farben, Texte, Tempo und mehr.
+- Musik-Wallpaper folgen dem Ton, der gerade läuft.
+- Acht neue Wallpaper: Circuit, Crystals, Embers, Hex, Lava, Peaks, Storm und Vinyl.
+- Umbenennen, Duplizieren, Löschen in den Papierkorb und Teilen als `.trswall`-Datei.
+- Dateien lassen sich direkt ins Fenster ziehen.
+- Neue Oberfläche, die deine Monitore mit laufendem Hintergrund zeigt.
+
+**Verbessert**
+- Alle zehn bisherigen Wallpaper sind neu gebaut. Code Rain und die Uhr zeichnen nur noch so oft wie nötig.
+- Bildrate wählbar: 30, 60 oder unbegrenzt.
+- Animationen laufen auf jedem Monitor gleich schnell.
+
+**Behoben**
+- Der Installer übernimmt beim Update, ob „Mit Windows starten“ an oder aus ist.
+
 ## 1.1.0
 
 Erste Veröffentlichung unter dem Namen **TRS Live Desktop** (vorher „TRS Wallpaper“).

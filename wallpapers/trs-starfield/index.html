@@ -2,44 +2,32 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>TRS Starfield</title>
+<title>TRS Hyperspace</title>
 <style>
-  *{margin:0;padding:0}html,body{width:100%;height:100%;overflow:hidden;background:#000;cursor:none}
-  canvas{display:block}
-  .b{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);
-    font-family:"Segoe UI",sans-serif;color:#4b5563;letter-spacing:6px;font-size:12px}
-  .b b{color:#dc2626}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d090a;cursor:none}
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
-<div class="b">TRS <b>HYPERSPACE</b></div>
 <script>
-const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-let W,H,cx,cy,stars=[],paused=false,speed=0.6;
-function size(){W=cv.width=innerWidth;H=cv.height=innerHeight;cx=W/2;cy=H/2}
-size();addEventListener('resize',size);
-for(let i=0;i<600;i++)stars.push(reset({}));
-function reset(s){s.x=(Math.random()-.5)*W;s.y=(Math.random()-.5)*H;s.z=Math.random()*W;s.pz=s.z;return s}
-function loop(){
-  if(!paused){
-    ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(0,0,W,H);
-    for(const s of stars){
-      s.z-=speed*8;if(s.z<1){reset(s);continue;}
-      const sx=cx+(s.x/s.z)*W, sy=cy+(s.y/s.z)*W;
-      const px=cx+(s.x/s.pz)*W, py=cy+(s.y/s.pz)*W;
-      s.pz=s.z;
-      const r=(1-s.z/W)*2.2;
-      const red=s.z<W*.4;
-      ctx.strokeStyle=red?`rgba(239,68,68,${1-s.z/W})`:`rgba(229,231,235,${1-s.z/W})`;
-      ctx.lineWidth=r;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(sx,sy);ctx.stroke();
-    }
+const view = trs.canvas(), stars = [];
+const fresh = (s, far) => { const a = Math.random() * 6.283, r = .05 + Math.random() * 1.1; s.x = Math.cos(a) * r; s.y = Math.sin(a) * r; s.z = far ? 1 : Math.random(); s.red = Math.random() < .42; return s; };
+trs.loop((delta, time) => {
+  const { ctx, W, H } = view, color = trs.prop('color', '#ef4444'), count = Number(trs.prop('count', 520)), trail = .006 + trs.prop('trail', 55) / 100 * .05;
+  while (stars.length < count) stars.push(fresh({}, false));
+  stars.length = count;
+  ctx.fillStyle = '#07040a'; ctx.fillRect(0, 0, W, H);
+  const cx = W / 2 + Math.sin(time * .13) * W * .05, cy = H / 2 + Math.cos(time * .17) * H * .05, f = Math.max(W, H) * .5;
+  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, f); glow.addColorStop(0, trs.rgba(color, .2)); glow.addColorStop(1, 'transparent');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H); ctx.lineCap = 'round';
+  for (const s of stars) {
+    s.z -= delta * .2; if (s.z < .02) { fresh(s, true); continue; }
+    const far = Math.min(1, s.z + trail), x = cx + s.x / s.z * f * .5, y = cy + s.y / s.z * f * .5;
+    if (x < -50 || x > W + 50 || y < -50 || y > H + 50) { fresh(s, true); continue; }
+    ctx.strokeStyle = s.red ? color : '#ffe9e2'; ctx.globalAlpha = Math.min(1, (1 - s.z) * 1.3); ctx.lineWidth = (1 - s.z) * 2.6 + .3;
+    ctx.beginPath(); ctx.moveTo(cx + s.x / far * f * .5, cy + s.y / far * f * .5); ctx.lineTo(x, y); ctx.stroke();
   }
-  requestAnimationFrame(loop);
-}
-loop();
-if(window.chrome&&window.chrome.webview)window.chrome.webview.addEventListener('message',e=>{
-  if(e.data.type==='visibility')paused=!e.data.visible;
+  ctx.globalAlpha = 1;
 });
 </script>
 </body>

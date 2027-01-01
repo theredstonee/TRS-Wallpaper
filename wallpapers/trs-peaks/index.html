@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Peaks</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d090a;cursor:none}
+</style>
+</head>
+<body>
+<script>
+const skies = { night: ['#07060f', '#1d1226', '#4a1f33'], dawn: ['#2a1d3d', '#a33f4a', '#ffb27a'], day: ['#3c5f86', '#8fa9bb', '#ecd9c4'], dusk: ['#1c1230', '#8c2338', '#ff7a45'] };
+const phase = () => { const h = new Date().getHours(); return h < 5 || h >= 21 ? 'night' : h < 9 ? 'dawn' : h < 17 ? 'day' : 'dusk'; };
+const seed = Array.from({ length: 6 }, () => Math.random() * 100), stars = Array.from({ length: 200 }, () => [Math.random(), Math.random() * .6, Math.random() * 1.5 + .4]);
+const ridge = (x, i) => { let v = 0, a = 1, f = .9 + i * .33; for (let k = 0; k < 6; k++) { const n = x * f + seed[i] + k * 7.3; v += (1 - Math.abs(Math.sin(n) * .7 + Math.sin(n * .47 + 2) * .3)) * a; a *= .46; f *= 2.13; } return v / 1.8; };
+const view = trs.canvas(), look = { x: 0, t: 0 };
+trs.on('mouse', m => { look.t = m.x - .5; });
+trs.loop((delta, time) => {
+  const { ctx, W, H } = view, mode = trs.prop('daytime', 'auto'), name = skies[mode] ? mode : phase(), [top, mid, low] = skies[name], fog = trs.prop('fog', 60) / 100;
+  look.x += ((trs.prop('mouse', true) ? look.t : 0) - look.x) * Math.min(1, delta * 2);
+  const sky = ctx.createLinearGradient(0, 0, 0, H * .78); sky.addColorStop(0, top); sky.addColorStop(.55, mid); sky.addColorStop(1, low);
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  if (name === 'night') { ctx.fillStyle = '#fff'; for (const [x, y, r] of stars) { ctx.globalAlpha = .3 + .6 * Math.abs(Math.sin(time * .5 + x * 50)); ctx.fillRect(x * W, y * H, r, r); } ctx.globalAlpha = 1; }
+  const sx = W * .68 - look.x * 30, sy = H * { night: .2, dawn: .5, day: .17, dusk: .47 }[name], sr = H * .055, halo = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr * 9);
+  halo.addColorStop(0, trs.rgba(name === 'night' ? '#cfd3ff' : '#ffd9a0', .55)); halo.addColorStop(1, 'transparent'); ctx.fillStyle = halo; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = name === 'night' ? '#f1ecf5' : '#fff0d6'; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 7); ctx.fill();
+  for (let i = 0; i < 6; i++) {
+    const near = i / 5, base = H * (.56 + near * .32), tall = H * (.3 - near * .06), color = trs.mix(mid, trs.mix(trs.prop('color', '#3a1620'), '#000000', near * .6), .28 + near * .72);
+    ctx.beginPath(); ctx.moveTo(0, H);
+    for (let x = 0; x <= W + 5; x += 5) ctx.lineTo(x, base - (ridge(x / H + look.x * (.05 + near * .3) + time * .0025 * (1 + near * 3), i) - .45) * tall);
+    ctx.lineTo(W, H); ctx.fillStyle = color; ctx.fill();
+    if (!fog || i === 5) continue;
+    const mist = ctx.createLinearGradient(0, base - H * .05, 0, base + H * .16); mist.addColorStop(0, 'transparent'); mist.addColorStop(1, trs.rgba(trs.mix(mid, low, .6), fog * .55)); ctx.fillStyle = mist; ctx.fillRect(0, base - H * .05, W, H);
+  }
+});
+</script>
+</body>
+</html>

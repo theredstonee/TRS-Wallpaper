@@ -1,4 +1,5 @@
-using System.Windows.Forms;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Win32;
@@ -10,29 +11,35 @@ namespace TRSLiveDesktop.Services;
 
 public sealed class WallpaperController : IDisposable
 {
+    private const int MaxRecoveriesPerMinute = 3;
+
+    private sealed record Slot(MonitorInfo Monitor, WallpaperHostWindow Host);
+
     private readonly SettingsStore _settings;
     private readonly WallpaperLibrary _library;
     private readonly SystemStats _stats = new();
-    private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
-
-    private readonly List<WallpaperHostWindow> _hosts = new();
+    private readonly AudioAnalyzer _audio = new();
+    private readonly List<Slot> _slots = new();
+    private readonly HashSet<string> _reload = new();
+    private readonly Queue<DateTime> _recoveries = new();
     private readonly DispatcherTimer _statsTimer;
     private readonly DispatcherTimer _watchTimer;
-    private readonly DispatcherTimer _displayTimer;
-
-    private const int MaxRecoveriesPerMinute = 3;
-    private readonly Queue<DateTime> _recoveries = new();
+    private readonly DispatcherTimer _mouseTimer;
+    private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
 
     private IntPtr _layer;
-    private bool _building;
-    private bool _rebuildRequested;
+    private Task? _syncing;
+    private bool _syncAgain;
+    private bool _mismatchSeen;
     private bool _disposed;
-    private bool _allPaused;
+    private System.Drawing.Point _lastMouse;
 
-    public WallpaperManifest? Active { get; private set; }
     public bool RuntimeMissing { get; private set; }
+    public bool UiNeedsAudio { get; set; }
+    public bool UiNeedsStats { get; set; }
 
-    public event Action? ActiveChanged;
+    public event Action? Changed;
+    public event Action<string>? LiveData;
 
     public WallpaperController(SettingsStore settings, WallpaperLibrary library)
     {
@@ -41,174 +48,276 @@ public sealed class WallpaperController : IDisposable
 
         _statsTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _statsTimer.Tick += (_, _) => PushStats();
-
         _watchTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _watchTimer.Tick += async (_, _) => await WatchAsync();
-
-        _displayTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
-        _displayTimer.Tick += async (_, _) =>
-        {
-            _displayTimer.Stop();
-            if (LayoutChanged()) await RecoverAsync("Monitore geändert");
-        };
+        _mouseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+        _mouseTimer.Tick += (_, _) => PushMouse();
+        _audio.Frame += PushAudio;
     }
 
     public async Task StartAsync()
     {
+        MigrateSingleMonitorSetting();
         SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
-        if (!_settings.Current.Stopped)
-            Active = _library.FindById(_settings.Current.ActiveWallpaperId);
-        await RebuildAsync("Start");
+        await SyncAsync();
         _watchTimer.Start();
     }
 
-    private void OnDisplayChanged(object? sender, EventArgs e)
-        => _dispatcher.BeginInvoke(() =>
-        {
-            _displayTimer.Stop();
-            _displayTimer.Start();
-        });
-
-    private bool LayoutChanged()
+    private void MigrateSingleMonitorSetting()
     {
-        if (_building || Active is null) return false;
-        var wanted = SelectScreens().Select(s => s.Bounds).ToHashSet();
-        return !wanted.SetEquals(_hosts.Select(h => h.ScreenBounds));
+        var s = _settings.Current;
+        if (s.ApplyToAllMonitors) return;
+        foreach (var monitor in MonitorInfo.All().Where(m => !m.Primary)) s.Monitors[monitor.Key] = "";
+        s.ApplyToAllMonitors = true;
+        _settings.Save();
     }
 
-    private async Task RecoverAsync(string reason)
+    private void OnDisplayChanged(object? sender, EventArgs e) => _dispatcher.BeginInvoke(() => Changed?.Invoke());
+
+    // Zuordnung
+    public string? AssignedId(MonitorInfo monitor)
+    {
+        var s = _settings.Current;
+        if (s.Stopped) return null;
+        var id = s.Monitors.TryGetValue(monitor.Key, out var own) ? own : s.ActiveWallpaperId;
+        return string.IsNullOrEmpty(id) ? null : id;
+    }
+
+    public Task ApplyAsync(string id, string? monitorKey = null)
+    {
+        var s = _settings.Current;
+        if (s.Stopped)
+        {
+            s.Stopped = false;
+            if (monitorKey is not null)
+            {
+                s.ActiveWallpaperId = null;
+                s.Monitors.Clear();
+            }
+        }
+
+        if (monitorKey is null)
+        {
+            s.ActiveWallpaperId = id;
+            s.Monitors.Clear();
+        }
+        else s.Monitors[monitorKey] = id;
+
+        _settings.Save();
+        return SyncAsync();
+    }
+
+    public Task ClearAsync(string? monitorKey)
+    {
+        if (monitorKey is null) _settings.Current.Stopped = true;
+        else _settings.Current.Monitors[monitorKey] = "";
+        _settings.Save();
+        return SyncAsync();
+    }
+
+    public Task ForgetAsync(string id)
+    {
+        var s = _settings.Current;
+        foreach (var key in s.Monitors.Where(m => m.Value == id).Select(m => m.Key).ToList()) s.Monitors.Remove(key);
+        if (s.ActiveWallpaperId == id) s.ActiveWallpaperId = _library.LoadAll().FirstOrDefault(w => w.Id != id)?.Id;
+        _settings.Save();
+        return SyncAsync();
+    }
+
+    public Task ReloadAsync(string id)
+    {
+        _reload.Add(id);
+        return SyncAsync();
+    }
+
+    // Abgleich
+    public Task SyncAsync()
+    {
+        _syncAgain = true;
+        if (_syncing is null || _syncing.IsCompleted) _syncing = SyncLoopAsync();
+        return _syncing;
+    }
+
+    private async Task SyncLoopAsync()
+    {
+        while (_syncAgain && !_disposed)
+        {
+            _syncAgain = false;
+            try { await SyncOnceAsync(); }
+            catch (Exception ex)
+            {
+                CloseWhere(_ => true);
+                RuntimeMissing = ex is WebView2RuntimeNotFoundException;
+                AppLog.Write("Aufbau", ex);
+            }
+        }
+        UpdateTimers();
+        Changed?.Invoke();
+    }
+
+    private async Task SyncOnceAsync()
+    {
+        var layer = TestMode.Active ? IntPtr.Zero
+            : WorkerWManager.IsAlive(_layer) ? _layer : WorkerWManager.GetOrCreateWorkerW();
+        if (layer == IntPtr.Zero && !TestMode.Active) return;
+        if (layer != _layer) CloseWhere(_ => true);
+        _layer = layer;
+
+        var wanted = WantedWallpapers();
+        CloseWhere(slot => IsDead(slot) || !wanted.ContainsKey(slot.Monitor));
+
+        foreach (var (monitor, id) in wanted)
+        {
+            var manifest = _library.FindById(id);
+            if (manifest is null) continue;
+
+            var slot = _slots.FirstOrDefault(s => s.Monitor == monitor);
+            if (slot is not null)
+            {
+                if (slot.Host.Manifest?.Id != id || _reload.Contains(id)) slot.Host.LoadWallpaper(manifest, _settings.Current.Fps);
+                continue;
+            }
+
+            AppLog.Info("Aufbau", $"Monitor {monitor.Number}: {id}");
+            var bounds = TestMode.Active
+                ? new System.Drawing.Rectangle(monitor.Bounds.X - 20000, monitor.Bounds.Y - 20000, monitor.Bounds.Width, monitor.Bounds.Height)
+                : monitor.Bounds;
+            var host = new WallpaperHostWindow(bounds);
+            _slots.Add(new Slot(monitor, host));
+            host.ContentLoaded += PushStats;
+            host.Show();
+            if (!TestMode.Active) host.AttachToDesktop(_layer);
+            await host.InitializeAsync();
+            host.SetMuted(_settings.Current.Muted);
+            host.LoadWallpaper(manifest, _settings.Current.Fps);
+            RuntimeMissing = false;
+        }
+        _reload.Clear();
+    }
+
+    private Dictionary<MonitorInfo, string> WantedWallpapers()
+    {
+        // Nicht abgedeckte Monitore würden ein schwarzes Fenster zeigen
+        var layer = WorkerWManager.GetBounds(_layer);
+        return MonitorInfo.All()
+            .Where(m => TestMode.Active || layer.Contains(m.Bounds.X + m.Bounds.Width / 2, m.Bounds.Y + m.Bounds.Height / 2))
+            .Select(m => (Monitor: m, Id: AssignedId(m)))
+            .Where(x => x.Id is not null)
+            .ToDictionary(x => x.Monitor, x => x.Id!);
+    }
+
+    private static bool IsDead(Slot slot)
+        => slot.Host.Broken || (!TestMode.Active && !WorkerWManager.IsAlive(slot.Host.Handle));
+
+    private void CloseWhere(Func<Slot, bool> condition)
+    {
+        foreach (var slot in _slots.Where(condition).ToList())
+        {
+            slot.Host.Shutdown();
+            _slots.Remove(slot);
+        }
+    }
+
+    // Überwachung
+    private async Task WatchAsync()
+    {
+        if (_syncing is { IsCompleted: false } || RuntimeMissing) return;
+
+        bool layerLost = !TestMode.Active && !WorkerWManager.IsAlive(_layer);
+        var wanted = layerLost ? new() : WantedWallpapers();
+        bool mismatch = layerLost || _slots.Any(IsDead)
+            || !wanted.Keys.ToHashSet().SetEquals(_slots.Select(s => s.Monitor));
+        if (mismatch)
+        {
+            if (_mismatchSeen && MayRecover()) await SyncAsync();
+            _mismatchSeen = true;
+            return;
+        }
+        _mismatchSeen = false;
+
+        foreach (var slot in _slots) slot.Host.ReassertZOrder();
+
+        var covered = _settings.Current.PauseOnFullscreen ? FullscreenDetector.FindFullscreenMonitor() : null;
+        foreach (var slot in _slots) slot.Host.SetPaused(covered is not null, slot.Monitor.Bounds == covered);
+        UpdateTimers();
+    }
+
+    private bool MayRecover()
     {
         var now = DateTime.UtcNow;
         while (_recoveries.TryPeek(out var oldest) && now - oldest > TimeSpan.FromMinutes(1)) _recoveries.Dequeue();
-        if (_recoveries.Count >= MaxRecoveriesPerMinute) return;
+        if (_recoveries.Count >= MaxRecoveriesPerMinute) return false;
         _recoveries.Enqueue(now);
-        await RebuildAsync(reason);
+        return true;
     }
 
-    public async Task RebuildAsync(string reason)
+    // Live Daten
+    public void UpdateTimers()
     {
-        AppLog.Info("Aufbau", reason);
-        _rebuildRequested = true;
-        if (_building) return;
-        _building = true;
-        try
+        var active = _slots.Where(s => !s.Host.Paused).Select(s => s.Host.Manifest).OfType<WallpaperManifest>().ToList();
+        _statsTimer.IsEnabled = UiNeedsStats || active.Any(m => m.NeedsStats);
+        _audio.Running = UiNeedsAudio || active.Any(m => m.Audio);
+        _mouseTimer.IsEnabled = active.Any(m => m.Mouse);
+    }
+
+    private void Broadcast(string json, Func<WallpaperManifest, bool> wants)
+    {
+        foreach (var slot in _slots)
+            if (!slot.Host.Paused && slot.Host.Manifest is { } manifest && wants(manifest)) slot.Host.Post(json);
+    }
+
+    private void PushStats()
+    {
+        if (!UiNeedsStats && !_slots.Any(s => s.Host.Manifest?.NeedsStats == true)) return;
+        var json = JsonSerializer.Serialize(new { type = "stats", data = _stats.Read() });
+        Broadcast(json, m => m.NeedsStats);
+        if (UiNeedsStats) LiveData?.Invoke(json);
+    }
+
+    private void PushAudio(AudioFrame frame)
+    {
+        var json = JsonSerializer.Serialize(new { type = "audio", data = new { bands = frame.Bands, bass = frame.Bass, level = frame.Level } });
+        Broadcast(json, m => m.Audio);
+        if (UiNeedsAudio) LiveData?.Invoke(json);
+    }
+
+    private void PushMouse()
+    {
+        var mouse = System.Windows.Forms.Cursor.Position;
+        if (mouse == _lastMouse) return;
+        _lastMouse = mouse;
+        foreach (var slot in _slots)
         {
-            while (_rebuildRequested && !_disposed)
+            if (slot.Host.Paused || slot.Host.Manifest?.Mouse != true) continue;
+            var b = slot.Monitor.Bounds;
+            slot.Host.Post(JsonSerializer.Serialize(new
             {
-                _rebuildRequested = false;
-                CloseHosts();
-                if (Active is not null) await BuildHostsAsync();
-            }
-        }
-        catch (Exception ex)
-        {
-            CloseHosts();
-            RuntimeMissing = ex is WebView2RuntimeNotFoundException;
-            AppLog.Write("Aufbau", ex);
-        }
-        finally { _building = false; }
-        UpdateStatsTimer();
-        ActiveChanged?.Invoke();
-    }
-
-    private async Task BuildHostsAsync()
-    {
-        _layer = WorkerWManager.GetOrCreateWorkerW();
-        if (_layer == IntPtr.Zero) return;
-
-        var env = await WallpaperHostWindow.CreateEnvironmentAsync();
-        RuntimeMissing = false;
-
-        foreach (var screen in SelectScreens())
-        {
-            if (_rebuildRequested || _disposed) return;
-            var host = new WallpaperHostWindow(screen.Bounds);
-            _hosts.Add(host);
-            host.ContentLoaded += PushStats;
-            host.BrowserExited += () => _dispatcher.BeginInvoke(async () => await RecoverAsync("Browser beendet"));
-            host.Show();
-            host.AttachToDesktop(_layer);
-            await host.InitializeAsync(env);
-            host.SetMuted(_settings.Current.Muted);
-            if (Active is not null) host.LoadWallpaper(Active);
+                type = "mouse",
+                x = (mouse.X - b.X) / (double)b.Width,
+                y = (mouse.Y - b.Y) / (double)b.Height
+            }));
         }
     }
 
-    private Screen[] SelectScreens()
+    public void PushValues(string id, JsonObject values)
     {
-        var primary = Screen.PrimaryScreen ?? Screen.AllScreens[0];
-        if (!_settings.Current.ApplyToAllMonitors) return new[] { primary };
-
-        // Nicht abgedeckte Monitore würden ein schwarzes Fenster zeigen
-        var layer = WorkerWManager.GetBounds(_layer);
-        var covered = Screen.AllScreens.Where(s => layer.Contains(
-            s.Bounds.X + s.Bounds.Width / 2, s.Bounds.Y + s.Bounds.Height / 2)).ToArray();
-        return covered.Length > 0 ? covered : new[] { primary };
+        var json = new JsonObject { ["type"] = "props", ["values"] = values.DeepClone() }.ToJsonString();
+        foreach (var slot in _slots)
+            if (slot.Host.Manifest?.Id == id) slot.Host.Post(json);
     }
 
-    public async Task ApplyAsync(WallpaperManifest manifest)
+    public void SetFps(int fps)
     {
-        Active = manifest;
-        _settings.Current.ActiveWallpaperId = manifest.Id;
-        _settings.Current.Stopped = false;
+        _settings.Current.Fps = fps;
         _settings.Save();
-
-        if (_building || _hosts.Count == 0)
-        {
-            await RebuildAsync("Wallpaper gewählt");
-            return;
-        }
-
-        foreach (var host in _hosts) host.LoadWallpaper(manifest);
-        UpdateStatsTimer();
-        ActiveChanged?.Invoke();
+        foreach (var slot in _slots) slot.Host.Post(JsonSerializer.Serialize(new { type = "config", fps }));
     }
 
     public void SetMuted(bool muted)
     {
         _settings.Current.Muted = muted;
         _settings.Save();
-        foreach (var host in _hosts) host.SetMuted(muted);
-    }
-
-    public async Task StopAsync()
-    {
-        Active = null;
-        _settings.Current.Stopped = true;
-        _settings.Save();
-        await RebuildAsync("Gestoppt");
-    }
-
-    private void UpdateStatsTimer() => _statsTimer.IsEnabled = Active?.IsMonitor == true && _hosts.Count > 0;
-
-    private void PushStats()
-    {
-        if (Active?.IsMonitor != true || _allPaused) return;
-        var snap = _stats.Read();
-        foreach (var host in _hosts) host.PushStats(snap);
-    }
-
-    private async Task WatchAsync()
-    {
-        if (_building || Active is null || RuntimeMissing) return;
-        if (_hosts.Count == 0 || !WorkerWManager.IsAlive(_layer) || _hosts.Any(h => !WorkerWManager.IsAlive(h.Handle)))
-        {
-            await RecoverAsync("Desktop-Ebene verloren");
-            return;
-        }
-
-        foreach (var host in _hosts) host.ReassertZOrder();
-
-        var covered = _settings.Current.PauseOnFullscreen ? FullscreenDetector.FindFullscreenMonitor() : null;
-        _allPaused = covered is not null;
-        foreach (var host in _hosts) host.SetPaused(_allPaused, host.ScreenBounds == covered);
-    }
-
-    private void CloseHosts()
-    {
-        foreach (var host in _hosts) host.Shutdown();
-        _hosts.Clear();
-        _allPaused = false;
+        foreach (var slot in _slots) slot.Host.SetMuted(muted);
     }
 
     public void Dispose()
@@ -217,8 +326,9 @@ public sealed class WallpaperController : IDisposable
         SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
         _statsTimer.Stop();
         _watchTimer.Stop();
-        _displayTimer.Stop();
-        CloseHosts();
+        _mouseTimer.Stop();
+        _audio.Dispose();
+        CloseWhere(_ => true);
         _stats.Dispose();
     }
 }

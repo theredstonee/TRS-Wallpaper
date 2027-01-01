@@ -3,7 +3,9 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Text;
+using System.IO.Compression;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
 namespace TRSLiveDesktop.Core;
@@ -12,6 +14,7 @@ public static class WallpaperImporter
 {
     public static readonly string[] VideoExt = { ".mp4", ".webm", ".ogg", ".ogv", ".m4v" };
     public static readonly string[] ImageExt = { ".gif", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".apng" };
+    public const string PackageExt = ".trswall";
     public static readonly string[] HtmlExt = { ".html", ".htm" };
 
     private static readonly JsonSerializerOptions JsonOpts = new() { WriteIndented = true };
@@ -22,6 +25,7 @@ public static class WallpaperImporter
         if (VideoExt.Contains(ext)) return ImportVideo(libraryPath, sourceFile);
         if (ImageExt.Contains(ext)) return ImportImage(libraryPath, sourceFile);
         if (HtmlExt.Contains(ext)) return ImportHtmlFile(libraryPath, sourceFile);
+        if (ext == PackageExt) return ImportPackage(libraryPath, sourceFile);
         throw new NotSupportedException($"Dateityp {ext} wird nicht unterstützt.");
     }
 
@@ -33,7 +37,7 @@ public static class WallpaperImporter
         File.Copy(sourceFile, Path.Combine(folder, "media" + ext), overwrite: true);
 
         File.WriteAllText(Path.Combine(folder, "index.html"), VideoHtml("media" + ext), Encoding.UTF8);
-        WriteManifest(folder, title, "video", "Importiertes Video-Wallpaper.");
+        WriteManifest(folder, title, "video", "Importiertes Video", properties: MediaProperties(video: true));
         GeneratePoster(Path.Combine(folder, "preview.png"), title, "VIDEO");
         return id;
     }
@@ -49,7 +53,7 @@ public static class WallpaperImporter
         bool isGif = ext is ".gif" or ".apng";
         File.WriteAllText(Path.Combine(folder, "index.html"), ImageHtml(mediaName), Encoding.UTF8);
         WriteManifest(folder, title, isGif ? "gif" : "image",
-            isGif ? "Importiertes animiertes Bild." : "Importiertes Bild-Wallpaper.");
+            isGif ? "Importiertes animiertes Bild" : "Importiertes Bild", properties: MediaProperties(video: false));
 
         if (!TryImagePreview(sourceFile, Path.Combine(folder, "preview.png")))
             GeneratePoster(Path.Combine(folder, "preview.png"), title, isGif ? "GIF" : "BILD");
@@ -64,7 +68,7 @@ public static class WallpaperImporter
 
         CopyReferencedAssets(Path.GetDirectoryName(Path.GetFullPath(sourceFile))!, sourceFile, folder);
 
-        WriteManifest(folder, title, "web", "Importiertes HTML-Wallpaper.");
+        WriteManifest(folder, title, "web", "Importierte HTML-Seite");
         GeneratePoster(Path.Combine(folder, "preview.png"), title, "WEB");
         return id;
     }
@@ -87,24 +91,15 @@ public static class WallpaperImporter
         FileTools.CopyDirectory(sourceDir, folder);
 
         var entryName = Path.GetFileName(entry);
-        WriteManifest(folder, title, "web", "Importiertes HTML-Wallpaper.", entryName);
+        WriteManifest(folder, title, "web", "Importierte HTML-Seite", entryName);
         if (!File.Exists(Path.Combine(folder, "preview.png")))
             GeneratePoster(Path.Combine(folder, "preview.png"), title, "WEB");
         return id;
     }
 
-    public static string CreateBlank(string libraryPath, string title = "Mein Wallpaper")
-    {
-        var (id, folder) = CreateBundleFolder(libraryPath, title);
-        File.WriteAllText(Path.Combine(folder, "index.html"), BlankTemplateHtml(), Encoding.UTF8);
-        WriteManifest(folder, title, "scene", "Eigenes Wallpaper – bearbeite index.html.");
-        GeneratePoster(Path.Combine(folder, "preview.png"), title, "EIGEN");
-        return id;
-    }
-
     // Helfer
 
-    private static (string id, string folder) CreateBundleFolder(string libraryPath, string title)
+    public static (string id, string folder) CreateBundleFolder(string libraryPath, string title)
     {
         var baseSlug = Slug(title);
         var slug = baseSlug;
@@ -128,7 +123,7 @@ public static class WallpaperImporter
         return string.IsNullOrEmpty(slug) ? "wallpaper" : slug;
     }
 
-    private static void WriteManifest(string folder, string title, string type, string desc, string file = "index.html")
+    private static void WriteManifest(string folder, string title, string type, string desc, string file = "index.html", JsonArray? properties = null)
     {
         var manifest = new
         {
@@ -138,7 +133,8 @@ public static class WallpaperImporter
             preview = "preview.png",
             description = desc,
             author = "Importiert",
-            tags = Array.Empty<string>()
+            tags = Array.Empty<string>(),
+            properties
         };
         File.WriteAllText(Path.Combine(folder, "project.json"), JsonSerializer.Serialize(manifest, JsonOpts), Encoding.UTF8);
     }
@@ -186,51 +182,152 @@ public static class WallpaperImporter
 
     // HTML Vorlagen
 
-    private static string VideoHtml(string media) => $$"""
+    private const string MediaStyle = """
         <!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><style>
         html,body{margin:0;height:100%;overflow:hidden;background:#000;cursor:none}
-        video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+        #m{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+        #d{position:fixed;inset:0;background:#000;opacity:0}
         </style></head><body>
-        <video id="v" src="{{media}}" autoplay loop playsinline></video>
-        <script>
-        const v=document.getElementById('v');
-        if(window.chrome&&window.chrome.webview)window.chrome.webview.addEventListener('message',e=>{
-          if(e.data.type==='visibility'){ e.data.visible? v.play() : v.pause(); }
-        });
+        """;
+
+    private const string MediaScript = """
+        <div id="d"></div><script>
+        const m=document.getElementById('m'),d=document.getElementById('d');
+        function apply(){
+          const p=trs.props,blur=Number(p.blur||0);
+          m.style.objectFit=p.fit||'cover';
+          m.style.filter=`blur(${blur}px) saturate(${p.saturate??100}%)`;
+          m.style.transform=blur?`scale(${1+blur/250})`:'';
+          d.style.opacity=(p.dim||0)/100;
+          if(m.play){m.playbackRate=(p.rate??100)/100;m.volume=(p.volume??100)/100;}
+        }
+        if(window.trs){trs.on('props',apply);apply();
+          trs.on('visibility',visible=>{if(m.play)visible?m.play():m.pause();});}
         </script></body></html>
         """;
 
-    private static string ImageHtml(string media) => $$"""
-        <!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><style>
-        html,body{margin:0;height:100%;overflow:hidden;background:#000;cursor:none}
-        .bg{position:fixed;inset:0;background:url("{{media}}") center center / cover no-repeat}
-        </style></head><body><div class="bg"></div></body></html>
-        """;
+    private static string VideoHtml(string media)
+        => MediaStyle + $"<video id=\"m\" src=\"{media}\" autoplay loop playsinline></video>" + MediaScript;
 
-    private static string BlankTemplateHtml() => """
-        <!DOCTYPE html>
-        <html lang="de">
-        <head>
-        <meta charset="utf-8">
-        <title>Mein TRS Wallpaper</title>
-        <style>
-          html,body{margin:0;height:100%;overflow:hidden;background:#0a0a0a;cursor:none;
-            font-family:"Segoe UI",sans-serif;color:#f3f4f6}
-          .c{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column}
-          h1{font-size:48px;font-weight:800}h1 span{color:#dc2626}
-          p{color:#6b7280;letter-spacing:6px}
-        </style>
-        </head>
-        <body>
-          <div class="c"><h1>MEIN <span>WALLPAPER</span></h1><p>BEARBEITE INDEX.HTML</p></div>
-          <script>
-          if(window.chrome&&window.chrome.webview)window.chrome.webview.addEventListener('message',e=>{
-            if(e.data.type==='visibility'){ /* e.data.visible === false -> pausieren */ }
-          });
-          </script>
-        </body>
-        </html>
-        """;
+    private static string ImageHtml(string media)
+        => MediaStyle + $"<img id=\"m\" src=\"{media}\" alt=\"\">" + MediaScript;
+
+    private static JsonArray MediaProperties(bool video)
+    {
+        var list = new JsonArray
+        {
+            new JsonObject { ["key"] = "fit", ["label"] = "Anpassung", ["type"] = "select", ["value"] = "cover",
+                ["options"] = new JsonObject { ["cover"] = "Ausfüllen", ["contain"] = "Ganz zeigen", ["fill"] = "Strecken" } },
+            Range("dim", "Abdunkeln", 0, 90, 0, "%"),
+            Range("blur", "Weichzeichnen", 0, 40, 0, "px"),
+            Range("saturate", "Sättigung", 0, 200, 100, "%")
+        };
+        if (video)
+        {
+            list.Add(Range("rate", "Tempo", 25, 200, 100, "%"));
+            list.Add(Range("volume", "Lautstärke", 0, 100, 100, "%"));
+        }
+        return list;
+    }
+
+    private static JsonObject Range(string key, string label, int min, int max, int value, string unit) => new()
+    {
+        ["key"] = key, ["label"] = label, ["type"] = "range", ["min"] = min, ["max"] = max, ["value"] = value, ["unit"] = unit
+    };
+
+    // Teilen
+    private const long MaxPackageBytes = 2L * 1024 * 1024 * 1024;
+    private const int MaxPackageFiles = 5000;
+
+    public static void Export(WallpaperManifest manifest, string targetFile)
+    {
+        if (File.Exists(targetFile)) File.Delete(targetFile);
+        ZipFile.CreateFromDirectory(manifest.FolderPath, targetFile, CompressionLevel.Optimal, includeBaseDirectory: false);
+        if (JsonNode.Parse(File.ReadAllText(Path.Combine(manifest.FolderPath, "project.json"))) is not JsonObject project) return;
+
+        var values = manifest.EffectiveValues();
+        project["title"] = manifest.Title;
+        foreach (var property in (project["properties"] as JsonArray ?? new JsonArray()).OfType<JsonObject>())
+            if (property["key"]?.GetValue<string>() is { } key && values.ContainsKey(key)) property["value"] = values[key]?.DeepClone();
+
+        using var zip = ZipFile.Open(targetFile, ZipArchiveMode.Update);
+        zip.GetEntry("project.json")?.Delete();
+        using var writer = new StreamWriter(zip.CreateEntry("project.json").Open());
+        writer.Write(project.ToJsonString(JsonOpts));
+    }
+
+    public static string ImportPackage(string libraryPath, string sourceFile)
+    {
+        using var zip = ZipFile.OpenRead(sourceFile);
+        if (zip.Entries.Count > MaxPackageFiles || zip.Entries.Sum(e => e.Length) > MaxPackageBytes)
+            throw new InvalidOperationException("Die Datei ist zu groß.");
+        if (zip.GetEntry("project.json") is null)
+            throw new InvalidOperationException("Das ist keine Wallpaper-Datei.");
+
+        var (id, folder) = CreateBundleFolder(libraryPath, Path.GetFileNameWithoutExtension(sourceFile));
+        try
+        {
+            foreach (var entry in zip.Entries.Where(e => e.Name.Length > 0))
+            {
+                var target = Path.Combine(folder, entry.FullName);
+                if (!FileTools.IsInside(folder, target)) throw new InvalidOperationException("Die Datei enthält ungültige Pfade.");
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                entry.ExtractToFile(target);
+            }
+            if (WallpaperManifest.Load(folder) is null) throw new InvalidOperationException("Das Wallpaper ist beschädigt.");
+            return id;
+        }
+        catch
+        {
+            Directory.Delete(folder, recursive: true);
+            throw;
+        }
+    }
+
+    // Ersteller
+    public static string SaveScene(string libraryPath, string? id, string title, JsonObject scene)
+    {
+        string folder;
+        if (id is null) (id, folder) = CreateBundleFolder(libraryPath, title);
+        else folder = Path.Combine(libraryPath, id);
+        Directory.CreateDirectory(Path.Combine(folder, "assets"));
+
+        var needs = scene["needs"] as JsonObject;
+        bool Needs(string key) => needs?[key]?.GetValue<bool>() == true;
+        var manifest = new JsonObject
+        {
+            ["title"] = title, ["type"] = "scene", ["file"] = "index.html", ["preview"] = "preview.png",
+            ["description"] = "Selbst erstellt", ["author"] = "Eigenes Wallpaper", ["tags"] = new JsonArray("eigene"),
+            ["liveStats"] = Needs("stats"), ["audio"] = Needs("audio"), ["mouse"] = Needs("mouse"),
+            ["properties"] = new JsonArray(Range("speed", "Tempo", 20, 300, 100, "%"))
+        };
+
+        FileTools.WriteAtomic(Path.Combine(folder, "scene.json"), scene.ToJsonString(JsonOpts));
+        FileTools.WriteAtomic(Path.Combine(folder, "project.json"), manifest.ToJsonString(JsonOpts));
+        File.Copy(Path.Combine(AppPaths.WebFolder, "player.js"), Path.Combine(folder, "player.js"), overwrite: true);
+        FileTools.WriteAtomic(Path.Combine(folder, "index.html"), $$"""
+            <!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><style>
+            html,body{margin:0;height:100%;overflow:hidden;background:#000;cursor:none}
+            </style></head><body><script src="player.js?{{DateTime.UtcNow.Ticks:x}}"></script><script>
+            new TrsScene(document.body,{{scene.ToJsonString()}}).start();
+            </script></body></html>
+            """);
+        return id;
+    }
+
+    public static string AddAsset(string folder, string sourceFile)
+    {
+        var ext = Path.GetExtension(sourceFile).ToLowerInvariant();
+        if (!ImageExt.Contains(ext) && !VideoExt.Contains(ext))
+            throw new NotSupportedException($"Dateityp {ext} wird nicht unterstützt.");
+        var assets = Path.Combine(folder, "assets");
+        Directory.CreateDirectory(assets);
+        var slug = Slug(Path.GetFileNameWithoutExtension(sourceFile));
+        var name = slug + ext;
+        for (int n = 1; File.Exists(Path.Combine(assets, name)); n++) name = $"{slug}-{n}{ext}";
+        File.Copy(sourceFile, Path.Combine(assets, name));
+        return "assets/" + name;
+    }
 
     // Vorschaubilder
 

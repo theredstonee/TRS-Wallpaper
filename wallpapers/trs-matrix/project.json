@@ -3,7 +3,50 @@
   "type": "scene",
   "file": "index.html",
   "preview": "preview.png",
-  "description": "Roter Digital-Rain mit TRS-Zeichen und Logo-Schriftzug.",
+  "description": "Zeichen fallen in Spalten über den Bildschirm.",
   "author": "TheRedStonee",
-  "tags": ["code", "retro"]
+  "tags": [
+    "code"
+  ],
+  "properties": [
+    {
+      "key": "color",
+      "label": "Farbe",
+      "type": "color",
+      "value": "#dc2626"
+    },
+    {
+      "key": "title",
+      "label": "Text",
+      "type": "text",
+      "value": "TRS"
+    },
+    {
+      "key": "size",
+      "label": "Zeichengröße",
+      "type": "range",
+      "min": 10,
+      "max": 40,
+      "value": 18,
+      "unit": "px"
+    },
+    {
+      "key": "density",
+      "label": "Dichte",
+      "type": "range",
+      "min": 20,
+      "max": 100,
+      "value": 80,
+      "unit": "%"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
 }

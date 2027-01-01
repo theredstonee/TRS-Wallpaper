@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Circuit</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d090a;cursor:none}
+</style>
+</head>
+<body>
+<script>
+let paths = [], pulses = [], grid = 44, still;
+const view = trs.canvas(build);
+function build(v) {
+  grid = Math.max(30, Math.round(v.H / 26)); paths = []; pulses = [];
+  const cols = Math.ceil(v.W / grid), rows = Math.ceil(v.H / grid), used = new Set();
+  const dirs = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+  for (let tries = 0; tries < cols * rows * .5; tries++) {
+    let x = Math.floor(Math.random() * cols), y = Math.floor(Math.random() * rows), d = Math.floor(Math.random() * 4) * 2;
+    if (used.has(x + ',' + y)) continue;
+    const points = [[x, y]]; used.add(x + ',' + y);
+    for (let k = 0, run = 0; k < 26; k++, run++) {
+      if (run > 2 && Math.random() < .33) { d = (d + (Math.random() < .5 ? 1 : 7)) % 8; run = 0; }
+      const nx = x + dirs[d][0], ny = y + dirs[d][1];
+      if (nx < 0 || ny < 0 || nx > cols || ny > rows || used.has(nx + ',' + ny)) break;
+      x = nx; y = ny; used.add(x + ',' + y); points.push([x, y]);
+    }
+    if (points.length > 4) paths.push({ points: points.map(([a, b]) => [(a + .5) * grid, (b + .5) * grid]), lamp: 0 });
+  }
+  still = null;
+}
+function board() {
+  const c = document.createElement('canvas'); c.width = view.element.width; c.height = view.element.height;
+  const g = c.getContext('2d'), k = c.width / view.W, base = trs.prop('board', '#1c1213'); g.scale(k, k);
+  g.fillStyle = base; g.fillRect(0, 0, view.W, view.H);
+  g.strokeStyle = trs.mix(base, trs.prop('color'), .2); g.lineWidth = grid * .1; g.lineJoin = g.lineCap = 'round';
+  for (const p of paths) {
+    g.beginPath(); p.points.forEach(([x, y]) => g.lineTo(x, y)); g.stroke();
+    for (const [x, y] of [p.points[0], p.points.at(-1)]) { g.beginPath(); g.arc(x, y, grid * .19, 0, 7); g.fillStyle = base; g.fill(); g.stroke(); }
+  }
+  c.color = trs.prop('color') + base; return c;
+}
+trs.on('props', () => { still = null; });
+trs.loop(delta => {
+  const { ctx, W, H } = view, color = trs.prop('color', '#ff3b2f'); if (!paths.length) return;
+  still ||= board(); ctx.drawImage(still, 0, 0, W, H);
+  const beat = trs.prop('music', true) ? trs.audio.bass : 0, want = trs.prop('pulses', 26) * (1 + beat);
+  if (pulses.length < want && Math.random() < delta * (9 + beat * 50)) pulses.push({ path: paths[Math.floor(Math.random() * paths.length)], at: 0, v: 7 + Math.random() * 9 });
+  ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  for (const p of paths) if (p.lamp > .01) {
+    const [x, y] = p.points.at(-1), r = grid * (1 + p.lamp * 1.5), g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, trs.rgba(trs.mix(color, '#ffffff', .5), p.lamp)); g.addColorStop(.25, trs.rgba(color, p.lamp * .55)); g.addColorStop(1, 'transparent');
+    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); p.lamp *= Math.exp(-delta * 1.5);
+  }
+  pulses = pulses.filter(p => {
+    p.at += p.v * delta; const pts = p.path.points, end = pts.length - 1;
+    if (p.at >= end + 3) return false; if (p.at >= end && !p.hit) { p.hit = true; p.path.lamp = 1; }
+    const point = s => { s = Math.max(0, Math.min(end, s)); const i = Math.min(end - 1, Math.floor(s)), f = s - i; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f]; };
+    for (let k = 0; k < 8; k++) { const a = point(p.at - k * .4), b = point(p.at - (k + 1) * .4); ctx.strokeStyle = trs.rgba(k ? color : trs.mix(color, '#ffffff', .65), 1 - k / 8); ctx.lineWidth = grid * .13 * (1 - k / 11); ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); }
+    return true;
+  });
+  ctx.globalCompositeOperation = 'source-over';
+});
+</script>
+</body>
+</html>

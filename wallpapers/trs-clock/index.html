@@ -4,46 +4,34 @@
 <meta charset="utf-8">
 <title>TRS Clock</title>
 <style>
-  *{margin:0;padding:0}html,body{width:100%;height:100%;overflow:hidden;cursor:none;
-    font-family:"Segoe UI",sans-serif;color:#f3f4f6;
-    background:radial-gradient(1000px 700px at 50% 50%,rgba(220,38,38,.12),transparent 60%),#0a0a0a}
-  .wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-  .time{font-size:18vw;font-weight:800;line-height:.95;letter-spacing:-2px;
-    text-shadow:0 0 60px rgba(220,38,38,.4)}
-  .time .sec{color:#dc2626}
-  .date{font-size:2vw;letter-spacing:10px;color:#9ca3af;margin-top:1.5vh;text-transform:uppercase}
-  .bar{margin-top:3vh;width:260px;height:4px;border-radius:2px;background:#1f2937;overflow:hidden}
-  .bar i{display:block;height:100%;background:linear-gradient(90deg,#ef4444,#dc2626);width:0}
-  .logo{position:absolute;top:5vh;left:50%;transform:translateX(-50%);width:46px;height:46px;
-    border-radius:10px;box-shadow:0 0 22px rgba(220,38,38,.4)}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d090a;cursor:none}
+  main{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;font-family:Bahnschrift,"Segoe UI",sans-serif;color:#f4ece8}
+  #time{font-size:min(23vw,40vh);font-weight:600;line-height:.9;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .track{width:min(40vw,70vh);height:4px;margin-top:4vh;background:rgba(255,255,255,.12)}
+  #line{height:100%;transform-origin:0 50%;transform:scaleX(0)}
+  #date{font-size:min(2.2vw,4vh);margin-top:3.4vh;color:#cdbdb9}
 </style>
 </head>
 <body>
-  <img class="logo" src="logo.png" alt="">
-  <div class="wrap">
-    <div class="time" id="time">00:00<span class="sec" id="sec">:00</span></div>
-    <div class="date" id="date">—</div>
-    <div class="bar"><i id="bar"></i></div>
-  </div>
+<main><div id="time"></div><div class="track"><div id="line"></div></div><div id="date"></div></main>
 <script>
-const days=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
-const months=['Jan','Feb','März','Apr','Mai','Juni','Juli','Aug','Sep','Okt','Nov','Dez'];
-let paused=false;
-function tick(){
-  if(!paused){
-    const n=new Date(),p=x=>String(x).padStart(2,'0');
-    document.getElementById('time').firstChild.textContent=p(n.getHours())+':'+p(n.getMinutes());
-    document.getElementById('sec').textContent=':'+p(n.getSeconds());
-    document.getElementById('date').textContent=
-      days[n.getDay()]+', '+n.getDate()+'. '+months[n.getMonth()]+' '+n.getFullYear();
-    document.getElementById('bar').style.width=(n.getSeconds()/60*100)+'%';
-  }
-  requestAnimationFrame(tick);
+const time = document.getElementById('time'), date = document.getElementById('date'), line = document.getElementById('line');
+function show() {
+  const now = new Date(), pad = n => String(n).padStart(2, '0');
+  const hours = trs.prop('hours', '24') === '12' ? now.getHours() % 12 || 12 : pad(now.getHours());
+  time.textContent = `${hours}:${pad(now.getMinutes())}`;
+  date.textContent = now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  date.hidden = !trs.prop('showDate', true);
+  line.parentElement.hidden = !trs.prop('seconds', true);
+  line.style.transform = `scaleX(${now.getSeconds() / 59})`;
+  const color = trs.prop('color', '#dc2626'), back = trs.prop('background', '#120c0d');
+  document.body.style.background = `radial-gradient(90vw 70vh at 50% 105%,${trs.rgba(color, .34)},transparent 70%),${back}`;
+  line.style.background = color;
 }
-tick();
-if(window.chrome&&window.chrome.webview)window.chrome.webview.addEventListener('message',e=>{
-  if(e.data.type==='visibility')paused=!e.data.visible;
-});
+trs.on('props', show);
+setInterval(() => { if (!trs.paused) show(); }, 1000);
+show();
 </script>
 </body>
 </html>

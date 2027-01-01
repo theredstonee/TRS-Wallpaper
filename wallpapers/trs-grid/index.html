@@ -2,57 +2,51 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>TRS Grid</title>
+<title>TRS Synthwave</title>
 <style>
-  *{margin:0;padding:0}html,body{width:100%;height:100%;overflow:hidden;cursor:none;
-    background:linear-gradient(#0a0a0a 0%,#1a0606 55%,#2a0808 100%)}
-  canvas{display:block;position:absolute;inset:0}
-  .sun{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);
-    width:300px;height:300px;border-radius:50%;
-    background:linear-gradient(#ef4444,#dc2626 45%,#7f1d1d);
-    box-shadow:0 0 120px rgba(220,38,38,.6);overflow:hidden}
-  .sun::after{content:"";position:absolute;left:0;right:0;bottom:0;height:55%;
-    background:repeating-linear-gradient(#0a0a0a00 0 14px,#1a0606 14px 20px)}
-  .t{position:absolute;left:50%;top:20%;transform:translateX(-50%);text-align:center;
-    font-family:"Segoe UI",sans-serif;width:100%}
-  .t h1{font-size:46px;font-weight:800;letter-spacing:6px;color:#fff;text-shadow:0 0 24px rgba(239,68,68,.8)}
-  .t h1 span{color:#fca5a5}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d090a;cursor:none}
+  .title{position:fixed;left:0;right:0;text-align:center;font:600 clamp(30px,6vh,84px) Bahnschrift,"Segoe UI",sans-serif;color:#f4ece8;letter-spacing:.02em;text-shadow:0 2px 40px rgba(0,0,0,.55)}
+  .title{top:11vh}
 </style>
 </head>
 <body>
-<div class="sun"></div>
-<div class="t"><h1>TEAM <span>REDSTONEE</span></h1></div>
-<canvas id="c"></canvas>
+<div class="title" id="title"></div>
 <script>
-const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-let W,H,off=0,paused=false;
-function size(){W=cv.width=innerWidth;H=cv.height=innerHeight}
-size();addEventListener('resize',size);
-function loop(){
-  if(!paused){
-    ctx.clearRect(0,0,W,H);
-    const hz=H*0.5;
-    ctx.strokeStyle='rgba(220,38,38,.6)';ctx.lineWidth=1.5;
-    // vertical lines converging to center
-    for(let i=-14;i<=14;i++){
-      const x=W/2+i*60;
-      ctx.beginPath();ctx.moveTo(W/2+i*8,hz);ctx.lineTo(x*1.6-W*0.3,H);ctx.stroke();
-    }
-    // horizontal lines moving toward viewer
-    off=(off+1.6)%48;
-    for(let y=hz;y<H;){
-      const p=(y-hz)/(H-hz);
-      ctx.globalAlpha=p;
-      ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
-      y+=8+p*40;
-    }
-    ctx.globalAlpha=1;
+trs.text(document.getElementById('title'), 'title', 'TEAM REDSTONEE');
+const stars = Array.from({ length: 140 }, () => [Math.random(), Math.random() * .5, Math.random() * 1.4 + .3]);
+const hills = Array.from({ length: 41 }, (_, i) => (.25 + Math.random() * .75) * Math.min(1, Math.abs(i - 20) / 12));
+const view = trs.canvas();
+trs.loop((delta, time) => {
+  const { ctx, W, H } = view, horizon = H * .58, color = trs.prop('color', '#ef4444'), sun = trs.prop('sun', '#ff5a36'), sky = trs.prop('sky', '#2a0a1c');
+  const air = ctx.createLinearGradient(0, 0, 0, horizon);
+  air.addColorStop(0, '#0c070c'); air.addColorStop(.65, sky); air.addColorStop(1, trs.mix(sky, sun, .45));
+  ctx.fillStyle = air; ctx.fillRect(0, 0, W, horizon);
+  ctx.fillStyle = '#fff';
+  for (const [x, y, r] of stars) { ctx.globalAlpha = .25 + .5 * Math.abs(Math.sin(time * .6 + x * 40)); ctx.fillRect(x * W, y * H, r, r); }
+  ctx.globalAlpha = 1;
+  const R = H * .235, cy = horizon - R * .5, disc = ctx.createLinearGradient(0, cy - R, 0, cy + R);
+  disc.addColorStop(0, trs.mix(sun, '#ffe2a8', .55)); disc.addColorStop(.6, sun); disc.addColorStop(1, color);
+  ctx.save(); ctx.beginPath();
+  ctx.rect(0, 0, W, cy - R * .05);
+  for (let i = 0, y = cy - R * .05; y < horizon; i++) { const gap = 2 + i * 1.7, band = R * .135; ctx.rect(0, y + gap, W, band - gap); y += band; }
+  ctx.clip(); ctx.fillStyle = disc; ctx.beginPath(); ctx.arc(W / 2, cy, R, 0, 7); ctx.fill(); ctx.restore();
+  ctx.beginPath(); ctx.moveTo(0, horizon);
+  hills.forEach((h, i) => ctx.lineTo(i / 40 * W, horizon - h * H * .13));
+  ctx.lineTo(W, horizon); ctx.fillStyle = trs.mix(sky, '#000000', .55); ctx.fill();
+  ctx.strokeStyle = trs.rgba(color, .55); ctx.lineWidth = 1.4; ctx.stroke();
+  const ground = ctx.createLinearGradient(0, horizon, 0, H);
+  ground.addColorStop(0, trs.mix(sky, color, .2)); ground.addColorStop(.3, '#12070c');
+  ctx.fillStyle = ground; ctx.fillRect(0, horizon, W, H - horizon);
+  ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+  for (let i = -26; i <= 26; i++) {
+    ctx.globalAlpha = .6; ctx.beginPath(); ctx.moveTo(W / 2 + i * W * .018, horizon); ctx.lineTo(W / 2 + i * W * .16, H); ctx.stroke();
   }
-  requestAnimationFrame(loop);
-}
-loop();
-if(window.chrome&&window.chrome.webview)window.chrome.webview.addEventListener('message',e=>{
-  if(e.data.type==='visibility')paused=!e.data.visible;
+  for (let i = 0; i < 22; i++) {
+    const z = 1 - ((i + time * 1.1) % 22) / 22, y = horizon + (H - horizon) * (.045 / (z + .045));
+    ctx.globalAlpha = Math.min(.9, (y - horizon) / (H - horizon) * 3); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
 });
 </script>
 </body>

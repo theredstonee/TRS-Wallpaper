@@ -1,0 +1,58 @@
+{
+  "title": "TRS Peaks",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Bergketten im Nebel. Der Himmel folgt deiner Uhrzeit.",
+  "author": "TheRedStonee",
+  "tags": [
+    "natur",
+    "ruhig"
+  ],
+  "mouse": true,
+  "properties": [
+    {
+      "key": "daytime",
+      "label": "Tageszeit",
+      "type": "select",
+      "value": "auto",
+      "options": {
+        "auto": "Wie draußen",
+        "night": "Nacht",
+        "dawn": "Morgenrot",
+        "day": "Tag",
+        "dusk": "Abendrot"
+      }
+    },
+    {
+      "key": "color",
+      "label": "Berge",
+      "type": "color",
+      "value": "#3a1620"
+    },
+    {
+      "key": "fog",
+      "label": "Nebel",
+      "type": "range",
+      "min": 0,
+      "max": 100,
+      "value": 60,
+      "unit": "%"
+    },
+    {
+      "key": "mouse",
+      "label": "Tiefe mit Maus",
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

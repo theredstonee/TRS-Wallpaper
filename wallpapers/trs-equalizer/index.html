@@ -4,53 +4,31 @@
 <meta charset="utf-8">
 <title>TRS Equalizer</title>
 <style>
-  *{margin:0;padding:0}html,body{width:100%;height:100%;overflow:hidden;background:#0a0a0a;cursor:none}
-  canvas{display:block}
-  .t{position:absolute;top:8vh;left:0;right:0;text-align:center;font-family:"Segoe UI",sans-serif}
-  .t h1{font-size:40px;font-weight:800;color:#f3f4f6;letter-spacing:4px}
-  .t h1 span{color:#dc2626}
-  .t p{color:#6b7280;letter-spacing:8px;font-size:12px;margin-top:6px}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d090a;cursor:none}
 </style>
 </head>
 <body>
-<div class="t"><h1>TRS <span>SOUND</span></h1><p>EQUALIZER</p></div>
-<canvas id="c"></canvas>
 <script>
-const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-let W,H,paused=false,t=0;
-const N=64, phase=[], freq=[];
-for(let i=0;i<N;i++){phase[i]=Math.random()*7;freq[i]=.03+Math.random()*.06;}
-function size(){W=cv.width=innerWidth;H=cv.height=innerHeight}
-size();addEventListener('resize',size);
-function loop(){
-  if(!paused){
-    ctx.clearRect(0,0,W,H);
-    const bw=W/N, base=H*0.78;
-    for(let i=0;i<N;i++){
-      const env=Math.sin((i/N)*Math.PI); // taller in middle
-      let h=(Math.sin(t*freq[i]+phase[i])*.5+.5);
-      h*= (Math.sin(t*.02+i)*.25+.75);
-      const bh=(0.08+h*0.62*env)*H;
-      const x=i*bw+bw*0.18, w=bw*0.64;
-      const g=ctx.createLinearGradient(0,base-bh,0,base);
-      g.addColorStop(0,'#ef4444');g.addColorStop(1,'#7f1d1d');
-      ctx.fillStyle=g;
-      roundRect(x,base-bh,w,bh,3);ctx.fill();
-      // reflection
-      ctx.globalAlpha=.15;
-      roundRect(x,base+4,w,bh*.4,3);ctx.fill();
-      ctx.globalAlpha=1;
-    }
-    t++;
+const view = trs.canvas(), caps = new Array(64).fill(0);
+trs.loop((delta, time) => {
+  const { ctx, W, H } = view, count = Number(trs.prop('count', 48)), bands = trs.audio.bands;
+  const quiet = !bands.some(v => v > 0), floor = H * .76, reach = floor * .9 * trs.prop('height', 70) / 100;
+  ctx.fillStyle = '#0d090a'; ctx.fillRect(0, 0, W, H);
+  const glow = ctx.createRadialGradient(W / 2, floor, 0, W / 2, floor, W * .6);
+  glow.addColorStop(0, trs.rgba(trs.prop('color2'), .25 + trs.audio.bass * .45)); glow.addColorStop(1, 'transparent');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+  const fill = ctx.createLinearGradient(0, floor, 0, floor - reach);
+  fill.addColorStop(0, trs.prop('color2', '#7f1d1d')); fill.addColorStop(.7, trs.prop('color', '#ef4444'));
+  const slot = W * .88 / count, bar = slot * .6, left = W * .06;
+  for (let i = 0; i < count; i++) {
+    const raw = quiet ? .025 + .025 * Math.sin(time * 1.5 + i * .3) ** 2 : bands[Math.floor(i / count * 64)];
+    const h = Math.max(3, raw * reach), x = left + i * slot + (slot - bar) / 2;
+    caps[i] = Math.max(h, caps[i] - delta * H * .32);
+    ctx.fillStyle = fill; ctx.fillRect(x, floor - h, bar, h);
+    ctx.fillStyle = '#ffd9d2'; ctx.fillRect(x, floor - caps[i] - 7, bar, 3);
+    if (trs.prop('mirror', true)) { ctx.globalAlpha = .13; ctx.fillStyle = trs.prop('color'); ctx.fillRect(x, floor + 8, bar, h * .35); ctx.globalAlpha = 1; }
   }
-  requestAnimationFrame(loop);
-}
-function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);
-  ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
-  ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
-loop();
-if(window.chrome&&window.chrome.webview)window.chrome.webview.addEventListener('message',e=>{
-  if(e.data.type==='visibility')paused=!e.data.visible;
 });
 </script>
 </body>

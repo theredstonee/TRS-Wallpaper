@@ -1,0 +1,52 @@
+{
+  "title": "TRS Hex",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Sechseck-Platten heben sich dort, wo deine Maus ist.",
+  "author": "TheRedStonee",
+  "tags": [
+    "interaktiv",
+    "musik"
+  ],
+  "mouse": true,
+  "audio": true,
+  "properties": [
+    {
+      "key": "color",
+      "label": "Farbe",
+      "type": "color",
+      "value": "#e0322d"
+    },
+    {
+      "key": "tile",
+      "label": "Platten",
+      "type": "color",
+      "value": "#21181a"
+    },
+    {
+      "key": "size",
+      "label": "Plattengröße",
+      "type": "range",
+      "min": 28,
+      "max": 110,
+      "value": 58,
+      "unit": "px"
+    },
+    {
+      "key": "music",
+      "label": "Auf Musik reagieren",
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

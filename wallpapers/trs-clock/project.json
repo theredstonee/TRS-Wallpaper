@@ -3,7 +3,46 @@
   "type": "scene",
   "file": "index.html",
   "preview": "preview.png",
-  "description": "Große, minimalistische Uhr mit Datum und rotem Sekunden-Akzent.",
+  "description": "Große Uhr mit Datum und Sekundenlinie.",
   "author": "TheRedStonee",
-  "tags": ["clock", "minimal", "time"]
+  "tags": [
+    "uhr",
+    "ruhig"
+  ],
+  "properties": [
+    {
+      "key": "color",
+      "label": "Farbe",
+      "type": "color",
+      "value": "#dc2626"
+    },
+    {
+      "key": "background",
+      "label": "Hintergrund",
+      "type": "color",
+      "value": "#120c0d"
+    },
+    {
+      "key": "hours",
+      "label": "Format",
+      "type": "select",
+      "value": "24",
+      "options": {
+        "24": "24 Stunden",
+        "12": "12 Stunden"
+      }
+    },
+    {
+      "key": "seconds",
+      "label": "Sekunden zeigen",
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "showDate",
+      "label": "Datum zeigen",
+      "type": "toggle",
+      "value": true
+    }
+  ]
 }

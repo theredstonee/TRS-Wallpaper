@@ -3,7 +3,64 @@
   "type": "scene",
   "file": "index.html",
   "preview": "preview.png",
-  "description": "Sanft fließende, geschichtete rote Wellen mit Tiefe — ruhig und elegant.",
+  "description": "Geschichtete Wellen, die ruhig ineinander laufen.",
   "author": "TheRedStonee",
-  "tags": ["waves", "calm", "gradient"]
+  "tags": [
+    "ruhig",
+    "musik"
+  ],
+  "audio": true,
+  "properties": [
+    {
+      "key": "color",
+      "label": "Helle Farbe",
+      "type": "color",
+      "value": "#ef4444"
+    },
+    {
+      "key": "color2",
+      "label": "Dunkle Farbe",
+      "type": "color",
+      "value": "#5b1220"
+    },
+    {
+      "key": "layers",
+      "label": "Wellen",
+      "type": "range",
+      "min": 2,
+      "max": 8,
+      "value": 5,
+      "unit": ""
+    },
+    {
+      "key": "height",
+      "label": "Höhe",
+      "type": "range",
+      "min": 20,
+      "max": 160,
+      "value": 100,
+      "unit": "%"
+    },
+    {
+      "key": "music",
+      "label": "Auf Musik reagieren",
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "title",
+      "label": "Text",
+      "type": "text",
+      "value": "TEAM REDSTONEE"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
 }

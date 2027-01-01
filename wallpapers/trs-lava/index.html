@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Lava</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d090a;cursor:none}
+</style>
+</head>
+<body>
+<script>
+trs.shader(`
+uniform vec3 hot; uniform vec3 crust; uniform float zoom; uniform float heat;
+vec2 hash(vec2 p){p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));return fract(sin(p)*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i).x,hash(i+vec2(1,0)).x,f.x),mix(hash(i+vec2(0,1)).x,hash(i+vec2(1,1)).x,f.x),f.y);}
+float fbm(vec2 p){float v=0.,k=.5;for(int i=0;i<4;i++){v+=k*noise(p);p=p*2.1+3.7;k*=.5;}return v;}
+vec2 cells(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;
+  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),o=.5+.42*sin(time*.16+6.283*hash(i+g));float d=length(g+o-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}
+  return vec2(a,b-a);}
+void main(){
+  vec2 p=gl_FragCoord.xy/size.y*4.2/zoom; p+=vec2(time*.03,time*.012);
+  vec2 warp=vec2(fbm(p*1.3+time*.05),fbm(p*1.3+9.-time*.04)); p+=warp*.9;
+  float edge=cells(p).y, grain=fbm(p*5.);
+  float crack=pow(1.-smoothstep(0.,.3*heat,edge),2.2);
+  float glow=pow(1.-smoothstep(0.,.75*heat,edge),2.)*.35;
+  vec3 c=crust*(.45+grain*.95)*(.7+edge*.6);
+  c+=hot*glow; c=mix(c,hot*(.85+warp.x*.6),clamp(crack*1.2,0.,1.)); c+=vec3(1.,.72,.3)*pow(crack,4.)*.8;
+  gl_FragColor=vec4(c,1.);
+}`, () => ({ hot: trs.unit(trs.prop('color', '#ff4a1c')), crust: trs.unit(trs.prop('color2', '#1a0d0d')), zoom: trs.prop('zoom', 100) / 100, heat: trs.prop('heat', 100) / 100 }), .5);
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+{
+  "title": "TRS Embers",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Glut steigt aus der Tiefe auf und wirbelt im Wind.",
+  "author": "TheRedStonee",
+  "tags": [
+    "feuer",
+    "ruhig"
+  ],
+  "properties": [
+    {
+      "key": "color",
+      "label": "Glut",
+      "type": "color",
+      "value": "#ff5a26"
+    },
+    {
+      "key": "count",
+      "label": "Funken",
+      "type": "range",
+      "min": 50,
+      "max": 700,
+      "value": 320,
+      "unit": ""
+    },
+    {
+      "key": "wind",
+      "label": "Wirbel",
+      "type": "range",
+      "min": 0,
+      "max": 200,
+      "value": 100,
+      "unit": "%"
+    },
+    {
+      "key": "glow",
+      "label": "Feuerschein",
+      "type": "range",
+      "min": 0,
+      "max": 150,
+      "value": 90,
+      "unit": "%"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

@@ -11,7 +11,10 @@ public sealed class WallpaperLibrary
     private const string EmbeddedZipName = "TRSLiveDesktop.Wallpapers.zip";
     private const string LegacyHashesName = "TRSLiveDesktop.LegacyHashes.json";
 
+    private readonly CustomizationStore _customizations = new();
+
     public string LibraryPath => AppPaths.LibraryDir;
+    public CustomizationStore Customizations => _customizations;
 
     public WallpaperLibrary()
     {
@@ -105,7 +108,7 @@ public sealed class WallpaperLibrary
 
     public IReadOnlyList<WallpaperManifest> LoadAll()
         => Directory.GetDirectories(LibraryPath)
-            .Select(WallpaperManifest.Load)
+            .Select(Load)
             .OfType<WallpaperManifest>()
             .OrderBy(m => m.Title, StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -114,6 +117,44 @@ public sealed class WallpaperLibrary
     {
         if (string.IsNullOrEmpty(id)) return null;
         var dir = Path.Combine(LibraryPath, id);
-        return FileTools.IsInside(LibraryPath, dir) && Directory.Exists(dir) ? WallpaperManifest.Load(dir) : null;
+        return FileTools.IsInside(LibraryPath, dir) && Directory.Exists(dir) ? Load(dir) : null;
+    }
+
+    private WallpaperManifest? Load(string folder)
+    {
+        var manifest = WallpaperManifest.Load(folder);
+        if (manifest is not null) _customizations.ApplyTo(manifest);
+        return manifest;
+    }
+
+    public void Delete(WallpaperManifest manifest)
+    {
+        if (!FileTools.IsInside(LibraryPath, manifest.FolderPath)) return;
+        Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(manifest.FolderPath,
+            Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
+            Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+        _customizations.Remove(manifest.Id);
+    }
+
+    public string Duplicate(WallpaperManifest manifest)
+    {
+        var title = manifest.Title + " Kopie";
+        var (id, folder) = WallpaperImporter.CreateBundleFolder(LibraryPath, title);
+        FileTools.CopyDirectory(manifest.FolderPath, folder);
+        _customizations.Copy(manifest.Id, id);
+        _customizations.SetTitle(id, title);
+        return id;
+    }
+
+    public int RestoreBundled()
+    {
+        int before = Directory.GetDirectories(LibraryPath).Length;
+        var state = LoadSeedState();
+        foreach (var file in state.Files.Keys.Where(f => !Directory.Exists(Path.Combine(LibraryPath, BundleOf(f)))).ToList())
+            state.Files.Remove(file);
+        state.PackageHash = "";
+        FileTools.WriteAtomic(AppPaths.SeedStateFile, JsonSerializer.Serialize(state));
+        SeedFromEmbeddedZip();
+        return Directory.GetDirectories(LibraryPath).Length - before;
     }
 }

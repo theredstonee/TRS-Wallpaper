@@ -9,7 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>TRSLiveDesktop</AssemblyName>
     <RootNamespace>TRSLiveDesktop</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Authors>TheRedStonee</Authors>
     <Company>TheRedStonee</Company>
     <Product>TRS Live Desktop</Product>
@@ -33,9 +33,11 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
+    <PackageReference Include="NAudio.Wasapi" Version="3.4.0" />
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="Web\**" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\logo.png" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="Assets\legacy-hashes.json" LogicalName="TRSLiveDesktop.LegacyHashes.json" />
   </ItemGroup>

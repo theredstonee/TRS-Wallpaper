@@ -1,0 +1,56 @@
+{
+  "title": "TRS Vinyl",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Eine Schallplatte dreht sich, das Spektrum tanzt um sie herum.",
+  "author": "TheRedStonee",
+  "tags": [
+    "musik"
+  ],
+  "audio": true,
+  "properties": [
+    {
+      "key": "color",
+      "label": "Farbe",
+      "type": "color",
+      "value": "#ef4444"
+    },
+    {
+      "key": "label",
+      "label": "Etikett",
+      "type": "color",
+      "value": "#b91c1c"
+    },
+    {
+      "key": "background",
+      "label": "Hintergrund",
+      "type": "color",
+      "value": "#17100f"
+    },
+    {
+      "key": "title",
+      "label": "Text auf dem Etikett",
+      "type": "text",
+      "value": "TRS"
+    },
+    {
+      "key": "reach",
+      "label": "Ausschlag",
+      "type": "range",
+      "min": 30,
+      "max": 200,
+      "value": 100,
+      "unit": "%"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

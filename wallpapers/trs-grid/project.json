@@ -3,7 +3,44 @@
   "type": "scene",
   "file": "index.html",
   "preview": "preview.png",
-  "description": "Retro-Synthwave-Grid mit roter Sonne und Horizont-Glow.",
+  "description": "Fahrt über ein leuchtendes Raster in den Sonnenuntergang.",
   "author": "TheRedStonee",
-  "tags": ["synthwave", "retro", "grid"]
+  "tags": [
+    "retro"
+  ],
+  "properties": [
+    {
+      "key": "color",
+      "label": "Raster",
+      "type": "color",
+      "value": "#ef4444"
+    },
+    {
+      "key": "sun",
+      "label": "Sonne",
+      "type": "color",
+      "value": "#ff5a36"
+    },
+    {
+      "key": "sky",
+      "label": "Himmel",
+      "type": "color",
+      "value": "#2a0a1c"
+    },
+    {
+      "key": "title",
+      "label": "Text",
+      "type": "text",
+      "value": "TEAM REDSTONEE"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
 }

@@ -1,5 +1,5 @@
 ﻿#define MyAppName "TRS Live Desktop"
-#define MyAppVersion "1.1.0"
+#define MyAppVersion "1.2.0"
 #define MyAppPublisher "TheRedStonee"
 #define MyAppURL "https://github.com/theredstonee/TRS-Live-Desktop"
 #define MyAppExe "TRSLiveDesktop.exe"
@@ -85,6 +85,9 @@ Filename: "{sys}\taskkill.exe"; Parameters: "/IM {#MyAppExe} /F"; Flags: runhidd
 const
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{8F4C2D71-9A3E-4C5B-B1A7-TRSWALLENGINE}}_is1';
 
+var
+  AutostartChecked: Boolean;
+
 procedure PlayIntro;
 var
   ResultCode: Integer;
@@ -114,9 +117,31 @@ begin
   Result := True;
 end;
 
+procedure KeepAutostartChoice;
+var
+  Current: String;
+begin
+  if not RegValueExists(HKCU, UninstallKey, 'DisplayVersion') then
+    exit;
+  if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'TRSLiveDesktop', Current) then
+    WizardSelectTasks('autostart')
+  else
+    WizardSelectTasks('!autostart');
+end;
+
 procedure InitializeWizard;
 begin
   WizardForm.BringToFront;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if (CurPageID = wpSelectTasks) and not AutostartChecked then
+  begin
+    AutostartChecked := True;
+    if ExpandConstant('{param:TASKS|-}') = '-' then
+      KeepAutostartChoice;
+  end;
 end;
 
 procedure StopProcess(const ExeName: String);

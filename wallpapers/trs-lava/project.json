@@ -1,0 +1,52 @@
+{
+  "title": "TRS Lava",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Zähe Lava wälzt sich unter einer rissigen Kruste.",
+  "author": "TheRedStonee",
+  "tags": [
+    "natur"
+  ],
+  "properties": [
+    {
+      "key": "color",
+      "label": "Glut",
+      "type": "color",
+      "value": "#ff4a1c"
+    },
+    {
+      "key": "color2",
+      "label": "Kruste",
+      "type": "color",
+      "value": "#1a0d0d"
+    },
+    {
+      "key": "zoom",
+      "label": "Größe",
+      "type": "range",
+      "min": 40,
+      "max": 220,
+      "value": 100,
+      "unit": "%"
+    },
+    {
+      "key": "heat",
+      "label": "Hitze",
+      "type": "range",
+      "min": 30,
+      "max": 170,
+      "value": 100,
+      "unit": "%"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Hex</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d090a;cursor:none}
+</style>
+</head>
+<body>
+<script>
+let tiles = [], size = 58; const mouse = { x: -9e3, y: -9e3 };
+const view = trs.canvas(build);
+function build(v) { size = Number(trs.prop('size', 58)); tiles = []; const w = size * 1.732; for (let r = -1; r * size * 1.5 < v.H + size * 2; r++) for (let c = -1; c * w < v.W + w; c++) tiles.push({ x: c * w + (r & 1 ? w / 2 : 0), y: r * size * 1.5, e: 0, s: Math.random() * 6.3 }); }
+trs.on('props', () => { if (Number(trs.prop('size', 58)) !== size) build(view); });
+trs.on('mouse', m => { mouse.x = m.x * view.W; mouse.y = m.y * view.H; });
+const corner = Array.from({ length: 6 }, (_, i) => [Math.sin(i * Math.PI / 3), -Math.cos(i * Math.PI / 3)]);
+trs.loop((delta, time) => {
+  const { ctx, W, H } = view, color = trs.prop('color', '#e0322d'), tile = trs.prop('tile', '#21181a'), beat = trs.prop('music', true) ? trs.audio.bass : 0;
+  ctx.fillStyle = trs.mix(color, '#000000', .55); ctx.fillRect(0, 0, W, H);
+  for (const t of tiles) {
+    const d = Math.hypot(t.x - mouse.x, t.y - mouse.y), ring = Math.hypot(t.x - W / 2, t.y - H / 2) / H;
+    const idle = Math.max(0, Math.sin(time * .55 + t.x * .0032 + Math.sin(t.y * .004 + time * .2) * 2)) ** 5 * .6, goal = Math.max(1 - d / (size * 5), 0) + idle + beat * Math.max(0, Math.sin(ring * 9 - time * 5)) * .9;
+    t.e += (Math.min(1, goal) - t.e) * Math.min(1, delta * (goal > t.e ? 9 : 1.8));
+    const r = size * (.965 - t.e * .17), path = k => { ctx.beginPath(); for (const [x, y] of corner) ctx.lineTo(t.x + x * r * k, t.y + y * r * k); ctx.closePath(); };
+    path(1); ctx.fillStyle = trs.mix(tile, color, t.e * .8); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(t.x + corner[5][0] * r, t.y + corner[5][1] * r); ctx.lineTo(t.x + corner[0][0] * r, t.y + corner[0][1] * r); ctx.lineTo(t.x + corner[1][0] * r, t.y + corner[1][1] * r); ctx.strokeStyle = `rgba(255,220,210,${.05 + t.e * .5})`; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+});
+</script>
+</body>
+</html>

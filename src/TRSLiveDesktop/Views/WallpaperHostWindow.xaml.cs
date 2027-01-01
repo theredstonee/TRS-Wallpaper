@@ -1,9 +1,11 @@
+using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Interop;
 using Microsoft.Web.WebView2.Core;
 using TRSLiveDesktop.Core;
 using TRSLiveDesktop.Interop;
+using TRSLiveDesktop.Services;
 
 namespace TRSLiveDesktop.Views;
 
@@ -12,7 +14,6 @@ public partial class WallpaperHostWindow : Window
     private const string VirtualHost = "wallpaper.trs";
 
     private readonly System.Drawing.Rectangle _bounds;
-    private WallpaperManifest? _manifest;
     private IntPtr _layer;
     private bool _ready;
     private bool _mapped;
@@ -21,9 +22,11 @@ public partial class WallpaperHostWindow : Window
 
     public IntPtr Handle { get; private set; }
     public System.Drawing.Rectangle ScreenBounds => _bounds;
+    public WallpaperManifest? Manifest { get; private set; }
+    public bool Broken { get; private set; }
+    public bool Paused => _paused;
 
     public event Action? ContentLoaded;
-    public event Action? BrowserExited;
 
     public WallpaperHostWindow(System.Drawing.Rectangle bounds)
     {
@@ -35,46 +38,19 @@ public partial class WallpaperHostWindow : Window
         Height = bounds.Height;
     }
 
-    public static Task<CoreWebView2Environment> CreateEnvironmentAsync()
-        => CoreWebView2Environment.CreateAsync(
-            browserExecutableFolder: null,
-            userDataFolder: AppPaths.WebView2UserData,
-            options: new CoreWebView2EnvironmentOptions
-            {
-                AdditionalBrowserArguments =
-                    "--disable-background-networking --disable-component-update " +
-                    "--autoplay-policy=no-user-gesture-required " +
-                    "--disable-features=msSmartScreenProtection,OptimizationGuideModelDownloading,EdgeShoppingAssistant"
-            });
-
-    public async Task InitializeAsync(CoreWebView2Environment env)
+    public async Task InitializeAsync()
     {
-        await Web.EnsureCoreWebView2Async(env);
-
+        await Web.EnsureCoreWebView2Async(await WebViewHub.GetEnvironmentAsync());
         var core = Web.CoreWebView2;
-        var s = core.Settings;
-        s.AreDefaultContextMenusEnabled = false;
-        s.AreDevToolsEnabled = false;
-        s.IsStatusBarEnabled = false;
-        s.IsZoomControlEnabled = false;
-        s.IsBuiltInErrorPageEnabled = false;
-        s.IsSwipeNavigationEnabled = false;
-        s.IsPasswordAutosaveEnabled = false;
-        s.AreBrowserAcceleratorKeysEnabled = false;
-        s.AreDefaultScriptDialogsEnabled = false;
-
-        core.NewWindowRequested += (_, e) => e.Handled = true;
-        core.DownloadStarting += (_, e) => e.Cancel = true;
-        core.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
+        await WebViewHub.PrepareAsync(core);
         core.NavigationCompleted += (_, _) => OnContentLoaded();
         core.ProcessFailed += (_, e) => OnProcessFailed(e);
-
         _ready = true;
     }
 
     private void OnContentLoaded()
     {
-        if (_manifest?.Type.Equals("video", StringComparison.OrdinalIgnoreCase) == true)
+        if (Manifest?.Type.Equals("video", StringComparison.OrdinalIgnoreCase) == true)
             _ = Web.CoreWebView2.ExecuteScriptAsync("document.querySelectorAll('video').forEach(v => v.muted = false)");
         ContentLoaded?.Invoke();
         if (_paused) PostVisibility();
@@ -82,7 +58,7 @@ public partial class WallpaperHostWindow : Window
 
     private void OnProcessFailed(CoreWebView2ProcessFailedEventArgs e)
     {
-        if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) BrowserExited?.Invoke();
+        if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) Broken = true;
         else if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) Web.CoreWebView2.Reload();
     }
 
@@ -98,18 +74,24 @@ public partial class WallpaperHostWindow : Window
         if (Handle != IntPtr.Zero) WorkerWManager.PlaceBelowIcons(Handle, _layer);
     }
 
-    public void LoadWallpaper(WallpaperManifest manifest)
+    public void LoadWallpaper(WallpaperManifest manifest, int fps)
     {
         if (!_ready) return;
-        _manifest = manifest;
+        bool sameFolder = Manifest?.FolderPath == manifest.FolderPath;
+        Manifest = manifest;
 
-        if (_mapped) Web.CoreWebView2.ClearVirtualHostNameToFolderMapping(VirtualHost);
-        Web.CoreWebView2.SetVirtualHostNameToFolderMapping(
-            VirtualHost, manifest.FolderPath, CoreWebView2HostResourceAccessKind.Allow);
-        _mapped = true;
+        var core = Web.CoreWebView2;
+        if (!sameFolder)
+        {
+            if (_mapped) core.ClearVirtualHostNameToFolderMapping(VirtualHost);
+            core.SetVirtualHostNameToFolderMapping(VirtualHost, manifest.FolderPath, CoreWebView2HostResourceAccessKind.Allow);
+            _mapped = true;
+            core.Navigate($"https://{VirtualHost}/{manifest.RelativeUrl(fps)}");
+            return;
+        }
 
-        var file = string.Join('/', manifest.File.Split('/', '\\').Select(Uri.EscapeDataString));
-        Web.CoreWebView2.Navigate($"https://{VirtualHost}/{file}");
+        // Gleiche Adresse mit neuem Hash lädt nicht neu
+        core.Navigate($"https://{VirtualHost}/{manifest.RelativeUrl(fps).Replace("#", $"&r={Environment.TickCount64}#")}");
     }
 
     public void SetMuted(bool muted)
@@ -117,7 +99,12 @@ public partial class WallpaperHostWindow : Window
         if (_ready) Web.CoreWebView2.IsMuted = muted;
     }
 
-    public void PushStats(StatsSnapshot snap) => Post(new { type = "stats", data = snap });
+    public void Post(string json)
+    {
+        if (!_ready || Broken) return;
+        try { Web.CoreWebView2.PostWebMessageAsJson(json); }
+        catch (Exception ex) { AppLog.Write("Nachricht", ex); }
+    }
 
     public async void SetPaused(bool paused, bool covered)
     {
@@ -138,20 +125,15 @@ public partial class WallpaperHostWindow : Window
         catch (Exception ex) { AppLog.Write("Pause", ex); }
     }
 
-    private void PostVisibility() => Post(new { type = "visibility", visible = !_paused });
+    private void PostVisibility() => Post(JsonSerializer.Serialize(new { type = "visibility", visible = !_paused }));
 
-    private void Post(object message)
-    {
-        if (!_ready) return;
-        try { Web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(message)); }
-        catch (Exception ex) { AppLog.Write("Nachricht", ex); }
-    }
+    public async Task CaptureAsync(Stream target)
+        => await Web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, target);
 
     public void Shutdown()
     {
         _ready = false;
         ContentLoaded = null;
-        BrowserExited = null;
         try { WorkerWManager.DetachHost(Handle); } catch { }
         try { Web.Dispose(); } catch { }
         try { Close(); } catch { }

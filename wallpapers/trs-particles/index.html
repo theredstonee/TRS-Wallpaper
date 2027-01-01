@@ -2,52 +2,41 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>TRS Particles</title>
+<title>TRS Particle Network</title>
 <style>
-  *{margin:0;padding:0}html,body{width:100%;height:100%;overflow:hidden;background:#0a0a0a;cursor:none}
-  canvas{display:block}
-  .badge{position:absolute;left:36px;bottom:30px;font-family:"Segoe UI",sans-serif;
-    color:#374151;font-size:13px;letter-spacing:4px}
-  .badge b{color:#dc2626}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d090a;cursor:none}
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
-<div class="badge">TEAM <b>REDSTONEE</b></div>
 <script>
-const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-let W,H,P=[],mouse={x:-999,y:-999},paused=false;
-function size(){W=cv.width=innerWidth;H=cv.height=innerHeight}
-size();addEventListener('resize',()=>{size();init()});
-function init(){P=[];const n=Math.min(140,Math.floor(W*H/14000));
-  for(let i=0;i<n;i++)P.push({x:Math.random()*W,y:Math.random()*H,
-    vx:(Math.random()-.5)*.5,vy:(Math.random()-.5)*.5});}
-init();
-addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY});
-function loop(){
-  if(!paused){
-    ctx.fillStyle='#0a0a0a';ctx.fillRect(0,0,W,H);
-    for(const p of P){
-      p.x+=p.vx;p.y+=p.vy;
-      if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;
-      const dx=p.x-mouse.x,dy=p.y-mouse.y,d=Math.hypot(dx,dy);
-      if(d<160){p.x+=dx/d*1.2;p.y+=dy/d*1.2;}
-    }
-    for(let i=0;i<P.length;i++){
-      for(let j=i+1;j<P.length;j++){
-        const a=P[i],b=P[j],d=Math.hypot(a.x-b.x,a.y-b.y);
-        if(d<130){ctx.strokeStyle=`rgba(220,38,38,${(1-d/130)*.5})`;ctx.lineWidth=1;
-          ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
-      }
-      ctx.beginPath();ctx.arc(P[i].x,P[i].y,2,0,7);
-      ctx.fillStyle='#ef4444';ctx.fill();
-    }
+const view = trs.canvas(), points = [], mouse = { x: -9999, y: -9999 };
+trs.on('mouse', m => { mouse.x = m.x * view.W; mouse.y = m.y * view.H; });
+trs.loop(delta => {
+  const { ctx, W, H } = view, color = trs.prop('color', '#ef4444'), count = Number(trs.prop('count', 120)), reach = Number(trs.prop('reach', 140));
+  while (points.length < count) points.push({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * 34, vy: (Math.random() - .5) * 34, px: 0, py: 0, r: 1.8 + Math.random() * 2.4 });
+  points.length = count;
+  ctx.fillStyle = '#0d090a'; ctx.fillRect(0, 0, W, H);
+  for (const p of points) {
+    p.x += (p.vx + p.px) * delta; p.y += (p.vy + p.py) * delta; p.px *= 1 - delta * 2; p.py *= 1 - delta * 2;
+    if (p.x < 0 || p.x > W) { p.vx = Math.abs(p.vx) * (p.x < 0 ? 1 : -1); p.x = Math.max(0, Math.min(W, p.x)); }
+    if (p.y < 0 || p.y > H) { p.vy = Math.abs(p.vy) * (p.y < 0 ? 1 : -1); p.y = Math.max(0, Math.min(H, p.y)); }
+    const dx = p.x - mouse.x, dy = p.y - mouse.y, d = Math.hypot(dx, dy);
+    if (trs.prop('mouse', true) && d < 190 && d > 0) { p.px += dx / d * 900 * delta * (1 - d / 190); p.py += dy / d * 900 * delta * (1 - d / 190); }
   }
-  requestAnimationFrame(loop);
-}
-loop();
-if(window.chrome&&window.chrome.webview)window.chrome.webview.addEventListener('message',e=>{
-  if(e.data.type==='visibility')paused=!e.data.visible;
+  ctx.strokeStyle = color; ctx.lineWidth = 1;
+  const groups = [[], [], [], []];
+  for (let i = 0; i < count; i++) for (let j = i + 1; j < count; j++) {
+    const a = points[i], b = points[j], dx = a.x - b.x; if (dx > reach || dx < -reach) continue;
+    const d = Math.hypot(dx, a.y - b.y); if (d < reach) groups[Math.min(3, Math.floor(d / reach * 4))].push(a, b);
+  }
+  groups.forEach((lines, g) => {
+    ctx.globalAlpha = [.9, .62, .36, .16][g]; ctx.beginPath();
+    for (let i = 0; i < lines.length; i += 2) { ctx.moveTo(lines[i].x, lines[i].y); ctx.lineTo(lines[i + 1].x, lines[i + 1].y); }
+    ctx.stroke();
+  });
+  ctx.globalAlpha = 1; ctx.fillStyle = trs.mix(color, '#ffffff', .35);
+  for (const p of points) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); }
 });
 </script>
 </body>

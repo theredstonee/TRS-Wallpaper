@@ -3,7 +3,44 @@
   "type": "scene",
   "file": "index.html",
   "preview": "preview.png",
-  "description": "Warp-Sternenfeld in Rot und Weiß — Flug durch den Hyperspace.",
+  "description": "Flug durch ein Sternenfeld.",
   "author": "TheRedStonee",
-  "tags": ["space", "stars", "warp"]
+  "tags": [
+    "weltraum"
+  ],
+  "properties": [
+    {
+      "key": "color",
+      "label": "Farbe",
+      "type": "color",
+      "value": "#ef4444"
+    },
+    {
+      "key": "count",
+      "label": "Sterne",
+      "type": "range",
+      "min": 100,
+      "max": 1000,
+      "value": 520,
+      "unit": ""
+    },
+    {
+      "key": "trail",
+      "label": "Schweif",
+      "type": "range",
+      "min": 0,
+      "max": 100,
+      "value": 55,
+      "unit": "%"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
 }

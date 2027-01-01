@@ -7,8 +7,8 @@ namespace TRSLiveDesktop;
 
 public partial class App : Application
 {
-    private const string MutexName = "TRSLiveDesktop_SingleInstance";
-    private const string ShowEventName = "TRSLiveDesktop_ShowWindow";
+    private static readonly string MutexName = "TRSLiveDesktop_SingleInstance" + TestMode.NameSuffix;
+    private static readonly string ShowEventName = "TRSLiveDesktop_ShowWindow" + TestMode.NameSuffix;
 
     private Mutex? _singleInstance;
     private EventWaitHandle? _showEvent;
@@ -50,7 +50,7 @@ public partial class App : Application
 
         Settings = new SettingsStore();
         Library = new WallpaperLibrary();
-        AutostartManager.Repair();
+        if (!TestMode.Active) AutostartManager.Repair();
         ChooseDefaultWallpaper();
 
         Controller = new WallpaperController(Settings, Library);
@@ -59,6 +59,15 @@ public partial class App : Application
 
         if (!silent) ShowManager();
         await Controller.StartAsync();
+#if DEBUG
+        if (e.Args.Contains("--render-previews"))
+        {
+            var only = Environment.GetEnvironmentVariable("TRS_TEST_ONLY")?.Split(',');
+            foreach (var manifest in Library.LoadAll().Where(m => only is null || only.Contains(m.Id))) await PreviewRenderer.RenderAsync(manifest);
+            ExitApp();
+            return;
+        }
+#endif
 
         if (Controller.RuntimeMissing)
             MessageBox.Show(
@@ -70,17 +79,19 @@ public partial class App : Application
     private void ChooseDefaultWallpaper()
     {
         var current = Settings.Current;
-        if (current.Stopped || Library.FindById(current.ActiveWallpaperId) is not null) return;
+        if (current.Stopped || Library.FindById(current.ActiveWallpaperId) is not null || current.Monitors.Count > 0) return;
         current.ActiveWallpaperId = (Library.FindById("trs-monitor") ?? Library.LoadAll().FirstOrDefault())?.Id;
         Settings.Save();
     }
 
     public void ShowManager()
     {
+        if (_manager is { IsVisible: false }) _manager = null;
         if (_manager is null)
         {
             _manager = new ManagerWindow();
-            _manager.Closed += (_, _) => _manager = null;
+            var opened = _manager;
+            opened.Closed += (_, _) => { if (_manager == opened) _manager = null; };
             _manager.Show();
         }
         if (_manager.WindowState == WindowState.Minimized) _manager.WindowState = WindowState.Normal;

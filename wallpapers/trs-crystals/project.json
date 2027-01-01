@@ -1,0 +1,58 @@
+{
+  "title": "TRS Crystals",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Ein Feld aus Kristallen, das langsam an dir vorbeizieht.",
+  "author": "TheRedStonee",
+  "tags": [
+    "logo",
+    "musik"
+  ],
+  "mouse": true,
+  "audio": true,
+  "properties": [
+    {
+      "key": "color",
+      "label": "Kristalle",
+      "type": "color",
+      "value": "#dc2626"
+    },
+    {
+      "key": "background",
+      "label": "Dunkelheit",
+      "type": "color",
+      "value": "#120a0c"
+    },
+    {
+      "key": "count",
+      "label": "Anzahl",
+      "type": "range",
+      "min": 8,
+      "max": 60,
+      "value": 30,
+      "unit": ""
+    },
+    {
+      "key": "mouse",
+      "label": "Tiefe mit Maus",
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "music",
+      "label": "Auf Musik leuchten",
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

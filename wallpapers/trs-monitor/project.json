@@ -3,8 +3,36 @@
   "type": "monitor",
   "file": "index.html",
   "preview": "preview.png",
-  "description": "Live CPU, RAM, Speicher und Netzwerk als Ring-Anzeigen mit Uhr.",
+  "description": "Prozessor, Arbeitsspeicher, Festplatte und Netzwerk live.",
   "author": "TheRedStonee",
-  "tags": ["system", "monitor", "live"],
-  "liveStats": true
+  "tags": [
+    "system"
+  ],
+  "liveStats": true,
+  "properties": [
+    {
+      "key": "color",
+      "label": "Farbe",
+      "type": "color",
+      "value": "#ef4444"
+    },
+    {
+      "key": "background",
+      "label": "Hintergrund",
+      "type": "color",
+      "value": "#140d0e"
+    },
+    {
+      "key": "showClock",
+      "label": "Uhr zeigen",
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "history",
+      "label": "Verlauf zeigen",
+      "type": "toggle",
+      "value": true
+    }
+  ]
 }

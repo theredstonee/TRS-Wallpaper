@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://library.trs data:; media-src https://library.trs; frame-src https://library.trs">
+<title>TRS Live Desktop</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav id="nav">
+    <button data-view="library" aria-current="page">Wallpaper</button>
+    <button data-view="creator">Ersteller</button>
+    <button data-view="settings">Einstellungen</button>
+    <span class="grow"></span>
+    <div class="menu-anchor">
+      <button id="add" class="solid">Hinzufügen</button>
+    </div>
+  </nav>
+
+  <!-- Wallpaper -->
+  <main id="library" class="view">
+    <div class="column">
+      <section id="stage" aria-label="Deine Monitore"></section>
+      <div id="tools">
+        <div id="filters" role="group" aria-label="Filter"></div>
+        <input id="search" type="search" placeholder="Suchen" aria-label="Wallpaper suchen">
+      </div>
+      <section id="shelf" aria-label="Wallpaper"></section>
+    </div>
+    <aside id="inspector"></aside>
+  </main>
+
+  <!-- Ersteller -->
+  <main id="creator" class="view" hidden></main>
+
+  <!-- Einstellungen -->
+  <main id="settings" class="view" hidden></main>
+
+  <div id="toast" role="status"></div>
+  <div id="drop" hidden><p>Loslassen zum Hinzufügen</p></div>
+
+  <script src="runtime.js"></script>
+  <script src="player.js"></script>
+  <script src="ui.js"></script>
+  <script src="creator.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

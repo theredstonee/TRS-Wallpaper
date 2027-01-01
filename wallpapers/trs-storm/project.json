@@ -1,0 +1,55 @@
+{
+  "title": "TRS Storm",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Regen über einer nächtlichen Stadt, ab und zu ein Blitz.",
+  "author": "TheRedStonee",
+  "tags": [
+    "stadt"
+  ],
+  "properties": [
+    {
+      "key": "color",
+      "label": "Lichter",
+      "type": "color",
+      "value": "#ff6a3d"
+    },
+    {
+      "key": "rain",
+      "label": "Regen",
+      "type": "range",
+      "min": 20,
+      "max": 500,
+      "value": 240,
+      "unit": ""
+    },
+    {
+      "key": "lightning",
+      "label": "Blitze",
+      "type": "range",
+      "min": 0,
+      "max": 100,
+      "value": 40,
+      "unit": "%"
+    },
+    {
+      "key": "wind",
+      "label": "Wind",
+      "type": "range",
+      "min": -60,
+      "max": 60,
+      "value": 14,
+      "unit": "%"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

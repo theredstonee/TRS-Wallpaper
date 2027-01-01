@@ -1,9 +1,9 @@
 # TRS Live Desktop
 
 Animierte Hintergründe für Windows im **TheRedStonee**-Design: dunkel, rot und hinter deinen
-Desktop-Icons. Mit dabei ist ein Hintergrund, der CPU, RAM, Speicher und Netzwerk live anzeigt.
+Desktop-Icons. Mit 18 Wallpapern, eigenem Ersteller und einem eigenen Bild für jeden Monitor.
 
-![TRS System Monitor](wallpapers/trs-monitor/preview.png)
+![TRS Crystals](wallpapers/trs-crystals/preview.png)
 
 ## Download
 
@@ -22,7 +22,12 @@ Benötigt Windows 10 oder 11 (64 Bit) und die
 
 - Zeigt Hintergründe hinter den Desktop-Icons an, auch unter Windows 11 24H2
 - Videos, Bilder, GIFs und eigene HTML-Seiten als Hintergrund
-- Ein Hintergrund auf allen Monitoren
+- Ein Hintergrund für alle Monitore oder für jeden ein eigener
+- Ersteller mit Bildern, Videos, Text, Uhr, Formen, Partikeln, Musik und Systemwerten
+- Farben, Texte und Tempo anpassen, ohne etwas zu programmieren
+- Wallpaper, die auf Musik oder die Maus reagieren
+- Teilen als `.trswall`-Datei
+- Wählbare Bildrate
 - Pause, sobald eine Vollbild-App läuft
 - Symbol im Infobereich und Start mit Windows
 
@@ -39,11 +44,19 @@ Benötigt Windows 10 oder 11 (64 Bit) und die
 | TRS Synthwave | Retro-Raster mit Sonne |
 | TRS Aurora | Treibende Lichtschleier |
 | TRS Clock | Große Uhr |
-| TRS Equalizer | Animierte Balken (reagieren nicht auf Ton) |
+| TRS Equalizer | Balken folgen der laufenden Musik |
+| TRS Vinyl | Drehende Schallplatte mit Spektrum |
+| TRS Circuit | Impulse auf Leiterbahnen |
+| TRS Crystals | Vorbeiziehende Kristalle |
+| TRS Hex | Sechseck-Platten, die auf die Maus reagieren |
+| TRS Lava | Zähe Lava unter rissiger Kruste |
+| TRS Embers | Aufsteigende Glut |
+| TRS Storm | Regen und Blitze über der Stadt |
+| TRS Peaks | Bergketten, der Himmel folgt der Uhrzeit |
 
 ## Eigene Hintergründe
 
-Am einfachsten über **+ Hinzufügen** in der App. Von Hand ist ein Hintergrund ein Ordner unter
+Am einfachsten baust du einen im **Ersteller** oder ziehst eine Datei in das Fenster. Von Hand ist ein Hintergrund ein Ordner unter
 `%APPDATA%\TRS Live Desktop\wallpapers\<name>\` mit `project.json`, `index.html` und `preview.png` (16:9):
 
 ```json
@@ -54,22 +67,31 @@ Am einfachsten über **+ Hinzufügen** in der App. Von Hand ist ein Hintergrund 
   "preview": "preview.png",
   "description": "Beschreibung",
   "author": "Dein Name",
-  "liveStats": false
+  "liveStats": false,
+  "audio": true,
+  "mouse": false,
+  "properties": [
+    { "key": "color", "label": "Farbe", "type": "color", "value": "#dc2626" },
+    { "key": "speed", "label": "Tempo", "type": "range", "min": 20, "max": 300, "value": 100, "unit": "%" }
+  ]
 }
 ```
 
-Mit `"liveStats": true` bekommt die Seite jede Sekunde Systemwerte:
+In jeder Seite steht das Objekt `trs` bereit. Es kümmert sich um Bildrate, Pause und Werte:
 
 ```js
-window.chrome.webview.addEventListener('message', e => {
-  if (e.data.type === 'stats') {
-    const { cpu, ram, disk, netDownMbps, netUpMbps } = e.data.data;
-  }
-  if (e.data.type === 'visibility') {
-    // e.data.visible === false: Animation anhalten
-  }
+const view = trs.canvas();
+trs.loop((delta, time) => {
+  const { ctx, W, H } = view;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = trs.prop('color', '#dc2626');
+  ctx.fillRect(0, H / 2, W * trs.audio.bass, 20);
 });
+trs.on('stats', s => console.log(s.cpu, s.ram));   // mit "liveStats": true
+trs.on('mouse', m => console.log(m.x, m.y));       // mit "mouse": true, Werte 0 bis 1
 ```
+
+Arten für `properties`: `color`, `range`, `text`, `toggle`, `select` und `image`.
 
 Verwende nur Videos, Bilder und Seiten, für die du die nötigen Rechte hast.
 
@@ -89,6 +111,7 @@ Die Ergebnisse liegen in `dist\`.
 
 - Die App selbst hat keine Telemetrie, keine Konten und sendet keine Daten.
 - Systemwerte werden nur lokal gelesen und angezeigt.
+- Musik-Wallpaper werten den Ton der Lautsprecher nur lokal aus. Er wird nicht gespeichert, das Mikrofon bleibt aus.
 - Einstellungen und Hintergründe liegen unter `%APPDATA%\TRS Live Desktop`.
 - Zur Anzeige wird die WebView2 Runtime von Microsoft verwendet. Für sie gilt die Datenschutzerklärung von Microsoft.
 - Importierte HTML-Seiten können selbst Inhalte aus dem Internet laden.

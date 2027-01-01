@@ -1,10 +1,8 @@
-using System.Diagnostics;
-using System.IO;
 using System.Windows;
 using System.Windows.Interop;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Microsoft.Web.WebView2.Core;
 using TRSLiveDesktop.Core;
+using TRSLiveDesktop.Services;
 
 namespace TRSLiveDesktop.Views;
 
@@ -13,59 +11,79 @@ public partial class ManagerWindow : Window
     private const string GlyphMaximize = "\uE922";
     private const string GlyphRestore = "\uE923";
 
+    private UiBridge? _bridge;
+    private bool _readyToClose;
+
     public ManagerWindow()
     {
         InitializeComponent();
-        LoadLogo();
-        VersionLabel.Text = $"TheRedStonee · {AppPaths.ProductName} v{GetType().Assembly.GetName().Version?.ToString(3)}";
-        SyncFromSettings();
-        RefreshLibrary();
-
-        App.Current.Controller.ActiveChanged += RefreshLibrary;
-        Closed += (_, _) => App.Current.Controller.ActiveChanged -= RefreshLibrary;
+        if (TestMode.Active)
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Left = -40000;
+            Top = -40000;
+            ShowActivated = false;
+            ShowInTaskbar = false;
+        }
+        Loaded += async (_, _) => await LoadInterfaceAsync();
+        Closed += (_, _) =>
+        {
+            _bridge?.Dispose();
+            Web.Dispose();
+        };
     }
 
-    private void LoadLogo()
+    private async Task LoadInterfaceAsync()
     {
         try
         {
-            var path = Path.Combine(AppContext.BaseDirectory, "Assets", "logo.png");
-            if (File.Exists(path))
-                LogoImg.Source = LoadBitmap(path);
+            await Web.EnsureCoreWebView2Async(await WebViewHub.GetEnvironmentAsync());
+            var core = Web.CoreWebView2;
+            await WebViewHub.PrepareAsync(core);
+            core.IsMuted = true;
+            core.SetVirtualHostNameToFolderMapping(WebViewHub.AppHost, AppPaths.WebFolder, CoreWebView2HostResourceAccessKind.DenyCors);
+            core.SetVirtualHostNameToFolderMapping(WebViewHub.LibraryHost, AppPaths.LibraryDir, CoreWebView2HostResourceAccessKind.Allow);
+            core.NavigationStarting += (_, e) => e.Cancel = !e.Uri.StartsWith($"https://{WebViewHub.AppHost}/", StringComparison.Ordinal);
+            core.ProcessFailed += (_, e) =>
+            {
+                if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) Close();
+                else if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) core.Reload();
+            };
+            _bridge = new UiBridge(core, this);
+            core.Navigate($"https://{WebViewHub.AppHost}/index.html");
         }
-        catch { }
+        catch (Exception ex)
+        {
+            AppLog.Write("Oberfläche", ex);
+            Web.Visibility = Visibility.Collapsed;
+            Failure.Visibility = Visibility.Visible;
+            FailureText.Text = ex is WebView2RuntimeNotFoundException
+                ? "Es fehlt die Microsoft Edge WebView2 Runtime. Installiere sie von developer.microsoft.com/microsoft-edge/webview2 und starte die App neu."
+                : "Starte die App neu. Details stehen in " + AppPaths.LogFile;
+        }
     }
 
-    private void RefreshLibrary()
+    // Dateiauswahl
+    public string[] PickFiles(string title, string filter, bool multiple)
     {
-        var app = App.Current;
-        var activeId = app.Controller.Active?.Id;
-        var cards = app.Library.LoadAll()
-            .Select(m => new WallpaperCardVm(m, m.Id == activeId))
-            .ToList();
-
-        LibraryItems.ItemsSource = cards;
-        CountLabel.Text = cards.Count == 1 ? "1 Wallpaper" : $"{cards.Count} Wallpaper";
-        UpdateActiveInfo();
+        var dialog = new Microsoft.Win32.OpenFileDialog { Title = title, Filter = filter, Multiselect = multiple, CheckFileExists = true };
+        return dialog.ShowDialog(this) == true ? dialog.FileNames : throw new OperationCanceledException();
     }
 
-    public void SyncFromSettings()
+    public string PickFolder(string title)
     {
-        var s = App.Current.Settings.Current;
-        MuteToggle.IsChecked = s.Muted;
-        PauseToggle.IsChecked = s.PauseOnFullscreen;
-        MonitorsToggle.IsChecked = s.ApplyToAllMonitors;
-        AutostartToggle.IsChecked = AutostartManager.IsEnabled();
-        UpdateActiveInfo();
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = title };
+        return dialog.ShowDialog(this) == true ? dialog.FolderName : throw new OperationCanceledException();
     }
 
-    private void UpdateActiveInfo()
+    public string PickSaveFile(string name, string filter)
     {
-        var active = App.Current.Controller.Active;
-        ActiveTitle.Text = active?.Title ?? "—";
-        ActiveDesc.Text = active?.Description ?? "Kein Wallpaper aktiv. Wähle eins aus der Bibliothek.";
+        var safe = string.Concat(name.Split(System.IO.Path.GetInvalidFileNameChars()));
+        var dialog = new Microsoft.Win32.SaveFileDialog { FileName = safe, Filter = filter };
+        return dialog.ShowDialog(this) == true ? dialog.FileName : throw new OperationCanceledException();
     }
 
+    // Fenster
     private void OnMinimize(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 
     private void OnMaximizeRestore(object sender, RoutedEventArgs e)
@@ -73,19 +91,31 @@ public partial class ManagerWindow : Window
 
     private void OnCloseToTray(object sender, RoutedEventArgs e) => Close();
 
+    protected override async void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (_readyToClose || _bridge is null || App.Current.Dispatcher.HasShutdownStarted) return;
+        e.Cancel = true;
+        _readyToClose = true;
+        Hide();
+        try { await _bridge.FinishEditingAsync(); }
+        catch (Exception ex) { AppLog.Write("Ersteller", ex); }
+        Close();
+    }
+
     protected override void OnStateChanged(EventArgs e)
     {
         base.OnStateChanged(e);
         bool max = WindowState == WindowState.Maximized;
         MaxBtn.Content = max ? GlyphRestore : GlyphMaximize;
         MaxBtn.ToolTip = max ? "Wiederherstellen" : "Maximieren";
+        _bridge?.PushWindowVisible(WindowState != WindowState.Minimized);
     }
 
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        var src = (HwndSource)PresentationSource.FromVisual(this)!;
-        src.AddHook(WindowProc);
+        ((HwndSource)PresentationSource.FromVisual(this)!).AddHook(WindowProc);
     }
 
     private static IntPtr WindowProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -99,155 +129,5 @@ public partial class ManagerWindow : Window
         return IntPtr.Zero;
     }
 
-    private void OnRefresh(object sender, RoutedEventArgs e) => RefreshLibrary();
-
-    private void OnAddClick(object sender, RoutedEventArgs e)
-    {
-        if (sender is System.Windows.Controls.Button b && b.ContextMenu is not null)
-        {
-            b.ContextMenu.PlacementTarget = b;
-            b.ContextMenu.IsOpen = true;
-        }
-    }
-
-    private async void OnImportVideo(object sender, RoutedEventArgs e)
-        => await ImportAsync(PickFile("Video-Wallpaper wählen", "Videos|*.mp4;*.webm;*.ogg;*.ogv;*.m4v"),
-            WallpaperImporter.ImportVideo);
-
-    private async void OnImportImage(object sender, RoutedEventArgs e)
-        => await ImportAsync(PickFile("Bild / GIF wählen", "Bilder|*.gif;*.png;*.jpg;*.jpeg;*.webp;*.bmp"),
-            WallpaperImporter.ImportImage);
-
-    private async void OnImportHtmlFile(object sender, RoutedEventArgs e)
-        => await ImportAsync(PickFile("HTML-Wallpaper wählen", "HTML|*.html;*.htm"),
-            WallpaperImporter.ImportHtmlFile);
-
-    private async void OnImportHtmlFolder(object sender, RoutedEventArgs e)
-        => await ImportAsync(PickFolder("Ordner mit dem HTML-Wallpaper wählen"),
-            WallpaperImporter.ImportHtmlFolder);
-
-    private async void OnCreateBlank(object sender, RoutedEventArgs e)
-    {
-        var id = await ImportAsync("Mein Wallpaper", WallpaperImporter.CreateBlank);
-        if (id is not null) OpenInExplorer(Path.Combine(App.Current.Library.LibraryPath, id));
-    }
-
-    private async Task<string?> ImportAsync(string? source, Func<string, string, string> import)
-    {
-        if (source is null) return null;
-        AddButton.IsEnabled = false;
-        AddButton.Content = "Importiere…";
-        try
-        {
-            var library = App.Current.Library;
-            var id = await Task.Run(() => import(library.LibraryPath, source));
-            if (library.FindById(id) is { } created) await App.Current.Controller.ApplyAsync(created);
-            return id;
-        }
-        catch (Exception ex)
-        {
-            AppLog.Write("Import", ex);
-            ShowMessage("Import fehlgeschlagen: " + ex.Message);
-            return null;
-        }
-        finally
-        {
-            AddButton.IsEnabled = true;
-            AddButton.Content = "+ Hinzufügen";
-        }
-    }
-
-    private static string? PickFile(string title, string filter)
-    {
-        var dlg = new Microsoft.Win32.OpenFileDialog
-        {
-            Title = title,
-            Filter = filter + "|Alle Dateien|*.*",
-            CheckFileExists = true
-        };
-        return dlg.ShowDialog() == true ? dlg.FileName : null;
-    }
-
-    private static string? PickFolder(string title)
-    {
-        using var dlg = new System.Windows.Forms.FolderBrowserDialog
-        { Description = title, UseDescriptionForTitle = true };
-        return dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK ? dlg.SelectedPath : null;
-    }
-
-    private async void OnApplyWallpaper(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { Tag: WallpaperCardVm vm })
-            await App.Current.Controller.ApplyAsync(vm.Manifest);
-    }
-
-    private async void OnStop(object sender, RoutedEventArgs e) => await App.Current.Controller.StopAsync();
-
-    private void OnToggleMute(object sender, RoutedEventArgs e)
-    {
-        bool muted = MuteToggle.IsChecked == true;
-        App.Current.Controller.SetMuted(muted);
-        App.Current.UpdateTrayMuted();
-    }
-
-    private void OnTogglePause(object sender, RoutedEventArgs e)
-    {
-        App.Current.Settings.Current.PauseOnFullscreen = PauseToggle.IsChecked == true;
-        App.Current.Settings.Save();
-    }
-
-    private async void OnToggleMonitors(object sender, RoutedEventArgs e)
-    {
-        App.Current.Settings.Current.ApplyToAllMonitors = MonitorsToggle.IsChecked == true;
-        App.Current.Settings.Save();
-        await App.Current.Controller.RebuildAsync("Monitor-Schalter");
-    }
-
-    private void OnToggleAutostart(object sender, RoutedEventArgs e)
-        => AutostartManager.Set(AutostartToggle.IsChecked == true);
-
-    private void OnOpenFolder(object sender, RoutedEventArgs e) => OpenInExplorer(App.Current.Library.LibraryPath);
-
-    private static void OpenInExplorer(string folder)
-    {
-        try { Process.Start(new ProcessStartInfo { FileName = folder, UseShellExecute = true }); }
-        catch (Exception ex) { AppLog.Write("Explorer", ex); }
-    }
-
-    private static void ShowMessage(string message)
-        => MessageBox.Show(message, AppPaths.ProductName, MessageBoxButton.OK, MessageBoxImage.Information);
-
-    internal static BitmapImage LoadBitmap(string path)
-    {
-        var bmp = new BitmapImage();
-        bmp.BeginInit();
-        bmp.CacheOption = BitmapCacheOption.OnLoad;
-        bmp.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
-        bmp.UriSource = new Uri(path, UriKind.Absolute);
-        bmp.DecodePixelWidth = 480;
-        bmp.EndInit();
-        bmp.Freeze();
-        return bmp;
-    }
-}
-
-public sealed class WallpaperCardVm
-{
-    public WallpaperManifest Manifest { get; }
-    public string Title => Manifest.Title;
-    public string TypeLabel => Manifest.Type.ToUpperInvariant();
-    public ImageSource? PreviewSource { get; }
-    public Visibility ActiveVisibility { get; }
-
-    public WallpaperCardVm(WallpaperManifest manifest, bool isActive)
-    {
-        Manifest = manifest;
-        ActiveVisibility = isActive ? Visibility.Visible : Visibility.Collapsed;
-        try
-        {
-            if (manifest.HasPreview)
-                PreviewSource = ManagerWindow.LoadBitmap(manifest.PreviewFullPath);
-        }
-        catch { PreviewSource = null; }
-    }
+    public void SyncFromSettings() => _bridge?.PushState();
 }

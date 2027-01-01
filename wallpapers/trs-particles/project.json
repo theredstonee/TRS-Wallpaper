@@ -1,9 +1,53 @@
 {
   "title": "TRS Particle Network",
-  "type": "web",
+  "type": "scene",
   "file": "index.html",
   "preview": "preview.png",
-  "description": "Vernetzte rote Partikel, die ruhig über den Desktop treiben.",
+  "description": "Ein Netz aus Punkten weicht deiner Maus aus.",
   "author": "TheRedStonee",
-  "tags": ["particles", "web"]
+  "tags": [
+    "interaktiv"
+  ],
+  "mouse": true,
+  "properties": [
+    {
+      "key": "color",
+      "label": "Farbe",
+      "type": "color",
+      "value": "#ef4444"
+    },
+    {
+      "key": "count",
+      "label": "Punkte",
+      "type": "range",
+      "min": 30,
+      "max": 220,
+      "value": 120,
+      "unit": ""
+    },
+    {
+      "key": "reach",
+      "label": "Verbindungen",
+      "type": "range",
+      "min": 60,
+      "max": 240,
+      "value": 140,
+      "unit": "px"
+    },
+    {
+      "key": "mouse",
+      "label": "Auf Maus reagieren",
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
 }

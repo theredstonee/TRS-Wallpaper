@@ -1,0 +1,51 @@
+{
+  "title": "TRS Circuit",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Impulse jagen über Leiterbahnen und lassen Lampen aufleuchten.",
+  "author": "TheRedStonee",
+  "tags": [
+    "technik",
+    "musik"
+  ],
+  "audio": true,
+  "properties": [
+    {
+      "key": "color",
+      "label": "Impulse",
+      "type": "color",
+      "value": "#ff3b2f"
+    },
+    {
+      "key": "board",
+      "label": "Platine",
+      "type": "color",
+      "value": "#1c1213"
+    },
+    {
+      "key": "pulses",
+      "label": "Impulse gleichzeitig",
+      "type": "range",
+      "min": 4,
+      "max": 60,
+      "value": 26,
+      "unit": ""
+    },
+    {
+      "key": "music",
+      "label": "Auf Musik reagieren",
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

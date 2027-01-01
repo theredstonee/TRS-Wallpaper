@@ -3,7 +3,48 @@
   "type": "scene",
   "file": "index.html",
   "preview": "preview.png",
-  "description": "Animierte Equalizer-Bars mit rotem Verlauf und Spiegelung.",
+  "description": "Balken folgen der Musik, die gerade läuft.",
   "author": "TheRedStonee",
-  "tags": ["audio", "equalizer", "bars"]
+  "tags": [
+    "musik"
+  ],
+  "audio": true,
+  "properties": [
+    {
+      "key": "color",
+      "label": "Farbe",
+      "type": "color",
+      "value": "#ef4444"
+    },
+    {
+      "key": "color2",
+      "label": "Untere Farbe",
+      "type": "color",
+      "value": "#7f1d1d"
+    },
+    {
+      "key": "count",
+      "label": "Balken",
+      "type": "range",
+      "min": 16,
+      "max": 64,
+      "value": 48,
+      "unit": ""
+    },
+    {
+      "key": "height",
+      "label": "Höhe",
+      "type": "range",
+      "min": 20,
+      "max": 100,
+      "value": 70,
+      "unit": "%"
+    },
+    {
+      "key": "mirror",
+      "label": "Spiegelung",
+      "type": "toggle",
+      "value": true
+    }
+  ]
 }

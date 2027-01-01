@@ -5,58 +5,41 @@
 <title>TRS Logo Pulse</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
-  html,body{width:100%;height:100%;overflow:hidden;background:#0a0a0a;cursor:none}
-  #embers{position:absolute;inset:0}
-  .stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
-  .halo{position:absolute;width:560px;height:560px;border-radius:50%;
-    background:radial-gradient(circle,rgba(220,38,38,.45),rgba(220,38,38,0) 65%);
-    filter:blur(8px);animation:breathe 5s ease-in-out infinite}
-  .logo{position:relative;width:240px;height:240px;border-radius:32px;
-    box-shadow:0 0 60px rgba(220,38,38,.55),0 0 120px rgba(220,38,38,.25);
-    animation:float 7s ease-in-out infinite}
-  .ring{position:absolute;border:2px solid rgba(220,38,38,.4);border-radius:50%;
-    animation:pulse 4s ease-out infinite}
-  .ring:nth-child(2){animation-delay:1.3s}
-  .ring:nth-child(3){animation-delay:2.6s}
-  .name{position:absolute;bottom:11vh;text-align:center;width:100%}
-  .name h1{font-family:"Segoe UI",sans-serif;font-weight:800;font-size:40px;color:#f3f4f6;letter-spacing:2px}
-  .name h1 span{color:#dc2626}
-  .name p{font-family:"Segoe UI",sans-serif;color:#6b7280;letter-spacing:8px;font-size:13px;margin-top:8px}
-  @keyframes breathe{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.12);opacity:1}}
-  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
-  @keyframes pulse{0%{width:240px;height:240px;opacity:.6}100%{width:620px;height:620px;opacity:0}}
-  body.paused *{animation-play-state:paused!important}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d090a;cursor:none}
+  .title{position:fixed;left:0;right:0;text-align:center;font:600 clamp(26px,4.6vh,64px) Bahnschrift,"Segoe UI",sans-serif;color:#f4ece8;letter-spacing:.02em;text-shadow:0 2px 40px rgba(0,0,0,.55)}
+  .title{bottom:15vh}
+  #logo{position:fixed;left:50%;top:46%;aspect-ratio:1;border-radius:50%}
 </style>
 </head>
 <body>
-  <canvas id="embers"></canvas>
-  <div class="stage">
-    <div class="halo"></div>
-    <div class="ring"></div><div class="ring"></div><div class="ring"></div>
-    <img class="logo" src="logo.png" alt="TRS">
-  </div>
-  <div class="name"><h1>TEAM <span>REDSTONEE</span></h1><p>TRS LIVE DESKTOP</p></div>
+<img id="logo" src="logo.png" alt=""><div class="title" id="title"></div>
 <script>
-const cv=document.getElementById('embers'),ctx=cv.getContext('2d');
-let W,H,parts=[],paused=false;
-function size(){W=cv.width=innerWidth;H=cv.height=innerHeight}
-size();addEventListener('resize',size);
-for(let i=0;i<70;i++)parts.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,
-  r:Math.random()*2+.5,s:Math.random()*.4+.1,a:Math.random()*.6+.2});
-function loop(){
-  if(!paused){
-    ctx.clearRect(0,0,W,H);
-    for(const p of parts){
-      p.y-=p.s;if(p.y<-5){p.y=H+5;p.x=Math.random()*W}
-      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);
-      ctx.fillStyle=`rgba(239,68,68,${p.a})`;ctx.fill();
-    }
+trs.text(document.getElementById('title'), 'title', 'TEAM REDSTONEE');
+const view = trs.canvas(), logo = document.getElementById('logo'), sparks = [];
+let beat = 0;
+trs.loop((delta, time) => {
+  const { ctx, W, H } = view, color = trs.prop('color', '#dc2626'), base = Math.min(W, H) * .15 * trs.prop('size', 100) / 100;
+  beat += (trs.audio.bass - beat) * Math.min(1, delta * 14);
+  const cx = W / 2, cy = H * .46, pulse = 1 + Math.sin(time * 1.5) * .018 + beat * .14;
+  ctx.fillStyle = '#0d090a'; ctx.fillRect(0, 0, W, H);
+  const glow = ctx.createRadialGradient(cx, cy, base * .6, cx, cy, base * (4.2 + beat * 1.5));
+  glow.addColorStop(0, trs.rgba(color, .5 + beat * .3)); glow.addColorStop(1, 'transparent');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 3; i++) {
+    const p = (time * .24 + i / 3) % 1;
+    ctx.strokeStyle = trs.rgba(color, (1 - p) * .55); ctx.lineWidth = 1 + (1 - p) * 3;
+    ctx.beginPath(); ctx.arc(cx, cy, base * (1.1 + p * 2.4), 0, 7); ctx.stroke();
   }
-  requestAnimationFrame(loop);
-}
-loop();
-if(window.chrome&&window.chrome.webview)window.chrome.webview.addEventListener('message',e=>{
-  if(e.data.type==='visibility'){paused=!e.data.visible;document.body.classList.toggle('paused',paused);}
+  const count = Number(trs.prop('sparks', 90));
+  while (sparks.length < count) sparks.push({ x: Math.random(), y: Math.random(), r: Math.random() * 2 + .6, v: .02 + Math.random() * .05, s: Math.random() * 7 });
+  sparks.length = count;
+  for (const p of sparks) {
+    p.y -= p.v * delta * (1 + beat * 4); if (p.y < -.02) { p.y = 1.02; p.x = Math.random(); }
+    ctx.fillStyle = trs.rgba(trs.mix(color, '#ffc9a8', .35), .3 + .5 * Math.abs(Math.sin(time + p.s)));
+    ctx.beginPath(); ctx.arc((p.x + Math.sin(time * .5 + p.s) * .008) * W, p.y * H, p.r, 0, 7); ctx.fill();
+  }
+  logo.style.width = base * 2 + 'px';
+  logo.style.transform = `translate(-50%,-50%) scale(${pulse})`;
 });
 </script>
 </body>
