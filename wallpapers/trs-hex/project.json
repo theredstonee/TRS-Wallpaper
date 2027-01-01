@@ -3,9 +3,10 @@
   "type": "scene",
   "file": "index.html",
   "preview": "preview.png",
-  "description": "Sechseck-Platten heben sich dort, wo deine Maus ist.",
+  "description": "Ein Feld aus 3D-Säulen. Sie heben sich unter deiner Maus und im Takt.",
   "author": "TheRedStonee",
   "tags": [
+    "3d",
     "interaktiv",
     "musik"
   ],
@@ -20,18 +21,18 @@
     },
     {
       "key": "tile",
-      "label": "Platten",
+      "label": "Säulen",
       "type": "color",
-      "value": "#21181a"
+      "value": "#2a1f21"
     },
     {
-      "key": "size",
-      "label": "Plattengröße",
+      "key": "count",
+      "label": "Dichte",
       "type": "range",
-      "min": 28,
-      "max": 110,
-      "value": 58,
-      "unit": "px"
+      "min": 14,
+      "max": 44,
+      "value": 28,
+      "unit": ""
     },
     {
       "key": "music",

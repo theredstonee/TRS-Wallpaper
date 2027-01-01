@@ -188,6 +188,8 @@
     pulse: (t, a) => ({ s: 1 + Math.sin(t * 1.6) * a / 420 }),
     spin: (t, a) => ({ r: t * a * .4 }),
     zoom: (t, a) => ({ s: 1 + (Math.sin(t * .16) * .5 + .5) * a / 130 }),
+    turn: (t, a) => ({ ry: t * a * .9 }),
+    rock: (t, a) => ({ ry: Math.sin(t * .8) * a * .6, rx: Math.sin(t * .53 + 1) * a * .3 }),
     flicker: (t, a) => ({ o: 1 - Math.max(0, Math.sin(t * 9) * Math.sin(t * 5.3) * Math.sin(t * 2.1)) * a / 60 })
   };
 
@@ -308,7 +310,8 @@
         s.letterSpacing = (layer.spacing || 0) + 'px';
         s.color = layer.color;
         s.fontVariantNumeric = 'tabular-nums';
-        s.textShadow = layer.glow ? `0 0 ${layer.glow}px ${rgba(layer.glowColor || layer.color, .75)}` : '';
+        const thick = Math.round(layer.thick || 0), deep = mixColor(layer.color || '#ffffff', '#000000', .55, 1);
+        s.textShadow = [...Array.from({ length: thick }, (_, i) => `${(i + 1) * .5}px ${i + 1}px 0 ${deep}`), thick && `${thick}px ${thick * 1.6}px ${thick * 1.4}px rgba(0,0,0,.55)`, layer.glow && `0 0 ${layer.glow}px ${rgba(layer.glowColor || layer.color, .75)}`].filter(Boolean).join(',');
         if (layer.type === 'text') content.textContent = layer.text ?? '';
         else entry.shown = '';
       } else if (layer.type === 'shape') {
@@ -329,7 +332,9 @@
       const depth = (layer.depth || 0) * .9;
       const x = layer.x - layer.w / 2 + (motion.x || 0) - this.mouse.x * depth;
       const y = layer.y - layer.h / 2 + (motion.y || 0) - this.mouse.y * depth;
-      node.style.transform = `translate(${x}px,${y}px) rotate(${(layer.rotation || 0) + (motion.r || 0)}deg) scale(${(motion.s || 1) * (1 + beat)})`;
+      const face = layer.faceMouse || 0, rx = (layer.tiltX || 0) + (motion.rx || 0) - this.mouse.y * face, ry = (layer.tiltY || 0) + (motion.ry || 0) + this.mouse.x * face;
+      const space = rx || ry ? ` perspective(1600px) rotateX(${rx}deg) rotateY(${ry}deg)` : '';
+      node.style.transform = `translate(${x}px,${y}px)${space} rotate(${(layer.rotation || 0) + (motion.r || 0)}deg) scale(${(motion.s || 1) * (1 + beat)})`;
       node.style.opacity = clamp((layer.opacity ?? 100) / 100 * (motion.o ?? 1), 0, 1);
     }
 
@@ -347,7 +352,7 @@
           if (text !== entry.shown) entry.content.textContent = entry.shown = text;
         }
         if (entry.ctx) this.paint(entry, delta);
-        if ((layer.motion && layer.motion !== 'none') || layer.audio || layer.depth) this.place(entry);
+        if ((layer.motion && layer.motion !== 'none') || layer.audio || layer.depth || layer.faceMouse) this.place(entry);
       }
       sample = null;
     }
@@ -393,7 +398,7 @@
   TrsScene.needs = scene => ({
     audio: scene.layers.some(l => !l.hidden && (l.type === 'bars' || l.audio > 0)),
     stats: scene.layers.some(l => !l.hidden && l.type === 'gauge'),
-    mouse: scene.layers.some(l => !l.hidden && l.depth > 0)
+    mouse: scene.layers.some(l => !l.hidden && (l.depth > 0 || l.faceMouse > 0))
   });
   window.TrsScene = TrsScene;
 })();

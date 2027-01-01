@@ -11,7 +11,7 @@ const creator = (() => {
   // Ebenen
   const FONTS = Object.fromEntries(['Bahnschrift', 'Segoe UI', 'Impact', 'Georgia', 'Consolas', 'Comic Sans MS', 'Trebuchet MS', 'Palatino Linotype', 'Segoe Script', 'Ink Free', 'Arial Black', 'Courier New'].map(f => [f, f]));
   const WEIGHTS = { 300: 'Dünn', 400: 'Normal', 600: 'Kräftig', 800: 'Fett' };
-  const LETTERS = [select('font', 'Schrift', FONTS), range('size', 'Größe', 12, 500, 120, 'px'), select('weight', 'Stärke', WEIGHTS), color('color', 'Farbe'), range('spacing', 'Abstand', -10, 60, 0, 'px'), select('align', 'Ausrichtung', { left: 'Links', center: 'Mitte', right: 'Rechts' }), range('glow', 'Leuchten', 0, 120, 0, 'px')];
+  const LETTERS = [select('font', 'Schrift', FONTS), range('size', 'Größe', 12, 500, 120, 'px'), select('weight', 'Stärke', WEIGHTS), color('color', 'Farbe'), range('spacing', 'Abstand', -10, 60, 0, 'px'), select('align', 'Ausrichtung', { left: 'Links', center: 'Mitte', right: 'Rechts' }), range('glow', 'Leuchten', 0, 120, 0, 'px'), range('thick', '3D-Dicke', 0, 40, 0, 'px')];
   const PICTURE = [select('fit', 'Anpassung', { cover: 'Ausfüllen', contain: 'Ganz zeigen', fill: 'Strecken' }), select('mask', 'Form', { none: 'Rechteck', circle: 'Kreis', crystal: 'Kristall', hexagon: 'Sechseck', triangle: 'Dreieck', star: 'Stern' }), range('radius', 'Runde Ecken', 0, 300, 0, 'px'), range('brightness', 'Helligkeit', 0, 200, 100, '%'), range('saturate', 'Sättigung', 0, 200, 100, '%'), range('blur', 'Weichzeichnen', 0, 60, 0, 'px'), range('shadow', 'Schatten', 0, 120, 0, 'px')];
   const KINDS = {
     image: { label: 'Bild', icon: '\uEB9F', fields: PICTURE, base: { w: 800, h: 450, fit: 'cover', mask: 'none' } },
@@ -24,9 +24,9 @@ const creator = (() => {
     bars: { label: 'Musik', icon: '\uE8D6', fields: [select('style', 'Stil', { bars: 'Balken', mirror: 'Balken aus der Mitte', ring: 'Ring', line: 'Linie' }), color('color', 'Farbe'), color('color2', 'Zweite Farbe'), range('count', 'Anzahl', 8, 64, 48)], base: { w: 1300, h: 320, style: 'bars', color: '#ef4444', color2: '#7f1d1d', count: 48 } },
     gauge: { label: 'Anzeige', icon: '\uE9D9', fields: [select('metric', 'Zeigt', { cpu: 'Prozessor', ram: 'Arbeitsspeicher', disk: 'Festplatte', net: 'Netzwerk' }), select('style', 'Stil', { ring: 'Ring', bar: 'Balken' }), color('color', 'Farbe'), color('color2', 'Schriftfarbe')], base: { w: 320, h: 320, metric: 'cpu', style: 'ring', color: '#ef4444', color2: '#f4ece8' } }
   };
-  const MOTION = [select('motion', 'Art', { none: 'Keine', float: 'Schweben', sway: 'Pendeln', drift: 'Treiben', pulse: 'Pulsieren', spin: 'Drehen', zoom: 'Langsam zoomen', flicker: 'Flackern' }), range('motionAmount', 'Stärke', 1, 200, 40), range('motionSpeed', 'Tempo', 5, 400, 100, '%'), range('audio', 'Reagiert auf Musik', 0, 100, 0, '%'), range('depth', 'Folgt der Maus', 0, 200, 0)];
-  const LOOK = [range('opacity', 'Deckkraft', 0, 100, 100, '%'), range('rotation', 'Drehung', -180, 180, 0, '°'), select('blend', 'Mischen', { normal: 'Normal', screen: 'Aufhellen', multiply: 'Abdunkeln', overlay: 'Überlagern', 'color-dodge': 'Ausbrennen', difference: 'Umkehren' })];
-  const DEFAULTS = { opacity: 100, rotation: 0, blend: 'normal', motion: 'none', motionAmount: 40, motionSpeed: 100, audio: 0, depth: 0, brightness: 100, saturate: 100, mask: 'none', angle: 160, weight: 600, align: 'center' };
+  const MOTION = [select('motion', 'Art', { none: 'Keine', float: 'Schweben', sway: 'Pendeln', drift: 'Treiben', pulse: 'Pulsieren', spin: 'Drehen', zoom: 'Langsam zoomen', turn: 'Drehen in 3D', rock: 'Wippen in 3D', flicker: 'Flackern' }), range('motionAmount', 'Stärke', 1, 200, 40), range('motionSpeed', 'Tempo', 5, 400, 100, '%'), range('audio', 'Reagiert auf Musik', 0, 100, 0, '%'), range('depth', 'Folgt der Maus', 0, 200, 0), range('faceMouse', 'Neigt sich zur Maus', 0, 120, 0, '°')];
+  const LOOK = [range('opacity', 'Deckkraft', 0, 100, 100, '%'), range('rotation', 'Drehung', -180, 180, 0, '°'), range('tiltX', 'Neigen in 3D', -80, 80, 0, '°'), range('tiltY', 'Drehen in 3D', -80, 80, 0, '°'), select('blend', 'Mischen', { normal: 'Normal', screen: 'Aufhellen', multiply: 'Abdunkeln', overlay: 'Überlagern', 'color-dodge': 'Ausbrennen', difference: 'Umkehren' })];
+  const DEFAULTS = { opacity: 100, rotation: 0, blend: 'normal', motion: 'none', motionAmount: 40, motionSpeed: 100, audio: 0, depth: 0, faceMouse: 0, tiltX: 0, tiltY: 0, thick: 0, brightness: 100, saturate: 100, mask: 'none', angle: 160, weight: 600, align: 'center' };
 
   const make = (type, values = {}) => ({ id: newId(), type, name: KINDS[type].label, x: W / 2, y: H / 2, ...copy(KINDS[type].base), ...values });
 
@@ -39,6 +39,10 @@ const creator = (() => {
       make('particles', { name: 'Funken hinten', count: 120, size: 70, depth: 20 }), make('shape', { name: 'Kristall', y: 470, motion: 'float', motionAmount: 40, audio: 30, depth: 50 }), make('particles', { name: 'Funken vorne', count: 30, size: 230, flow: 160, depth: 120 }), make('text', { text: 'Redstone', y: 890, size: 110 })] }) },
     { title: 'Musikbühne', note: 'Ring und Balken folgen der Musik', scene: () => ({ background: { type: 'gradient', color: '#1a0e1e', color2: '#57162b', angle: 155 }, layers: [
       make('bars', { name: 'Balken', w: W, h: 420, y: H - 210, count: 64, color: '#a3233f', color2: '#3b1030', opacity: 55 }), make('bars', { name: 'Ring', style: 'ring', w: 820, h: 820, y: 500, color: '#ff8a66', color2: '#e0322d', count: 64 }), make('clock', { y: 500, w: 420, h: 140, size: 120, audio: 25 })] }) },
+    { title: '3D-Schriftzug', note: 'Dicke Buchstaben, die im Raum wippen', scene: () => ({ background: { type: 'radial', color: '#130a10', color2: '#6b1d2c' }, layers: [
+      make('particles', { name: 'Staub hinten', kind: 'dust', color: '#ffb59e', count: 90, size: 70, depth: 30 }), make('shape', { name: 'Platte', kind: 'rect', w: 1250, h: 430, radius: 26, color: '#e0433a', color2: '#5b1020', angle: 130, glow: 50, motion: 'rock', motionAmount: 34, faceMouse: 40 }), make('text', { text: 'DEIN NAME', size: 210, weight: 800, h: 300, w: 1500, color: '#fff0ea', thick: 22, motion: 'rock', motionAmount: 34, faceMouse: 40, depth: 24 }), make('particles', { name: 'Staub vorne', kind: 'dust', color: '#ffe3d8', count: 24, size: 260, depth: 130 })] }) },
+    { title: 'Foto im Raum', note: 'Dein Bild hängt schräg und folgt der Maus', photo: 'layer', scene: () => ({ background: { type: 'gradient', color: '#14101c', color2: '#40283f', angle: 150 }, layers: [
+      make('particles', { kind: 'stars', color: '#ffffff', count: 130, depth: 16 }), make('shape', { name: 'Rahmen', kind: 'rect', x: 740, w: 900, h: 560, radius: 14, color: '#f6e7df', color2: '#b98f86', angle: 140, tiltY: 24, faceMouse: 36, glow: 30 }), make('shape', { name: 'Bild', kind: 'rect', x: 740, w: 856, h: 516, color: '#c2564c', color2: '#3a1638', angle: 150, tiltY: 24, faceMouse: 36 }), make('clock', { x: 1500, y: 470, w: 640, h: 230, size: 200, tiltY: -24, faceMouse: 36, thick: 10 }), make('clock', { name: 'Datum', format: 'date', x: 1500, y: 620, w: 700, h: 80, size: 44, weight: 400, tiltY: -24, faceMouse: 36 })] }) },
     { title: 'Winternacht', note: 'Schnee, Sterne und Wellen aus Eis', scene: () => ({ background: { type: 'gradient', color: '#0b1226', color2: '#3d5a86', angle: 180 }, layers: [
       make('particles', { name: 'Sterne', kind: 'stars', color: '#ffffff', count: 180, h: 700, y: 350 }), make('shape', { name: 'Mond', kind: 'circle', w: 170, h: 170, x: 1440, y: 240, color: '#f5f0e2', gradient: false, glow: 90 }), make('waves', { name: 'Schneehügel', color: '#dbe8f5', color2: '#5b7ba6', count: 4, size: 60, motionSpeed: 50 }), make('particles', { name: 'Schnee', kind: 'snow', color: '#ffffff', count: 190 })] }) },
     { title: 'Kontrollraum', note: 'Uhr und Systemwerte im Blick', scene: () => ({ background: { type: 'radial', color: '#14100f', color2: '#33201c' }, layers: [
@@ -86,7 +90,17 @@ const creator = (() => {
     if (!id) return;
     await app.refresh();
     await open(id);
-    if (template.photo) chooseBackground();
+    if (template.photo === 'layer') placePhoto();
+    else if (template.photo) chooseBackground();
+  }
+
+  async function placePhoto() {
+    const added = await run('sceneAsset', { id: edit.id, kind: 'image' });
+    const at = edit.scene?.layers.findIndex(l => l.name === 'Bild') ?? -1;
+    if (!added?.length || at < 0) return;
+    const { id, x, y, w, h: height, tiltY, faceMouse } = edit.scene.layers[at];
+    edit.scene.layers[at] = make('image', { id, name: 'Bild', x, y, w, h: height, tiltY, faceMouse, src: added[0].src });
+    changed(true);
   }
 
   async function open(id) {

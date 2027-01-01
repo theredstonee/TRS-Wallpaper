@@ -5,42 +5,51 @@
 <title>TRS Code Rain</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
-  html,body{width:100%;height:100%;overflow:hidden;background:#0d090a;cursor:none}
-  .title{position:fixed;left:0;right:0;text-align:center;font:600 clamp(60px,15vh,190px) Bahnschrift,"Segoe UI",sans-serif;color:#f4ece8;letter-spacing:.02em;text-shadow:0 2px 40px rgba(0,0,0,.55)}
-  .title{top:50%;transform:translateY(-50%)}
+  html,body{width:100%;height:100%;overflow:hidden;background:#000;cursor:none}
+  .title{position:fixed;inset:0;display:grid;place-content:center;text-align:center;font:800 56px "Segoe UI",sans-serif;letter-spacing:4px;color:#f3f4f6;text-shadow:0 0 40px rgba(220,38,38,.6)}
+  .title[hidden]{display:none}
 </style>
 </head>
 <body>
 <div class="title" id="title"></div>
 <script>
-trs.text(document.getElementById('title'), 'title', 'TRS');
-const glyphs = [...'TRSREDSTONE0123456789<>{}[]/=+*#アカサタナハマヤラワ'];
-let drops = [], cell = 18;
-trs.limit(20);
-const view = trs.canvas(setup, 2100000);
-function setup(v) {
-  cell = Number(trs.prop('size', 18));
-  drops = Array.from({ length: Math.ceil(v.W / cell) }, () => ({ y: -Math.random() * v.H / cell * 1.4, v: .5 + Math.random() * .7, on: Math.random() }));
-  v.ctx.fillStyle = '#0a0607'; v.ctx.fillRect(0, 0, v.W, v.H);
+trs.text(document.getElementById('title'), 'title', '');
+const glyphs = [...'TRSREDSTONEE01010アカサ▮▯<>{}/#@'];
+let drops = [], cell = 16, sheet = null;
+function letters(color) {
+  if (sheet?.color === color && sheet.cell === cell) return sheet;
+  sheet = document.createElement('canvas'); sheet.color = color; sheet.cell = cell; sheet.width = cell * 2 * glyphs.length; sheet.height = cell * 4;
+  const g = sheet.getContext('2d'); g.scale(2, 2); g.font = `${cell}px monospace`; g.textBaseline = 'top';
+  glyphs.forEach((glyph, i) => [color, trs.mix(color, '#ffffff', .6)].forEach((tone, k) => { g.save(); g.beginPath(); g.rect(i * cell, k * cell, cell, cell); g.clip(); g.fillStyle = tone; g.fillText(glyph, i * cell, k * cell); g.restore(); }));
+  return sheet;
 }
-trs.on('props', () => { if (Number(trs.prop('size', 18)) !== cell) setup(view); });
+trs.limit(30);
+const view = trs.canvas(setup, 3700000);
+function setup(v) {
+  cell = Number(trs.prop('size', 16));
+  const rows = v.H / cell;
+  drops = Array.from({ length: Math.ceil(v.W / cell) }, () => ({ row: Math.floor(Math.random() * -rows), wait: 0, trail: [] }));
+  v.ctx.fillStyle = '#000'; v.ctx.fillRect(0, 0, v.W, v.H);
+  for (let i = 0; i < rows * 1.6; i++) step(v);
+}
+trs.on('props', () => { if (Number(trs.prop('size', 16)) !== cell) setup(view); });
+let due = 0;
 trs.loop(delta => {
-  const { ctx, W, H } = view, color = trs.prop('color', '#dc2626'), head = trs.mix(color, '#ffffff', .72), density = trs.prop('density', 80) / 100;
-  ctx.fillStyle = 'rgba(10,6,7,.11)'; ctx.fillRect(0, 0, W, H);
-  ctx.font = `600 ${cell}px Consolas,"MS Gothic",monospace`; ctx.textAlign = 'center';
-  drops.forEach((d, i) => {
-    if (d.on > density) return;
-    const x = (i + .5) * cell, before = Math.floor(d.y);
-    d.y += d.v * delta * 20;
-    const now = Math.floor(d.y);
-    if (now !== before) {
-      if (d.last) { ctx.fillStyle = color; ctx.fillText(d.last, x, before * cell); }
-      d.last = glyphs[Math.floor(Math.random() * glyphs.length)];
-      ctx.fillStyle = head; ctx.fillText(d.last, x, now * cell);
-    }
-    if (d.y * cell > H && Math.random() > .96) { d.y = -Math.random() * 12; d.v = .5 + Math.random() * .7; d.last = ''; }
-  });
+  due = Math.min(3, due + delta * 30);
+  while (due >= 1) { due--; step(view); }
 });
+function step({ ctx, W, H }) {
+  const art = letters(trs.prop('color', '#dc2626')), from = cell * 2, tail = Number(trs.prop('tail', 26));
+  ctx.fillStyle = `rgba(0,0,0,${1 - .12 ** (1 / tail)})`; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#000';
+  drops.forEach((drop, i) => {
+    const x = i * cell, gone = drop.row - tail;
+    ctx.fillRect(x, gone * cell - 1, cell, cell + 2);
+    if (drop.row >= 0 && drop.row * cell < H) ctx.drawImage(art, Math.floor(Math.random() * glyphs.length) * from, Math.random() < .06 ? from : 0, from, from, x, drop.row * cell, cell, cell);
+    drop.row++;
+    if (gone * cell > H && Math.random() > .95) drop.row = 0;
+  });
+}
 </script>
 </body>
 </html>

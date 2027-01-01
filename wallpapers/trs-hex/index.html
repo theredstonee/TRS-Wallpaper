@@ -10,23 +10,28 @@
 </head>
 <body>
 <script>
-let tiles = [], size = 58; const mouse = { x: -9e3, y: -9e3 };
-const view = trs.canvas(build);
-function build(v) { size = Number(trs.prop('size', 58)); tiles = []; const w = size * 1.732; for (let r = -1; r * size * 1.5 < v.H + size * 2; r++) for (let c = -1; c * w < v.W + w; c++) tiles.push({ x: c * w + (r & 1 ? w / 2 : 0), y: r * size * 1.5, e: 0, s: Math.random() * 6.3 }); }
-trs.on('props', () => { if (Number(trs.prop('size', 58)) !== size) build(view); });
-trs.on('mouse', m => { mouse.x = m.x * view.W; mouse.y = m.y * view.H; });
-const corner = Array.from({ length: 6 }, (_, i) => [Math.sin(i * Math.PI / 3), -Math.cos(i * Math.PI / 3)]);
+const view = trs.space({ fov: 42 }), mouse = { x: .5, y: .5, on: false }; let tiles = [], data, columns = 0, aim = null;
+trs.on('mouse', m => { mouse.x = m.x; mouse.y = m.y; mouse.on = m.x >= 0 && m.x <= 1 && m.y >= 0 && m.y <= 1; });
+function build() {
+  columns = Number(trs.prop('count', 28)); const size = 26 / columns / 1.732; tiles = [];
+  for (let z = -15; z < 7; z += size * 1.5) for (let x = -24, row = Math.round((z + 15) / size / 1.5); x < 24; x += size * 1.732) { const px = x + (row & 1 ? size * .866 : 0); if (Math.abs(px) < 11 + (7 - z) * .62) tiles.push({ x: px, z, e: 0, size }); }
+  data = new Float32Array(tiles.length * 13);
+}
 trs.loop((delta, time) => {
-  const { ctx, W, H } = view, color = trs.prop('color', '#e0322d'), tile = trs.prop('tile', '#21181a'), beat = trs.prop('music', true) ? trs.audio.bass : 0;
-  ctx.fillStyle = trs.mix(color, '#000000', .55); ctx.fillRect(0, 0, W, H);
-  for (const t of tiles) {
-    const d = Math.hypot(t.x - mouse.x, t.y - mouse.y), ring = Math.hypot(t.x - W / 2, t.y - H / 2) / H;
-    const idle = Math.max(0, Math.sin(time * .55 + t.x * .0032 + Math.sin(t.y * .004 + time * .2) * 2)) ** 5 * .6, goal = Math.max(1 - d / (size * 5), 0) + idle + beat * Math.max(0, Math.sin(ring * 9 - time * 5)) * .9;
-    t.e += (Math.min(1, goal) - t.e) * Math.min(1, delta * (goal > t.e ? 9 : 1.8));
-    const r = size * (.965 - t.e * .17), path = k => { ctx.beginPath(); for (const [x, y] of corner) ctx.lineTo(t.x + x * r * k, t.y + y * r * k); ctx.closePath(); };
-    path(1); ctx.fillStyle = trs.mix(tile, color, t.e * .8); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(t.x + corner[5][0] * r, t.y + corner[5][1] * r); ctx.lineTo(t.x + corner[0][0] * r, t.y + corner[0][1] * r); ctx.lineTo(t.x + corner[1][0] * r, t.y + corner[1][1] * r); ctx.strokeStyle = `rgba(255,220,210,${.05 + t.e * .5})`; ctx.lineWidth = 1.5; ctx.stroke();
-  }
+  if (Number(trs.prop('count', 28)) !== columns) build();
+  const color = trs.prop('color', '#e0322d'), hot = trs.unit(color), cold = trs.unit(trs.prop('tile', '#2a1f21')), beat = trs.prop('music', true) ? trs.audio.bass : 0;
+  view.eye = [Math.sin(time * .12) * 1.6, 11.5, 11.5]; view.look = [0, 0, -1.6];
+  const goal = mouse.on ? view.ground(mouse.x, mouse.y, .8) : null;
+  if (goal) { aim ??= goal.slice(); aim[0] += (goal[0] - aim[0]) * Math.min(1, delta * 9); aim[1] += (goal[1] - aim[1]) * Math.min(1, delta * 9); } else aim = null;
+  view.begin({ back: '#0d0809', shine: color, strength: .28, sun: [.5, .9], spread: 2.6, fog: .022, lamp: [-.7, .8, .25], gloss: .35 });
+  tiles.forEach((t, i) => {
+    const ring = Math.hypot(t.x, t.z + 2), near = aim ? Math.max(0, 1 - Math.hypot(t.x - aim[0], t.z - aim[1]) / 4) : 0;
+    const wave = Math.max(0, Math.sin(time * .7 + t.x * .32 + Math.sin(t.z * .36 + time * .25) * 1.7)) ** 3 * .7, want = near ** 1.5 * 1.5 + wave + beat * Math.max(0, Math.sin(ring * .9 - time * 5)) * 1.3;
+    t.e += (want - t.e) * Math.min(1, delta * (want > t.e ? 8 : 2.4));
+    const m = Math.min(1, t.e * .8), high = 3 + t.e * 2.2;
+    view.put(data, i, t.x, high / 2 - 3, t.z, t.size * .95, high, t.size * .95, 0, 0, 0, cold[0] + (hot[0] - cold[0]) * m, cold[1] + (hot[1] - cold[1]) * m, cold[2] + (hot[2] - cold[2]) * m, m * .3);
+  });
+  view.draw('hex', data, tiles.length);
 });
 </script>
 </body>

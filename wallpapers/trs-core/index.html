@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Core</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d090a;cursor:none}
+</style>
+</head>
+<body>
+<script>
+const view = trs.space({ fov: 40 }), look = { x: 0, y: 0, tx: 0, ty: 0 }; let blocks = [], data, size = 0, open = 0;
+trs.on('mouse', m => { look.tx = m.x - .5; look.ty = m.y - .5; });
+function build() {
+  size = Number(trs.prop('size', 6)); blocks = []; const half = (size - 1) / 2;
+  for (let x = 0; x < size; x++) for (let y = 0; y < size; y++) for (let z = 0; z < size; z++) {
+    if (![x, y, z].some(v => v === 0 || v === size - 1)) continue;
+    const p = [x, y, z].map(v => (v - half) / size * 4), l = Math.hypot(...p);
+    blocks.push({ p, out: p.map(v => v / l), d: Math.random(), turn: [Math.random() - .5, Math.random() - .5, Math.random() - .5], tone: .75 + Math.random() * .5 });
+  }
+  data = new Float32Array((blocks.length + 1) * 13);
+}
+trs.loop((delta, time) => {
+  if (Number(trs.prop('size', 6)) !== size) build();
+  const [r, g, b] = trs.unit(trs.prop('color', '#b3201f')), glow = trs.prop('glow', '#ff6b3d'), core = trs.unit(glow), on = trs.prop('mouse', true), follow = Math.min(1, delta * 2.5), bass = trs.audio.bass;
+  look.x += ((on ? look.tx : 0) - look.x) * follow; look.y += ((on ? look.ty : 0) - look.y) * follow;
+  const cycle = Math.max(0, Math.sin(time * .42)) ** 2.2, goal = Math.min(1.25, cycle + bass * .28); open += (goal - open) * Math.min(1, delta * 7);
+  const yaw = time * .24 + look.x * 2.2, pitch = .5 + Math.sin(time * .19) * .16 + look.y * 1.3, far = 11.5;
+  view.eye = [Math.sin(yaw) * Math.cos(pitch) * far, Math.sin(pitch) * far, Math.cos(yaw) * Math.cos(pitch) * far];
+  view.begin({ back: trs.prop('background', '#0f090a'), shine: glow, strength: .2 + open * .3 + bass * .15, spread: 3.2 - open, fog: .012, lamp: [view.eye[0] * .5 - view.eye[2] * .5, 7, view.eye[2] * .5 + view.eye[0] * .5], gloss: .45 });
+  const unit = 4 / size;
+  blocks.forEach((k, i) => {
+    const e = Math.max(0, open * 1.35 - k.d * .35), push = e * (1.1 + k.d * 2.3), s = unit * (.965 - Math.min(.35, e * .22)), heat = Math.max(0, .5 - Math.abs(open - .28)) * .5;
+    view.put(data, i, k.p[0] + k.out[0] * push, k.p[1] + k.out[1] * push, k.p[2] + k.out[2] * push, s, s, s, k.turn[0] * e * 5, k.turn[1] * e * 5, k.turn[2] * e * 5, r * k.tone, g * k.tone, b * k.tone, heat + bass * .35);
+  });
+  const c = 1.05 + bass * .55 + Math.sin(time * 2.1) * .05;
+  view.put(data, blocks.length, 0, 0, 0, c, c, c, time * .7, time * .9, 0, ...core, 1.3);
+  view.draw('box', data, blocks.length); view.draw('crystal', data.subarray(blocks.length * 13), 1);
+});
+</script>
+</body>
+</html>

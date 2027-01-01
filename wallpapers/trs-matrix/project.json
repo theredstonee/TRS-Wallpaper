@@ -3,7 +3,7 @@
   "type": "scene",
   "file": "index.html",
   "preview": "preview.png",
-  "description": "Zeichen fallen in Spalten über den Bildschirm.",
+  "description": "Rote Zeichen regnen in Spalten über den Bildschirm.",
   "author": "TheRedStonee",
   "tags": [
     "code"
@@ -17,9 +17,9 @@
     },
     {
       "key": "title",
-      "label": "Text",
+      "label": "Text in der Mitte",
       "type": "text",
-      "value": "TRS"
+      "value": ""
     },
     {
       "key": "size",
@@ -27,17 +27,17 @@
       "type": "range",
       "min": 10,
       "max": 40,
-      "value": 18,
+      "value": 16,
       "unit": "px"
     },
     {
-      "key": "density",
-      "label": "Dichte",
+      "key": "tail",
+      "label": "Länge der Spur",
       "type": "range",
-      "min": 20,
-      "max": 100,
-      "value": 80,
-      "unit": "%"
+      "min": 8,
+      "max": 60,
+      "value": 26,
+      "unit": ""
     },
     {
       "key": "speed",

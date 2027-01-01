@@ -1,0 +1,54 @@
+{
+  "title": "TRS Tunnel",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Ein Flug durch einen Tunnel aus Blöcken, der sich windet und pulsiert.",
+  "author": "TheRedStonee",
+  "tags": [
+    "3d",
+    "musik"
+  ],
+  "audio": true,
+  "properties": [
+    {
+      "key": "color",
+      "label": "Licht",
+      "type": "color",
+      "value": "#ff4d3a"
+    },
+    {
+      "key": "tile",
+      "label": "Blöcke",
+      "type": "color",
+      "value": "#33262b"
+    },
+    {
+      "key": "twist",
+      "label": "Drehung",
+      "type": "range",
+      "min": 0,
+      "max": 200,
+      "value": 100,
+      "unit": "%"
+    },
+    {
+      "key": "sides",
+      "label": "Blöcke im Ring",
+      "type": "range",
+      "min": 6,
+      "max": 22,
+      "value": 14,
+      "unit": ""
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

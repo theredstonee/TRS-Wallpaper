@@ -12,6 +12,8 @@ namespace TRSLiveDesktop.Services;
 public sealed class WallpaperController : IDisposable
 {
     private const int MaxRecoveriesPerMinute = 3;
+    private const int MaxStartAttempts = 8;
+    private const int BrowserStillClosing = unchecked((int)0x8007139F);
 
     private sealed record Slot(MonitorInfo Monitor, WallpaperHostWindow Host);
 
@@ -19,6 +21,7 @@ public sealed class WallpaperController : IDisposable
     private readonly WallpaperLibrary _library;
     private readonly SystemStats _stats = new();
     private readonly AudioAnalyzer _audio = new();
+    private readonly NowPlaying _song = new();
     private readonly List<Slot> _slots = new();
     private readonly HashSet<string> _reload = new();
     private readonly Queue<DateTime> _recoveries = new();
@@ -30,6 +33,7 @@ public sealed class WallpaperController : IDisposable
     private IntPtr _layer;
     private Task? _syncing;
     private bool _syncAgain;
+    private int _startAttempts;
     private bool _mismatchSeen;
     private bool _disposed;
     private System.Drawing.Point _lastMouse;
@@ -37,6 +41,7 @@ public sealed class WallpaperController : IDisposable
     public bool RuntimeMissing { get; private set; }
     public bool UiNeedsAudio { get; set; }
     public bool UiNeedsStats { get; set; }
+    public bool UiNeedsMedia { get; set; }
 
     public event Action? Changed;
     public event Action<string>? LiveData;
@@ -53,6 +58,8 @@ public sealed class WallpaperController : IDisposable
         _mouseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
         _mouseTimer.Tick += (_, _) => PushMouse();
         _audio.Frame += PushAudio;
+        _song.Changed += PushMedia;
+        _audio.WantedOutput = settings.Current.AudioOutput;
     }
 
     public async Task StartAsync()
@@ -143,7 +150,18 @@ public sealed class WallpaperController : IDisposable
         while (_syncAgain && !_disposed)
         {
             _syncAgain = false;
-            try { await SyncOnceAsync(); }
+            try
+            {
+                await SyncOnceAsync();
+                _startAttempts = 0;
+            }
+            catch (Exception ex) when (ex.HResult == BrowserStillClosing && ++_startAttempts <= MaxStartAttempts)
+            {
+                CloseWhere(_ => true);
+                WebViewHub.Forget();
+                await Task.Delay(500);
+                _syncAgain = true;
+            }
             catch (Exception ex)
             {
                 CloseWhere(_ => true);
@@ -166,6 +184,7 @@ public sealed class WallpaperController : IDisposable
         var wanted = WantedWallpapers();
         CloseWhere(slot => IsDead(slot) || !wanted.ContainsKey(slot.Monitor));
 
+        var changes = new List<Task>();
         foreach (var (monitor, id) in wanted)
         {
             var manifest = _library.FindById(id);
@@ -174,7 +193,8 @@ public sealed class WallpaperController : IDisposable
             var slot = _slots.FirstOrDefault(s => s.Monitor == monitor);
             if (slot is not null)
             {
-                if (slot.Host.Manifest?.Id != id || _reload.Contains(id)) slot.Host.LoadWallpaper(manifest, _settings.Current.Fps);
+                if (slot.Host.Manifest?.Id != id) changes.Add(ChangeAsync(slot, manifest, changes.Count));
+                else if (_reload.Contains(id)) slot.Host.LoadWallpaper(manifest, _settings.Current.Fps);
                 continue;
             }
 
@@ -185,6 +205,7 @@ public sealed class WallpaperController : IDisposable
             var host = new WallpaperHostWindow(bounds);
             _slots.Add(new Slot(monitor, host));
             host.ContentLoaded += PushStats;
+            host.ContentLoaded += () => { UpdateTimers(); RepeatMedia(); };
             host.Show();
             if (!TestMode.Active) host.AttachToDesktop(_layer);
             await host.InitializeAsync();
@@ -192,7 +213,16 @@ public sealed class WallpaperController : IDisposable
             host.LoadWallpaper(manifest, _settings.Current.Fps);
             RuntimeMissing = false;
         }
+        await Task.WhenAll(changes);
         _reload.Clear();
+    }
+
+    private Task ChangeAsync(Slot slot, WallpaperManifest next, int order)
+    {
+        AppLog.Info("Wechsel", $"Monitor {slot.Monitor.Number}: {next.Id}");
+        var current = slot.Host.Manifest;
+        bool showOld = current is not null && (_library.IsBundled(current) || _library.IsTrusted(next));
+        return slot.Host.ChangeWallpaperAsync(next, _settings.Current.Fps, _settings.Current.Transition, showOld, order * 90);
     }
 
     private Dictionary<MonitorInfo, string> WantedWallpapers()
@@ -257,6 +287,7 @@ public sealed class WallpaperController : IDisposable
         var active = _slots.Where(s => !s.Host.Paused).Select(s => s.Host.Manifest).OfType<WallpaperManifest>().ToList();
         _statsTimer.IsEnabled = UiNeedsStats || active.Any(m => m.NeedsStats);
         _audio.Running = UiNeedsAudio || active.Any(m => m.Audio);
+        _song.Running = UiNeedsMedia || active.Any(m => m.Media);
         _mouseTimer.IsEnabled = active.Any(m => m.Mouse);
     }
 
@@ -279,6 +310,17 @@ public sealed class WallpaperController : IDisposable
         var json = JsonSerializer.Serialize(new { type = "audio", data = new { bands = frame.Bands, bass = frame.Bass, level = frame.Level } });
         Broadcast(json, m => m.Audio);
         if (UiNeedsAudio) LiveData?.Invoke(json);
+    }
+
+    private void PushMedia(string json)
+    {
+        Broadcast(json, m => m.Media && _library.IsTrusted(m));
+        if (UiNeedsMedia) LiveData?.Invoke(json);
+    }
+
+    public void RepeatMedia()
+    {
+        if (_song.Running && _song.Current() is { } json) PushMedia(json);
     }
 
     private void PushMouse()
@@ -313,6 +355,19 @@ public sealed class WallpaperController : IDisposable
         foreach (var slot in _slots) slot.Host.Post(JsonSerializer.Serialize(new { type = "config", fps }));
     }
 
+    public void SetAudioOutput(string id)
+    {
+        _settings.Current.AudioOutput = id;
+        _settings.Save();
+        _audio.WantedOutput = id;
+    }
+
+    public void SetTransition(string transition)
+    {
+        _settings.Current.Transition = transition;
+        _settings.Save();
+    }
+
     public void SetMuted(bool muted)
     {
         _settings.Current.Muted = muted;
@@ -328,6 +383,7 @@ public sealed class WallpaperController : IDisposable
         _watchTimer.Stop();
         _mouseTimer.Stop();
         _audio.Dispose();
+        _song.Dispose();
         CloseWhere(_ => true);
         _stats.Dispose();
     }

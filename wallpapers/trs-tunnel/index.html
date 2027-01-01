@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Tunnel</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d090a;cursor:none}
+</style>
+</head>
+<body>
+<script>
+const view = trs.space({ fov: 74 }), RINGS = 54, GAP = 1.5, data = new Float32Array(RINGS * 22 * 13); let travel = 0, pulse = 0;
+const bend = z => [Math.sin(z * .055) * 3.4 + Math.sin(z * .021) * 3, Math.cos(z * .043) * 2.3];
+const noise = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+trs.loop((delta, time) => {
+  const color = trs.prop('color', '#ff4d3a'), hot = trs.unit(color), cold = trs.unit(trs.prop('tile', '#33262b')), sides = Number(trs.prop('sides', 14)), twist = trs.prop('twist', 100) / 100;
+  pulse += (trs.audio.bass - pulse) * Math.min(1, delta * 9); travel += delta * (6 + pulse * 5);
+  const eye = bend(travel), ahead = bend(travel + 9); view.eye = [...eye, -travel]; view.look = [...ahead, -travel - 9];
+  view.begin({ back: '#0b0709', shine: color, strength: .5 + pulse * .5, spread: 9, fog: .042, lamp: [Math.sin(time * .3), .8, .6], gloss: .5 });
+  const first = Math.floor(travel / GAP); let n = 0;
+  for (let k = 0; k < RINGS; k++) {
+    const id = first + k, z = id * GAP, [cx, cy] = bend(z), band = trs.audio.bands[id % 40] || 0;
+    for (let i = 0; i < sides; i++) {
+      const a = (i / sides) * 6.2832 + id * .07 * twist + time * .1 * twist, chance = noise(id, i), lit = chance > .86 ? .7 + .3 * Math.sin(time * 3 + chance * 40) : 0, m = Math.min(1, lit + band * .8 * (chance > .5)), rise = 3.9 - chance * .55 - band * .6, wide = 2 * Math.PI * 3.9 / sides * .84;
+      view.put(data, n++, cx + Math.cos(a) * rise, cy + Math.sin(a) * rise, -z, .5, wide, GAP * .86, 0, 0, a, cold[0] + (hot[0] - cold[0]) * m, cold[1] + (hot[1] - cold[1]) * m, cold[2] + (hot[2] - cold[2]) * m, m * .9);
+    }
+  }
+  view.draw('box', data, n);
+});
+</script>
+</body>
+</html>

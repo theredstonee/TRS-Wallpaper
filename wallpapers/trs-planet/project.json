@@ -1,0 +1,52 @@
+{
+  "title": "TRS Planet",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Ein glühender Planet mit Ring dreht sich langsam im All.",
+  "author": "TheRedStonee",
+  "tags": [
+    "3d",
+    "ruhig",
+    "interaktiv"
+  ],
+  "mouse": true,
+  "properties": [
+    {
+      "key": "color",
+      "label": "Glut",
+      "type": "color",
+      "value": "#ff5a2e"
+    },
+    {
+      "key": "rock",
+      "label": "Kruste",
+      "type": "color",
+      "value": "#3a1d1b"
+    },
+    {
+      "key": "ring",
+      "label": "Ring",
+      "type": "color",
+      "value": "#d98a6a"
+    },
+    {
+      "key": "size",
+      "label": "Größe",
+      "type": "range",
+      "min": 50,
+      "max": 150,
+      "value": 100,
+      "unit": "%"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

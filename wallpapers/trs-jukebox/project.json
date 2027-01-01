@@ -1,0 +1,51 @@
+{
+  "title": "TRS Jukebox",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Zeigt das Lied, das gerade in Spotify oder einem anderen Player läuft, mit Cover in 3D.",
+  "author": "TheRedStonee",
+  "tags": [
+    "3d",
+    "musik",
+    "interaktiv"
+  ],
+  "mouse": true,
+  "audio": true,
+  "media": true,
+  "properties": [
+    {
+      "key": "auto",
+      "label": "Farben aus dem Cover",
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "color",
+      "label": "Eigene Farbe",
+      "type": "color",
+      "value": "#ef4444"
+    },
+    {
+      "key": "blur",
+      "label": "Cover im Hintergrund",
+      "type": "range",
+      "min": 0,
+      "max": 100,
+      "value": 55,
+      "unit": "%"
+    },
+    {
+      "key": "bars",
+      "label": "Musikbalken",
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "mouse",
+      "label": "Cover neigt sich zur Maus",
+      "type": "toggle",
+      "value": true
+    }
+  ]
+}

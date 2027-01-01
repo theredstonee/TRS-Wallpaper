@@ -1,0 +1,51 @@
+{
+  "title": "TRS Soundscape",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Deine Musik baut eine Stadt aus Säulen, die nach hinten wegzieht.",
+  "author": "TheRedStonee",
+  "tags": [
+    "3d",
+    "musik"
+  ],
+  "audio": true,
+  "properties": [
+    {
+      "key": "color",
+      "label": "Vorne",
+      "type": "color",
+      "value": "#ff6a4a"
+    },
+    {
+      "key": "color2",
+      "label": "Hinten",
+      "type": "color",
+      "value": "#8c1630"
+    },
+    {
+      "key": "background",
+      "label": "Himmel",
+      "type": "color",
+      "value": "#0e080d"
+    },
+    {
+      "key": "height",
+      "label": "Höhe",
+      "type": "range",
+      "min": 20,
+      "max": 200,
+      "value": 100,
+      "unit": "%"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

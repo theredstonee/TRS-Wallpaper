@@ -1,7 +1,7 @@
 (() => {
   const { h, run, toast, menu, field, throttle } = ui;
   const $ = id => document.getElementById(id);
-  const FILTERS = [['alle', 'Alle'], ['eigene', 'Eigene'], ['musik', 'Musik'], ['interaktiv', 'Interaktiv'], ['ruhig', 'Ruhig']];
+  const FILTERS = [['alle', 'Alle'], ['eigene', 'Eigene'], ['musik', 'Musik'], ['interaktiv', 'Interaktiv'], ['ruhig', 'Ruhig'], ['3d', '3D']];
   const app = { state: null, view: 'library', monitor: null, chosen: null, filter: 'alle', query: '', visible: true };
   window.app = app;
 
@@ -14,14 +14,15 @@
   const tell = (frame, message) => frame.contentWindow?.postMessage(message, '*');
   ui.on('audio', message => frames().forEach(f => { if (byId(f.dataset.id)?.audio) tell(f, message); }));
   ui.on('stats', message => frames().forEach(f => { if (byId(f.dataset.id)?.stats) tell(f, message); }));
+  ui.on('media', message => { app.song = message; frames().forEach(f => { if (byId(f.dataset.id)?.media) tell(f, message); }); });
   ui.on('window', message => { app.visible = message.visible; if (!app.visible) creator.flush(); pauseFrames(); });
 
   app.updateLive = () => {
     const active = app.view === 'creator' ? [creator.needs()] : app.view === 'library' ? frames().map(f => byId(f.dataset.id)).filter(Boolean) : [];
-    const audio = app.visible && active.some(w => w.audio), stats = app.visible && active.some(w => w.stats);
-    if (audio === app.liveAudio && stats === app.liveStats) return;
-    app.liveAudio = audio; app.liveStats = stats;
-    run('live', { audio, stats });
+    const audio = app.visible && active.some(w => w.audio), stats = app.visible && active.some(w => w.stats), media = app.visible && active.some(w => w.media);
+    if (audio === app.liveAudio && stats === app.liveStats && media === app.liveMedia) return;
+    app.liveAudio = audio; app.liveStats = stats; app.liveMedia = media;
+    run('live', { audio, stats, media });
   };
 
   function pauseFrames() {
@@ -34,6 +35,7 @@
     const frame = h('iframe', { src: wallpaper.url, tabIndex: -1, dataset: { id: wallpaper.id } });
     frame.setAttribute('sandbox', 'allow-scripts');
     frame.setAttribute('aria-hidden', 'true');
+    if (wallpaper.media) frame.addEventListener('load', () => { if (app.song) tell(frame, app.song); });
     frame.style.width = width + 'px';
     frame.style.height = height + 'px';
     return frame;
@@ -56,6 +58,7 @@
       const box = { left: offsetX + (m.x - left) * scale + order.indexOf(m.x) * gap, top: offsetY + (m.y - top) * scale, width: m.w * scale, height: m.h * scale };
       for (const key in box) entry.node.style[key] = box[key] + 'px';
       Object.assign(entry.label.style, { left: box.left - 6 + 'px', top: box.top + box.height + 14 + 'px', width: box.width + 12 + 'px' });
+      entry.node.style.setProperty('--turn', order.length > 1 ? (.5 - order.indexOf(m.x) / (order.length - 1)) * 30 + 'deg' : '0deg');
       entry.node.querySelectorAll('iframe').forEach(f => { f.style.transform = `scale(${box.width / f.offsetWidth})`; });
     }
   }
@@ -113,6 +116,22 @@
     await run('apply', monitor ? { id, monitor } : { id });
   }
 
+  // Neigung
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  function lean(node, event) {
+    if (calm.matches) return;
+    const box = node.parentElement.getBoundingClientRect(), x = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)), y = Math.min(1, Math.max(0, (event.clientY - box.top) / node.offsetHeight));
+    node.style.setProperty('--ry', (x - .5) * 22 + 'deg'); node.style.setProperty('--rx', (.5 - y) * 18 + 'deg');
+    node.style.setProperty('--gx', x * 100 + '%'); node.style.setProperty('--gy', y * 100 + '%');
+  }
+  $('stage').addEventListener('pointermove', e => {
+    if (calm.matches) return;
+    const box = $('stage').getBoundingClientRect();
+    $('stage').style.setProperty('--lean', (e.clientX - box.left - box.width / 2) / box.width * 12 + 'deg');
+    $('stage').style.setProperty('--nod', (box.height / 2 - (e.clientY - box.top)) / box.height * 8 + 'deg');
+  });
+  $('stage').addEventListener('pointerleave', () => { $('stage').style.setProperty('--lean', '0deg'); $('stage').style.setProperty('--nod', '0deg'); });
+
   // Regal
   function matches(w) {
     if (app.filter === 'eigene' ? !isOwn(w) : app.filter !== 'alle' && !w.tags.includes(app.filter)) return false;
@@ -145,6 +164,7 @@
     const node = h('button', { class: 'tile', draggable: true, dataset: { tile: w.id } }, picture,
       h('div', { class: 'name' }, h('span', {}, w.title), where.length ? h('span', { class: 'where' }, everywhere ? 'läuft' : 'auf ' + where.join(' und ')) : null));
     let timer, frame;
+    node.addEventListener('pointermove', e => lean(picture, e));
     const stop = () => { clearTimeout(timer); frame?.remove(); frame = null; app.updateLive(); };
     node.addEventListener('pointerenter', () => {
       timer = setTimeout(() => {
@@ -259,10 +279,19 @@
     const change = (key, value) => { s[key] = value; run('setting', { key, value }); renderSettings(); };
     const option = (title, text, control) => h('div', { class: 'option' }, h('strong', {}, title), h('p', {}, text), control);
     const toggle = (key, label) => h('input', { type: 'checkbox', checked: s[key], 'aria-label': label, onchange: e => change(key, e.target.checked) });
+    const outputs = h('select', { 'aria-label': 'Musik kommt von', onchange: e => change('audioOutput', e.target.value) }, h('option', { value: '' }, 'Automatisch'));
+    run('audioOutputs').then(list => {
+      for (const o of list || []) outputs.append(h('option', { value: o.id }, o.name));
+      outputs.value = s.audioOutput;
+      if (outputs.selectedIndex < 0) outputs.value = '';
+    });
     $('settings').replaceChildren(h('div', {},
       h('h1', {}, 'Einstellungen'),
       option('Bildrate', 'Weniger Bilder pro Sekunde schonen Prozessor, Grafikkarte und Akku.',
         h('div', { class: 'choice' }, [[30, 'Sparsam 30'], [60, 'Flüssig 60'], [0, 'Unbegrenzt']].map(([fps, label]) => h('button', { 'aria-pressed': String(s.fps === fps), onclick: () => change('fps', fps) }, label)))),
+      option('Wechsel auf dem Monitor', 'So verschwindet das alte Wallpaper, wenn du ein neues setzt.',
+        h('div', { class: 'choice' }, [['shatter', 'Zersplittern'], ['tiles', 'Kacheln'], ['off', 'Ohne']].map(([key, label]) => h('button', { 'aria-pressed': String(s.transition === key), onclick: () => change('transition', key) }, label)))),
+      option('Musik kommt von', 'Automatisch nimmt den Ausgang, auf dem gerade etwas läuft. Bei GoXLR oder Voicemeeter kannst du ihn fest wählen.', outputs),
       option('Pause bei Vollbild', 'Hält alle Wallpaper an, solange ein Spiel oder Video den ganzen Bildschirm füllt.', toggle('pause', 'Pause bei Vollbild')),
       option('Ton aus', 'Schaltet den Ton von Video-Wallpapern stumm.', toggle('muted', 'Ton aus')),
       option('Mit Windows starten', 'Deine Wallpaper sind direkt nach der Anmeldung da.', toggle('autostart', 'Mit Windows starten')),
@@ -274,7 +303,7 @@
       } }, 'Wiederherstellen')),
       option('Speicherort', 'Jedes Wallpaper ist ein eigener Ordner.', h('button', { class: 'plain', onclick: () => run('reveal') }, 'Ordner öffnen')),
       option('Alle ausschalten', 'Zeigt wieder deinen Windows-Hintergrund.', h('button', { class: 'plain', onclick: async () => { await run('clear'); toast('Wallpaper ausgeschaltet'); } }, 'Ausschalten')),
-      option(`Version ${app.state.version}`, 'Die Ton-Analyse läuft nur auf deinem PC. Es wird nichts aufgenommen oder gesendet.', h('span'))));
+      option(`Version ${app.state.version}`, 'Ton und Liedtitel bleiben auf deinem PC. Es wird nichts aufgenommen oder gesendet.', h('span'))));
   }
 
   // Ansichten

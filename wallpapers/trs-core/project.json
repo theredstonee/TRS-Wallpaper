@@ -1,0 +1,59 @@
+{
+  "title": "TRS Core",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Ein Würfel aus vielen Blöcken, der aufbricht und sich wieder zusammensetzt.",
+  "author": "TheRedStonee",
+  "tags": [
+    "3d",
+    "musik",
+    "interaktiv"
+  ],
+  "mouse": true,
+  "audio": true,
+  "properties": [
+    {
+      "key": "color",
+      "label": "Blöcke",
+      "type": "color",
+      "value": "#b3201f"
+    },
+    {
+      "key": "glow",
+      "label": "Kern",
+      "type": "color",
+      "value": "#ff6b3d"
+    },
+    {
+      "key": "background",
+      "label": "Dunkelheit",
+      "type": "color",
+      "value": "#0f090a"
+    },
+    {
+      "key": "size",
+      "label": "Blöcke pro Seite",
+      "type": "range",
+      "min": 3,
+      "max": 8,
+      "value": 6,
+      "unit": ""
+    },
+    {
+      "key": "mouse",
+      "label": "Dreht sich zur Maus",
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

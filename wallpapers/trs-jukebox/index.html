@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Jukebox</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d090a;cursor:none}
+  body{--tone:#ef4444;color:#f6efec;font-family:Bahnschrift,"Segoe UI",sans-serif;background:#0d090a}
+  #wall{position:fixed;inset:-12vh;background-size:cover;background-position:center;filter:blur(7vh) saturate(1.3) brightness(.6);will-change:transform}
+  #shade{position:fixed;inset:0;will-change:transform;background:radial-gradient(60vw 70vh at 30% 48%,color-mix(in srgb,var(--tone) 34%,transparent),transparent 75%),linear-gradient(0deg,rgba(10,6,7,.8),rgba(10,6,7,.2) 55%)}
+  #scene{position:fixed;z-index:2;left:11vw;top:50%;width:46vh;height:46vh;margin-top:-26vh;perspective:130vh}
+  #case{--deep:4.4vh;position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
+  #case>div{position:absolute;backface-visibility:visible}
+  #front{inset:0;transform:translateZ(calc(var(--deep)/2));background:#1b1213;box-shadow:0 0 12vh color-mix(in srgb,var(--tone) 45%,transparent)}
+  #back{inset:0;transform:translateZ(calc(var(--deep)/-2)) rotateY(180deg);background:linear-gradient(135deg,color-mix(in srgb,var(--tone) 70%,#000),#150d0e)}
+  .side{top:0;bottom:0;width:var(--deep);left:calc(50% - var(--deep)/2);background:linear-gradient(0deg,color-mix(in srgb,var(--tone) 35%,#000),color-mix(in srgb,var(--tone) 75%,#000))}
+  .left{transform:rotateY(-90deg) translateZ(23vh)}.right{transform:rotateY(90deg) translateZ(23vh)}
+  .edge{left:0;right:0;height:var(--deep);top:calc(50% - var(--deep)/2);background:color-mix(in srgb,var(--tone) 82%,#fff)}
+  .top{transform:rotateX(90deg) translateZ(23vh)}.bottom{transform:rotateX(-90deg) translateZ(23vh);filter:brightness(.3)}
+  .face{position:absolute;inset:0;display:grid;place-items:center;color:var(--tone);background:#1b1213}
+  .face img{width:100%;height:100%;object-fit:cover}.face svg{width:60%}
+  #text{position:fixed;z-index:2;left:calc(11vw + 60vh);right:6vw;top:50%;transform:translateY(-62%)}
+  #title{font-size:clamp(28px,7.4vh,110px);font-weight:600;line-height:1.08;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:.08em}
+  #artist{font-size:clamp(16px,3.2vh,50px);margin-top:1.6vh;color:color-mix(in srgb,var(--tone) 45%,#fff)}
+  #line{display:grid;grid-template-columns:auto 1fr auto;gap:1.6vh;align-items:center;margin-top:4.5vh;max-width:80vh;font-size:2vh;font-variant-numeric:tabular-nums}
+  #line[hidden]{display:none}#rail{height:.7vh;background:rgba(255,255,255,.18)}#done{height:100%;background:var(--tone);transform-origin:0 50%}
+  .paused #text{opacity:.6}#text{transition:opacity .6s}
+</style>
+</head>
+<body>
+<div id="wall"></div><div id="shade"></div>
+<div id="scene"><div id="case"><div id="back"></div><div class="side left"></div><div class="side right"></div><div class="edge top"></div><div class="edge bottom"></div><div id="front"></div></div></div>
+<div id="text"><div id="title"></div><div id="artist"></div><div id="line"><span id="now"></span><div id="rail"><div id="done"></div></div><span id="end"></span></div></div>
+<script>
+const $ = id => document.getElementById(id), view = trs.canvas(null, 1600000), look = { x: 0, y: 0, tx: 0, ty: 0 };
+let song = null, since = 0, tone = null, wave = new Float32Array(64), shown = '', fade = 0;
+trs.on('mouse', m => { look.tx = m.x - .5; look.ty = m.y - .5; });
+view.element.style.zIndex = 1;
+const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function sample(image) {
+  const c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d'); g.drawImage(image, 0, 0, 24, 24);
+  const d = g.getImageData(0, 0, 24, 24).data; let best = null, top = -1, sum = [0, 0, 0];
+  for (let i = 0; i < d.length; i += 4) { const hi = Math.max(d[i], d[i + 1], d[i + 2]), lo = Math.min(d[i], d[i + 1], d[i + 2]), score = (hi - lo) * (hi > 70 ? 1 : .3); for (let k = 0; k < 3; k++) sum[k] += d[i + k] / 576; if (score > top) { top = score; best = [d[i], d[i + 1], d[i + 2]]; } }
+  const pick = top > 40 ? best : sum, lift = Math.max(1, 190 / Math.max(1, ...pick)); return '#' + pick.map(v => Math.round(Math.min(255, v * lift)).toString(16).padStart(2, '0')).join('');
+}
+function change(next) {
+  song = next; since = performance.now();
+  document.body.classList.toggle('empty', !song); document.body.classList.toggle('paused', !!song && !song.playing);
+  const key = song ? song.title + song.artist + (song.cover ? song.cover.length : 0) : '';
+  if (key === shown) return;
+  shown = key;
+  $('title').textContent = song ? song.title || 'Unbekanntes Lied' : 'Starte ein Lied';
+  $('artist').textContent = song ? song.artist || '' : 'Spotify, Browser oder ein anderer Player';
+  const face = document.createElement('div'); face.className = 'face';
+  tone = null; $('wall').style.backgroundImage = '';
+  if (song && song.cover && song.cover.startsWith('data:image/jpeg;base64,')) {
+    const image = new Image(); image.onload = () => { tone = sample(image); }; image.src = song.cover; face.append(image); $('wall').style.backgroundImage = `url("${song.cover}")`;
+  } else face.innerHTML = '<svg viewBox="0 0 100 100"><path d="M38 72V28l36-8v44" fill="none" stroke="currentColor" stroke-width="5"/><ellipse cx="29" cy="73" rx="10" ry="8" fill="currentColor"/><ellipse cx="65" cy="65" rx="10" ry="8" fill="currentColor"/></svg>';
+  const old = $('front').firstElementChild; $('front').append(face);
+  if (old) { fade = 1; setTimeout(() => old.remove(), 500); }
+}
+change(trs.media); trs.on('media', change);
+let hue = '#ef4444', beat = 0, painted = '', misty = -1, second = -1;
+trs.loop((delta, time) => {
+  const { ctx, W, H } = view, follow = Math.min(1, delta * 3), on = trs.prop('mouse', true), goal = trs.prop('auto', true) && tone ? tone : trs.prop('color', '#ef4444');
+  hue = trs.mix(hue, goal, Math.min(1, delta * 4)); if (trs.mix(hue, goal, .5) === hue) hue = goal;
+  look.x += ((on ? look.tx : 0) - look.x) * follow; look.y += ((on ? look.ty : 0) - look.y) * follow; beat += (trs.audio.bass - beat) * Math.min(1, delta * 10); fade = Math.max(0, fade - delta * 1.4);
+  const turn = 24 + Math.sin(time * .5) * 5 + look.x * 34 + fade ** 2 * 360, tilt = 5 + Math.sin(time * .37) * 3 - look.y * 24;
+  $('case').style.transform = `rotateX(${tilt}deg) rotateY(${turn}deg) scale(${1 + beat * .035})`;
+  if (hue !== painted) document.body.style.setProperty('--tone', painted = hue);
+  const haze = trs.prop('blur', 55) / 100; if (haze !== misty) $('wall').style.opacity = misty = haze;
+  const at = song ? Math.min(song.duration, song.position + (song.playing ? (performance.now() - since) / 1000 : 0)) : 0;
+  $('line').hidden = !song || !(song.duration > 0); if (song && song.duration > 0) { $('done').style.transform = `scaleX(${at / song.duration})`; if (second !== Math.floor(at)) { second = Math.floor(at); $('now').textContent = clock(at); } if ($('end').textContent !== clock(song.duration)) $('end').textContent = clock(song.duration); }
+  ctx.clearRect(0, 0, W, H);
+  if (!trs.prop('bars', true)) return;
+  const bands = trs.audio.bands, quiet = !bands.some(v => v > 0), slot = W / 64, fill = ctx.createLinearGradient(0, H, 0, H * .72); fill.addColorStop(0, trs.rgba(hue, .85)); fill.addColorStop(1, trs.rgba(hue, .12)); ctx.fillStyle = fill;
+  for (let i = 0; i < 64; i++) { const v = quiet ? .03 + .03 * Math.sin(time * 1.4 + i * .3) ** 2 : bands[i]; wave[i] += (v - wave[i]) * Math.min(1, delta * 18); const h = wave[i] * H * .26 + 3; ctx.fillRect(i * slot + slot * .2, H - h, slot * .6, h); }
+});
+</script>
+</body>
+</html>

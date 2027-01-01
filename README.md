@@ -1,7 +1,7 @@
 # TRS Live Desktop
 
 Animierte Hintergründe für Windows im **TheRedStonee**-Design: dunkel, rot und hinter deinen
-Desktop-Icons. Mit 18 Wallpapern, eigenem Ersteller und einem eigenen Bild für jeden Monitor.
+Desktop-Icons. Mit 23 Wallpapern, eigenem Ersteller und einem eigenen Bild für jeden Monitor.
 
 ![TRS Crystals](wallpapers/trs-crystals/preview.png)
 
@@ -18,6 +18,9 @@ Benötigt Windows 10 oder 11 (64 Bit) und die
 > Die Dateien sind nicht signiert, deshalb kann Windows SmartScreen warnen. Mit `SHA256SUMS.txt`
 > kannst du prüfen, ob dein Download unverändert ist.
 
+**Update:** Lade das neue Setup und starte es. Es erkennt die installierte Version und behält
+Wallpaper, Einstellungen und Autostart.
+
 ## Funktionen
 
 - Zeigt Hintergründe hinter den Desktop-Icons an, auch unter Windows 11 24H2
@@ -25,7 +28,9 @@ Benötigt Windows 10 oder 11 (64 Bit) und die
 - Ein Hintergrund für alle Monitore oder für jeden ein eigener
 - Ersteller mit Bildern, Videos, Text, Uhr, Formen, Partikeln, Musik und Systemwerten
 - Farben, Texte und Tempo anpassen, ohne etwas zu programmieren
-- Wallpaper, die auf Musik oder die Maus reagieren
+- Echte 3D-Wallpaper und Wallpaper, die auf Musik oder die Maus reagieren
+- Zeigt das laufende Lied samt Cover, zum Beispiel aus Spotify, ohne Anmeldung
+- Beim Wechsel zersplittert das alte Bild direkt auf dem Monitor
 - Teilen als `.trswall`-Datei
 - Wählbare Bildrate
 - Pause, sobald eine Vollbild-App läuft
@@ -38,7 +43,12 @@ Benötigt Windows 10 oder 11 (64 Bit) und die
 | TRS System Monitor | CPU, RAM, Speicher und Netzwerk live |
 | TRS Logo Pulse | Logo mit pulsierenden Ringen |
 | TRS Particle Network | Vernetzte Partikel |
-| TRS Code Rain | Fallende Zeichen |
+| TRS Code Rain | Rote Zeichen regnen in Spalten |
+| TRS Jukebox | Das laufende Lied mit Cover in 3D |
+| TRS Soundscape | 3D-Stadt aus deiner Musik |
+| TRS Core | 3D-Würfel, der aufbricht und sich zusammensetzt |
+| TRS Tunnel | 3D-Flug durch einen Tunnel aus Blöcken |
+| TRS Planet | Glühender Planet mit Ring |
 | TRS Red Waves | Fließende Wellen |
 | TRS Hyperspace | Flug durch ein Sternenfeld |
 | TRS Synthwave | Retro-Raster mit Sonne |
@@ -47,8 +57,8 @@ Benötigt Windows 10 oder 11 (64 Bit) und die
 | TRS Equalizer | Balken folgen der laufenden Musik |
 | TRS Vinyl | Drehende Schallplatte mit Spektrum |
 | TRS Circuit | Impulse auf Leiterbahnen |
-| TRS Crystals | Vorbeiziehende Kristalle |
-| TRS Hex | Sechseck-Platten, die auf die Maus reagieren |
+| TRS Crystals | 3D-Kristalle, die Maus bewegt die Kamera |
+| TRS Hex | 3D-Säulen, die sich unter der Maus heben |
 | TRS Lava | Zähe Lava unter rissiger Kruste |
 | TRS Embers | Aufsteigende Glut |
 | TRS Storm | Regen und Blitze über der Stadt |
@@ -70,6 +80,7 @@ Am einfachsten baust du einen im **Ersteller** oder ziehst eine Datei in das Fen
   "liveStats": false,
   "audio": true,
   "mouse": false,
+  "media": false,
   "properties": [
     { "key": "color", "label": "Farbe", "type": "color", "value": "#dc2626" },
     { "key": "speed", "label": "Tempo", "type": "range", "min": 20, "max": 300, "value": 100, "unit": "%" }

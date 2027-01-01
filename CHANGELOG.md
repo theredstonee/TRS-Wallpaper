@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.3.0
+
+**Neu**
+- Wechsel direkt auf dem Monitor: Ein Kristall schlägt ein und das alte Bild zersplittert in 3D. Alternativ klappen Kacheln weg, oder es geht ohne Effekt.
+- TRS Jukebox zeigt das laufende Lied mit Cover in 3D. Funktioniert mit Spotify und anderen Playern, ohne Anmeldung.
+- Neue 3D-Wallpaper: Soundscape, Core, Tunnel und Planet. Crystals und Hex sind jetzt ebenfalls echtes 3D.
+- Ersteller: Ebenen im Raum neigen, 3D-Schrift, Drehen und Wippen in 3D, dazu zwei neue Vorlagen.
+- Die Monitore und Vorschaubilder in der App bewegen sich räumlich mit der Maus.
+- Das Setup erkennt eine vorhandene Version und bietet ein Update an. Ordner, Autostart und Desktop-Symbol bleiben, die Wallpaper kommen danach von selbst wieder.
+
+**Verbessert**
+- Code Rain sieht wieder aus wie früher, ohne Schriftzug und ohne Schatten zwischen den Zeichen.
+
+**Behoben**
+- Beim Wechsel blieb manchmal das alte Wallpaper stehen.
+- Musik-Wallpaper reagieren jetzt auch, wenn die Musik nicht über das Standardgerät läuft, zum Beispiel bei einem GoXLR. Der Ausgang lässt sich auch fest wählen.
+- Direkt nach einem Update startete das Wallpaper erst nach einigen Sekunden.
+
 ## 1.2.0
 
 **Neu**

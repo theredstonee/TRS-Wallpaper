@@ -127,6 +127,14 @@ public sealed class WallpaperLibrary
         return manifest;
     }
 
+    public bool IsBundled(WallpaperManifest manifest)
+    {
+        var relative = $"{manifest.Id}/{manifest.File}";
+        return File.Exists(manifest.EntryFullPath) && IsUntouched(manifest.EntryFullPath, relative, LoadSeedState());
+    }
+
+    public bool IsTrusted(WallpaperManifest manifest) => IsBundled(manifest) || WallpaperImporter.IsOwnPage(manifest);
+
     public void Delete(WallpaperManifest manifest)
     {
         if (!FileTools.IsInside(LibraryPath, manifest.FolderPath)) return;

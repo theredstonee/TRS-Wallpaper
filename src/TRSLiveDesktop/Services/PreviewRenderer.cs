@@ -31,6 +31,7 @@ public static class PreviewRenderer
             for (int i = 0; i < 30; i++)
             {
                 if (manifest.Audio) host.Post(SampleAudio(i));
+                if (manifest.Media && i == 0) host.Post(SampleSong());
                 if (manifest.NeedsStats && i % 10 == 0) host.Post(SampleStats());
                 await Task.Delay(100);
             }
@@ -66,6 +67,12 @@ public static class PreviewRenderer
             .Select(i => Math.Round((0.45 + 0.4 * Math.Sin(i * 0.7 + step * 0.3) * Math.Sin(i * 0.23 + step * 0.1)) * (1 - i / 110.0), 3)).ToArray();
         return JsonSerializer.Serialize(new { type = "audio", data = new { bands, bass = 0.6, level = 0.4 } });
     }
+
+    private static string SampleSong() => JsonSerializer.Serialize(new
+    {
+        type = "media",
+        data = new { title = "Dein Lieblingslied", artist = "Aus Spotify oder jedem anderen Player", album = "", playing = true, position = 74, duration = 201, cover = (string?)null }
+    });
 
     private static string SampleStats() => JsonSerializer.Serialize(new
     {

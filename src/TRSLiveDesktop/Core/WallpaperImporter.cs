@@ -305,14 +305,36 @@ public static class WallpaperImporter
         FileTools.WriteAtomic(Path.Combine(folder, "scene.json"), scene.ToJsonString(JsonOpts));
         FileTools.WriteAtomic(Path.Combine(folder, "project.json"), manifest.ToJsonString(JsonOpts));
         File.Copy(Path.Combine(AppPaths.WebFolder, "player.js"), Path.Combine(folder, "player.js"), overwrite: true);
-        FileTools.WriteAtomic(Path.Combine(folder, "index.html"), $$"""
+        FileTools.WriteAtomic(Path.Combine(folder, "index.html"), SceneHtml(scene, DateTime.UtcNow.Ticks.ToString("x")));
+        return id;
+    }
+
+    private static string SceneHtml(JsonNode scene, string stamp) => $$"""
             <!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><style>
             html,body{margin:0;height:100%;overflow:hidden;background:#000;cursor:none}
-            </style></head><body><script src="player.js?{{DateTime.UtcNow.Ticks:x}}"></script><script>
+            </style></head><body><script src="player.js?{{stamp}}"></script><script>
             new TrsScene(document.body,{{scene.ToJsonString()}}).start();
             </script></body></html>
-            """);
-        return id;
+            """;
+
+    public static bool IsOwnPage(WallpaperManifest manifest)
+    {
+        try
+        {
+            var page = File.ReadAllText(manifest.EntryFullPath);
+            if (manifest.IsCreatorScene)
+            {
+                var player = Path.Combine(manifest.FolderPath, "player.js");
+                var stamp = Regex.Match(page, "player\\.js\\?([0-9a-f]+)\"").Groups[1].Value;
+                return JsonNode.Parse(File.ReadAllText(manifest.SceneFullPath)) is { } scene
+                    && page == SceneHtml(scene, stamp)
+                    && File.ReadAllBytes(player).AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(AppPaths.WebFolder, "player.js")));
+            }
+
+            return Directory.EnumerateFiles(manifest.FolderPath, "media.*").Select(f => Path.GetFileName(f))
+                .Any(media => page == VideoHtml(media) || page == ImageHtml(media));
+        }
+        catch { return false; }
     }
 
     public static string AddAsset(string folder, string sourceFile)

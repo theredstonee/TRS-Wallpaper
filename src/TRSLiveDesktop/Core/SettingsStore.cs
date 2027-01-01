@@ -12,6 +12,8 @@ public sealed class AppSettings
     [JsonPropertyName("pauseOnFullscreen")] public bool PauseOnFullscreen { get; set; } = true;
     [JsonPropertyName("applyToAllMonitors")] public bool ApplyToAllMonitors { get; set; } = true;
     [JsonPropertyName("monitors")] public Dictionary<string, string> Monitors { get; set; } = new();
+    [JsonPropertyName("transition")] public string Transition { get; set; } = "shatter";
+    [JsonPropertyName("audioOutput")] public string AudioOutput { get; set; } = "";
     [JsonPropertyName("fps")] public int Fps { get; set; } = 60;
 }
 

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Soundscape</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d090a;cursor:none}
+</style>
+</head>
+<body>
+<script>
+const view = trs.space({ fov: 46 }), COLUMNS = 48, ROWS = 34, rows = Array.from({ length: ROWS + 1 }, () => new Float32Array(COLUMNS)), data = new Float32Array(COLUMNS * (ROWS + 1) * 13);
+let shift = 0, pulse = 0;
+trs.loop((delta, time) => {
+  const near = trs.unit(trs.prop('color', '#ff6a4a')), far = trs.unit(trs.prop('color2', '#8c1630')), bands = trs.audio.bands, quiet = !bands.some(v => v > 0), lift = trs.prop('height', 100) / 100;
+  pulse += (trs.audio.bass - pulse) * Math.min(1, delta * 8); shift += delta * 7;
+  while (shift >= 1) { shift--; const last = rows.pop(); last.set(rows[0]); rows.unshift(last); }
+  for (let c = 0; c < COLUMNS; c++) {
+    const side = Math.abs(c - COLUMNS / 2 + .5) / (COLUMNS / 2), band = bands[Math.floor(side * 50)] || 0;
+    const goal = quiet ? .12 + .2 * Math.sin(c * .35 + time * 1.3) ** 2 * (1 - side * .6) : band * (1 + side * .35);
+    rows[0][c] += (goal - rows[0][c]) * Math.min(1, delta * 22);
+  }
+  view.eye = [Math.sin(time * .13) * 5, 5.4 + Math.sin(time * .17) * .8, 11]; view.look = [0, 1.2, -9];
+  view.begin({ back: trs.prop('background', '#0e080d'), shine: trs.prop('color', '#ff6a4a'), strength: .3 + pulse * .3, sun: [.5, .62], spread: 5, fog: .03, lamp: [.3, .8, .9], gloss: .3 });
+  let n = 0;
+  for (let r = 0; r <= ROWS; r++) for (let c = 0; c < COLUMNS; c++) {
+    const v = rows[r][c], h = .08 + v * 5.2 * lift * (1 - r / ROWS * .35), m = Math.min(1, r / ROWS * 1.3), z = 4 - (r + (r ? shift : 0)) * .78;
+    view.put(data, n++, (c - COLUMNS / 2 + .5) * .62, h / 2, z, .46, h, .46, 0, 0, 0, near[0] + (far[0] - near[0]) * m, near[1] + (far[1] - near[1]) * m, near[2] + (far[2] - near[2]) * m, v * .55);
+  }
+  view.draw('box', data, n);
+});
+</script>
+</body>
+</html>

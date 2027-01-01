@@ -19,6 +19,7 @@ public partial class WallpaperHostWindow : Window
     private bool _mapped;
     private bool _paused;
     private bool _covered;
+    private string? _transition;
 
     public IntPtr Handle { get; private set; }
     public System.Drawing.Rectangle ScreenBounds => _bounds;
@@ -43,6 +44,8 @@ public partial class WallpaperHostWindow : Window
         await Web.EnsureCoreWebView2Async(await WebViewHub.GetEnvironmentAsync());
         var core = Web.CoreWebView2;
         await WebViewHub.PrepareAsync(core);
+        await core.AddScriptToExecuteOnDocumentCreatedAsync(WebViewHub.TransitionScript);
+        core.WebMessageReceived += (_, e) => SendTransition(e);
         core.NavigationCompleted += (_, _) => OnContentLoaded();
         core.ProcessFailed += (_, e) => OnProcessFailed(e);
         _ready = true;
@@ -53,7 +56,45 @@ public partial class WallpaperHostWindow : Window
         if (Manifest?.Type.Equals("video", StringComparison.OrdinalIgnoreCase) == true)
             _ = Web.CoreWebView2.ExecuteScriptAsync("document.querySelectorAll('video').forEach(v => v.muted = false)");
         ContentLoaded?.Invoke();
+        if (_paused) _ = PauseAfterFirstPaintAsync();
+    }
+
+    private async Task PauseAfterFirstPaintAsync()
+    {
+        await Task.Delay(700);
         if (_paused) PostVisibility();
+    }
+
+    private void SendTransition(CoreWebView2WebMessageReceivedEventArgs e)
+    {
+        if (_transition is null || e.WebMessageAsJson != "\"transition\"") return;
+        Post(_transition);
+        _transition = null;
+    }
+
+    public async Task ChangeWallpaperAsync(WallpaperManifest manifest, int fps, string transition, bool showOld, int delay)
+    {
+        if (_ready && !_paused && !Broken && transition != "off")
+        {
+            string? image = showOld ? await CaptureOldAsync() : null;
+            _transition = JsonSerializer.Serialize(new { type = "transition", style = transition, image, delay });
+        }
+        LoadWallpaper(manifest, fps);
+    }
+
+    private async Task<string?> CaptureOldAsync()
+    {
+        try
+        {
+            using var picture = new MemoryStream();
+            await Web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Jpeg, picture).WaitAsync(TimeSpan.FromMilliseconds(1200));
+            return Convert.ToBase64String(picture.ToArray());
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write("Übergang", ex);
+            return null;
+        }
     }
 
     private void OnProcessFailed(CoreWebView2ProcessFailedEventArgs e)
@@ -81,17 +122,16 @@ public partial class WallpaperHostWindow : Window
         Manifest = manifest;
 
         var core = Web.CoreWebView2;
+        if (core.IsSuspended) core.Resume();
+        // Gleiche Adresse mit neuem Hash lädt nicht neu
+        var address = $"https://{VirtualHost}/{manifest.RelativeUrl(fps).Replace("#", $"&r={Environment.TickCount64}#")}" + (_transition is null ? "" : "&transition");
         if (!sameFolder)
         {
             if (_mapped) core.ClearVirtualHostNameToFolderMapping(VirtualHost);
             core.SetVirtualHostNameToFolderMapping(VirtualHost, manifest.FolderPath, CoreWebView2HostResourceAccessKind.Allow);
             _mapped = true;
-            core.Navigate($"https://{VirtualHost}/{manifest.RelativeUrl(fps)}");
-            return;
         }
-
-        // Gleiche Adresse mit neuem Hash lädt nicht neu
-        core.Navigate($"https://{VirtualHost}/{manifest.RelativeUrl(fps).Replace("#", $"&r={Environment.TickCount64}#")}");
+        core.Navigate(address);
     }
 
     public void SetMuted(bool muted)
@@ -121,6 +161,7 @@ public partial class WallpaperHostWindow : Window
             // TrySuspendAsync wirft, solange das WebView sichtbar ist
             Web.Visibility = Visibility.Hidden;
             await Web.CoreWebView2.TrySuspendAsync();
+            if (!_covered && Web.CoreWebView2.IsSuspended) Web.CoreWebView2.Resume();
         }
         catch (Exception ex) { AppLog.Write("Pause", ex); }
     }

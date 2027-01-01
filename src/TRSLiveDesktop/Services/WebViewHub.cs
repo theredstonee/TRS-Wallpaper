@@ -13,6 +13,9 @@ public static class WebViewHub
     private static bool _cacheCleared;
     private static string? _runtime;
 
+    private static string? _transition;
+
+    public static string TransitionScript => _transition ??= File.ReadAllText(Path.Combine(AppPaths.WebFolder, "transition.js"));
     public static string RuntimeScript => _runtime ??= File.ReadAllText(Path.Combine(AppPaths.WebFolder, "runtime.js"));
 
     public static Task<CoreWebView2Environment> GetEnvironmentAsync()
@@ -20,6 +23,8 @@ public static class WebViewHub
         if (_environment is null || _environment.IsFaulted) _environment = CreateAsync();
         return _environment;
     }
+
+    public static void Forget() => _environment = null;
 
     private static async Task<CoreWebView2Environment> CreateAsync()
     {

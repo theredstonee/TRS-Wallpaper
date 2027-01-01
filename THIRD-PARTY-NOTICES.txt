@@ -18,6 +18,10 @@ Lizenztexte liegen im Ordner "licenses".
    Copyright Mark Heath und Mitwirkende, MIT-Lizenz
    licenses/NAudio-LICENSE.txt
 
+4) C#/WinRT und Windows SDK-Projektion (WinRT.Runtime, Microsoft.Windows.SDK.NET)
+   Copyright (c) Microsoft Corporation, C#/WinRT unter MIT-Lizenz
+   licenses/CsWinRT-LICENSE.txt
+
 Nicht enthalten, aber genutzt:
 
 - Microsoft Edge WebView2 Runtime (Bestandteil von Windows 11)

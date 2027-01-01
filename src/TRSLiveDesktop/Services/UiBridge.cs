@@ -51,7 +51,8 @@ public sealed class UiBridge : IDisposable
             ["scenePreview"] = async a => { var id = Find(a).Id; await PublishAsync(id); await PreviewRenderer.RenderAsync(Find(a)); return null; },
             ["sceneAsset"] = a => PickAssets(a),
             ["sceneDropped"] = a => AddAssets(a, _droppedFiles),
-            ["live"] = a => Result(SetLive(a))
+            ["live"] = a => Result(SetLive(a)),
+            ["audioOutputs"] = _ => Result(new JsonArray(AudioAnalyzer.ListOutputs().Select(o => (JsonNode)new JsonObject { ["id"] = o.Id, ["name"] = o.Name }).ToArray()))
         };
         _core.WebMessageReceived += OnMessage;
         Controller.Changed += PushState;
@@ -99,7 +100,7 @@ public sealed class UiBridge : IDisposable
     {
         Post(new JsonObject { ["type"] = "window", ["visible"] = visible }.ToJsonString());
         if (visible) return;
-        Controller.UiNeedsAudio = Controller.UiNeedsStats = false;
+        Controller.UiNeedsAudio = Controller.UiNeedsStats = Controller.UiNeedsMedia = false;
         Controller.UpdateTimers();
     }
 
@@ -125,7 +126,7 @@ public sealed class UiBridge : IDisposable
             ["version"] = typeof(UiBridge).Assembly.GetName().Version?.ToString(3),
             ["settings"] = new JsonObject
             {
-                ["fps"] = s.Fps, ["muted"] = s.Muted, ["pause"] = s.PauseOnFullscreen, ["autostart"] = AutostartManager.IsEnabled()
+                ["fps"] = s.Fps, ["transition"] = s.Transition, ["audioOutput"] = s.AudioOutput, ["muted"] = s.Muted, ["pause"] = s.PauseOnFullscreen, ["autostart"] = AutostartManager.IsEnabled()
             },
             ["monitors"] = new JsonArray(MonitorInfo.All().Select(m => (JsonNode)new JsonObject
             {
@@ -147,7 +148,7 @@ public sealed class UiBridge : IDisposable
             ["tags"] = new JsonArray(m.Tags.Select(t => (JsonNode)t).ToArray()),
             ["folder"] = folder, ["url"] = folder + m.RelativeUrl(30),
             ["preview"] = stamp == 0 ? null : $"{folder}{Uri.EscapeDataString(m.Preview)}?{stamp}",
-            ["audio"] = m.Audio, ["mouse"] = m.Mouse, ["stats"] = m.NeedsStats, ["scene"] = m.IsCreatorScene,
+            ["audio"] = m.Audio, ["mouse"] = m.Mouse, ["media"] = m.Media && Library.IsTrusted(m), ["stats"] = m.NeedsStats, ["scene"] = m.IsCreatorScene,
             ["properties"] = JsonSerializer.SerializeToNode(m.Properties), ["values"] = m.EffectiveValues(),
             ["changed"] = m.Values.Count > 0
         };
@@ -161,6 +162,16 @@ public sealed class UiBridge : IDisposable
         {
             case "fps": Controller.SetFps(Math.Clamp(value.GetValue<int>(), 0, 240)); break;
             case "muted": Controller.SetMuted(value.GetValue<bool>()); App.UpdateTrayMuted(); break;
+            case "transition":
+                var transition = value.GetValue<string>();
+                if (transition is not ("shatter" or "tiles" or "off")) throw new InvalidOperationException("Unbekannter Übergang.");
+                Controller.SetTransition(transition);
+                break;
+            case "audioOutput":
+                var output = value.GetValue<string>();
+                if (output.Length > 0 && AudioAnalyzer.ListOutputs().All(o => o.Id != output)) throw new InvalidOperationException("Dieser Ausgang ist nicht mehr da.");
+                Controller.SetAudioOutput(output);
+                break;
             case "pause": App.Settings.Current.PauseOnFullscreen = value.GetValue<bool>(); App.Settings.Save(); break;
             case "autostart": AutostartManager.Set(value.GetValue<bool>()); break;
             default: throw new InvalidOperationException("Unbekannte Einstellung.");
@@ -172,7 +183,9 @@ public sealed class UiBridge : IDisposable
     {
         Controller.UiNeedsAudio = args["audio"]?.GetValue<bool>() == true;
         Controller.UiNeedsStats = args["stats"]?.GetValue<bool>() == true;
+        Controller.UiNeedsMedia = args["media"]?.GetValue<bool>() == true;
         Controller.UpdateTimers();
+        if (Controller.UiNeedsMedia) Controller.RepeatMedia();
         return null;
     }
 
@@ -344,7 +357,7 @@ public sealed class UiBridge : IDisposable
     {
         Controller.Changed -= PushState;
         Controller.LiveData -= Post;
-        Controller.UiNeedsAudio = Controller.UiNeedsStats = false;
+        Controller.UiNeedsAudio = Controller.UiNeedsStats = Controller.UiNeedsMedia = false;
         Controller.UpdateTimers();
     }
 }
