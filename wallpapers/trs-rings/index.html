@@ -16,9 +16,9 @@ mat3 rot(float a, float b) { float s = sin(a), c = cos(a), u = sin(b), v = cos(b
 float size_(float k) { return .62 + .34 * k; }
 vec3 home(vec3 p) { float c = clamp(floor(p.x / 6.6 + .5), -cell, cell); p.x -= c * 6.6; p.y -= .22 * sin(time * .31 + c * 2.) + .55 * abs(c); return c > .5 ? p.zxy : c < -.5 ? p.yzx : p; }
 vec2 map(vec3 p) {
-  vec2 h = vec2(p.y + 2.35, 0.); vec3 o = home(p); float far = length(o); if (far > 2.9) return near(h, vec2(far - 2.5, 1.));
+  vec2 h = vec2(p.y + 2.35, 0.); vec3 o = home(p); float far = length(o); if (far > 2.9) return near(h, vec2(far - 2.5, -2.));
   h = near(h, vec2(far - .40, 2.));
-  for (int i = 0; i < 5; i++) { vec3 q = way[i] * o; float r = size_(float(i)), a = length(q.xz) - r; vec2 w = abs(vec2(a, q.y)) - vec2(.030, .085 + .012 * float(i)); h = near(h, vec2(length(max(w, 0.)) + min(max(w.x, w.y), 0.) - .016, 3. + float(i))); vec3 b = vec3(abs(q.x) - r, q.y, q.z); if (i < 4) h = near(h, vec2(length(b - vec3(.10, 0., 0.)) - .055, 9.)); }
+  for (int i = 0; i < 5; i++) { vec3 q = way[i] * o; float r = size_(float(i)), a = length(q.xz) - r; vec2 w = abs(vec2(a, q.y)) - vec2(.030, .085 + .012 * float(i)); h = near(h, vec2(length(max(w, 0.)) + min(max(w.x, w.y), 0.) - .022, 3. + float(i))); vec3 b = vec3(abs(q.x) - r, q.y, q.z); if (i < 4) h = near(h, vec2(length(b - vec3(.10, 0., 0.)) - .055, 9.)); }
   return h;
 }
 vec3 wall(vec3 d) { float y = d.y * 2.; vec3 c = room * mix(.30, .95, smoothstep(-.5, .9, y)); vec2 q = d.xy / max(.2, -d.z); q.x -= 1.03 * clamp(floor(q.x / 1.03 + .5), -cell, cell); return c + metal_ * vec3(1., .72, .66) * .42 * exp(-dot(q - vec2(0., .02), q - vec2(0., .02)) * 5.) * step(d.z, 0.); }

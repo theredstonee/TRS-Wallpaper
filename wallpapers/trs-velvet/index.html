@@ -31,7 +31,7 @@ float shape(vec3 q, int kind) {
 }
 vec2 map(vec3 p) {
   vec2 h = vec2(p.z + 1.25, 0.);
-  for (int j = 0; j < many; j++) { int i = pick[j]; vec3 q = p - spot[i].xyz; float s = spot[i].w, far = length(q) - .62 * s; if (far > h.x) continue; if (far > .55) { h = vec2(min(h.x, far), h.y); if (far < h.x + .001) h.y = float(i) + 1.; continue; } q = face(q, i); h = near(h, vec2(shape(q / s, i % 8) * s, float(i) + 1.)); }
+  for (int j = 0; j < many; j++) { int i = pick[j]; vec3 q = p - spot[i].xyz; float s = spot[i].w, far = length(q) - .62 * s; if (far > h.x) continue; if (far > .55) { h = vec2(far, -2.); continue; } q = face(q, i); h = near(h, vec2(shape(q / s, i % 8) * s, float(i) + 1.)); }
   return h;
 }
 vec3 scene(vec2 p) {

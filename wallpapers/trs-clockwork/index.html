@@ -68,7 +68,7 @@ vec3 scene(vec2 p) {
 }`, () => {
   const now = new Date(), part = now.getMilliseconds() / 1000, tick = trs.frozen != null ? 0 : 1 - Math.exp(-part * 16) * Math.cos(part * 42), s = now.getSeconds() - 1 + tick, m = now.getMinutes() + Math.max(0, s) / 60, h = now.getHours() % 12 + m / 60, turn = -(now.getMinutes() * 60 + s) * Math.PI * 2 / 240, full = Math.PI * 2;
   return { gears: wheels.flatMap(w => [w.x, w.y, w.n, (turn * w.k + w.f) % full]), hands: [h / 12 * full, m / 60 * full, s / 60 * full], dial: trs.prop('dial', true) ? 1 : 0, gold: trs.light(trs.prop('color', '#e8b25c')), plate: trs.light(trs.prop('color2', '#3a2c2a')) };
-}, { bloom: .5, vignette: .3, maxPixels: 1500000, fps: 30 });
+}, { bloom: .5, vignette: .3, maxPixels: 1600000, fps: 30 });
 </script>
 </body>
 </html>

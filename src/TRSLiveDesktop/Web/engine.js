@@ -166,16 +166,16 @@
     struct Hit { vec3 p, n; float t, id, lit, open; };
     Hit look(vec3 o, vec3 d, vec3 l, vec2 span, int steps, vec2 lamp, float reach) {
       Hit h; h.t = span.x; h.id = -1.; h.lit = 1.; h.open = 1.; h.n = vec3(0.); h.p = o; int phase = 0, k = 0; float s = .03, w = 1., v = 0.; vec3 q = o + d * h.t, e = vec3(0.);
-      for (int i = 0; i < steps + 30; i++) {
+      for (int i = 0; i < steps + 56; i++) {
         vec2 m = map(q);
         if (phase == 0) {
-          if (m.x < .0006 * h.t) { h.id = m.y; h.p = q; phase = 1; }
+          if (m.x < (i < steps ? .0006 : .004) * h.t && m.y > -1.5) { h.id = m.y; h.p = q; phase = 1; }
           else { h.t += m.x; if (h.t > span.y || i > steps) { h.t = span.y; h.p = o + d * span.y; break; } q = o + d * h.t; continue; }
         } else if (phase == 1) { h.n += e * m.x; k++; if (k == 4) { h.n = normalize(h.n); phase = 2; k = 0; if (reach <= 0.) break; } }
         else if (phase == 2) {
           if (m.y > -1.5) v += (reach * (.12 + .88 * float(k) / 3.) - m.x) * w; w *= .62; k++;
           if (k == 4) { h.open = clamp(1. - v * 1.15 / reach, 0., 1.); phase = 3; if (dot(h.n, l) <= 0.) { h.lit = 0.; break; } if (lamp.x <= 0.) break; }
-        } else { if (m.y > -1.5) h.lit = min(h.lit, lamp.y * m.x / s); s += clamp(m.x * .8, lamp.x * .012, lamp.x * .085); if (h.lit < .004 || s > lamp.x) break; }
+        } else { if (m.y > -1.5) h.lit = min(h.lit, lamp.y * m.x / s); s += clamp(m.x * .8, lamp.x * .010, lamp.x * lamp.y * .0062); if (h.lit < .004 || s > lamp.x) break; }
         if (phase == 1) { e = .5773 * (2. * vec3(((k + 3) >> 1) & 1, (k >> 1) & 1, k & 1) - 1.); q = h.p + e * .0016; }
         else if (phase == 2) q = h.p + h.n * reach * (.12 + .88 * float(k) / 3.);
         else q = h.p + h.n * .008 + l * s;
