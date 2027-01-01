@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Helix</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0a0a12;cursor:none;font-family:Bahnschrift,"Segoe UI",sans-serif;color:#f8f1ee}
+</style>
+</head>
+<body>
+<script>
+const look = { x: 0, y: 0, tx: 0, ty: 0 };
+trs.on('mouse', m => { look.tx = m.x - .5; look.ty = m.y - .5; });
+
+const view = trs.space({ fov: 44 }), COUNT = 84, bars = new Float32Array((COUNT * 2 + 160) * 13), gems = new Float32Array(COUNT * 2 * 13), push = new Float32Array(COUNT), dust = Array.from({ length: 160 }, () => [(Math.random() - .5) * 40, (Math.random() - .5) * 20, -14 + Math.random() * 18, .02 + Math.random() * .05]); let beat = 0, spin = 0;
+trs.loop((delta, time) => {
+  const follow = Math.min(1, delta * 3), bands = trs.audio.bands, quiet = !bands.some(v => v > 0); look.x += (look.tx - look.x) * follow; look.y += (look.ty - look.y) * follow; beat += (trs.audio.bass - beat) * Math.min(1, delta * 9);
+  const a = trs.unit(trs.prop('color', '#ff4d4d')), b = trs.unit(trs.prop('color2', '#4aa8ff')); spin += delta * (.55 + beat * 1.1);
+  view.eye = [-6 + look.x * 9, 3.2 - look.y * 7, 11]; view.look = [0, 0, 0];
+  view.begin({ back: trs.prop('background', '#0a0a12'), shine: trs.mix(trs.prop('color', '#ff4d4d'), trs.prop('color2', '#4aa8ff'), .5 + Math.sin(time * .3) * .5), strength: .3 + beat * .3, sun: [.5, .5], spread: 2.6, fog: .022, lamp: [-.3, .8, .9], gloss: .9 });
+  let n = 0, g = 0;
+  for (let i = 0; i < COUNT; i++) {
+    const x = (i - COUNT / 2 + .5) * .44, t = spin + i * .26, v = quiet ? .2 + .2 * Math.sin(time * 1.3 + i * .35) : bands[Math.min(63, Math.abs(i - COUNT / 2 + .5) * 1.4 | 0)]; push[i] += (v - push[i]) * Math.min(1, delta * 12);
+    const R = 2.1 + push[i] * 1.5, c = Math.cos(t), s = Math.sin(t), y = Math.sin(x * .25 + time * .5) * .7, size = .36 + push[i] * .3;
+    for (const [side, tint] of [[1, a], [-1, b]]) { view.put(gems, g++, x, y + c * R * side, s * R * side, size, size, size, t, time + i, 0, ...tint, .25 + push[i]); view.put(bars, n++, x, y + c * R * side / 2, s * R * side / 2, .09 + push[i] * .1, R, .09 + push[i] * .1, t, 0, 0, tint[0] * .7, tint[1] * .7, tint[2] * .7, push[i] * 1.1); }
+  }
+  for (const [x, y, z, s] of dust) view.put(bars, n++, x, y + Math.sin(time * .4 + x) * .3, z, s, s, s, time, x, 0, .9, .9, 1, .6);
+  view.draw('box', bars, n); view.draw('crystal', gems, g);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Kassette</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#140c10;cursor:none;font-family:Bahnschrift,"Segoe UI",sans-serif;color:#f8f1ee}
+  body{--tone:#ff6a4a;background:radial-gradient(80vw 90vh at 50% 42%,color-mix(in srgb,var(--tone) 52%,#1a0f14),#0f090c 80%)}
+  #grid{position:fixed;left:-50vw;right:-50vw;bottom:0;height:46vh;transform-origin:50% 100%;transform:perspective(60vh) rotateX(58deg);background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--tone) 60%,transparent) 0 .25vh,transparent .25vh 9vh),repeating-linear-gradient(0deg,color-mix(in srgb,var(--tone) 60%,transparent) 0 .25vh,transparent .25vh 9vh);opacity:.35;mask-image:linear-gradient(0deg,#000,transparent)}
+  #room{position:fixed;inset:0;perspective:150vh}
+  #tape{position:absolute;left:50%;top:calc(47% - var(--safe-bottom,0px)/2);width:94vh;height:60vh;margin:-30vh 0 0 -47vh;transform-style:preserve-3d;will-change:transform}
+  #tape>*{position:absolute}
+  .slab{inset:0;border-radius:2.4vh;background:color-mix(in srgb,var(--tone) 22%,#120d0f)}
+  #face{inset:0;border-radius:2.4vh;background:linear-gradient(160deg,color-mix(in srgb,var(--tone) 34%,#2b2226),#1c1518);box-shadow:inset 0 0 0 .3vh #ffffff24}
+  #back{inset:0;border-radius:2.4vh;background:linear-gradient(200deg,#33282c,#171113)}
+  .screw{width:2.2vh;height:2.2vh;border-radius:50%;background:linear-gradient(45deg,#8d8683 44%,#3a3432 45% 55%,#c9c3bf 56%)}
+  #label{left:6vh;right:6vh;top:4.5vh;height:40vh;border-radius:1.2vh;background:linear-gradient(#f5ebdc 0 15.4vh,var(--tone) 15.4vh 18vh,color-mix(in srgb,var(--tone) 70%,#fff) 18vh 20.4vh,color-mix(in srgb,var(--tone) 55%,#000) 20.4vh 22.8vh,#f5ebdc 22.8vh);color:#2a1d1f;overflow:hidden}
+  #title{position:absolute;left:3vh;right:3vh;top:1.4vh;font:700 6vh/1.25 "Ink Free","Segoe Script",cursive;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #artist{position:absolute;left:3vh;right:3vh;top:9vh;font:600 3.6vh/1.3 "Ink Free","Segoe Script",cursive;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
+  #label span{position:absolute;right:3vh;bottom:1vh;font:600 2.6vh Bahnschrift}#label span+span{right:auto;left:3vh}
+  #window{left:20vh;right:20vh;top:21vh;height:18vh;border-radius:9vh;background:#171012;overflow:hidden;box-shadow:inset 0 .6vh 1.8vh #000,0 0 0 .5vh #0005}
+  .roll{position:absolute;top:50%;width:42vh;height:42vh;margin:-21vh;border-radius:50%;background:repeating-radial-gradient(circle,#3a2521 0 .22vh,#4b322c .3vh .44vh);will-change:transform}
+  .reel{top:30vh;width:11vh;height:11vh;margin:-5.5vh;border-radius:50%;background:radial-gradient(circle,#120c0e 0 26%,transparent 27%),repeating-conic-gradient(#f7f0e8 0 24deg,#b9afa6 24deg 60deg);box-shadow:0 0 0 .5vh #0006;will-change:transform}
+  #foot{left:20vh;right:20vh;bottom:0;height:11vh;background:linear-gradient(#3a2e32,#221a1d);clip-path:polygon(6% 0,94% 0,100% 100%,0 100%)}
+  #foot::before,#foot::after{content:"";position:absolute;top:4.5vh;width:3vh;height:3vh;border-radius:50%;background:#0c0809}#foot::before{left:12vh}#foot::after{right:12vh}
+</style>
+</head>
+<body>
+<div id="grid"></div><div id="room"><div id="tape"><div id="back"></div><div id="slabs"></div><div id="face"></div><div id="label"><div id="title"></div><div id="artist"></div><span id="rest"></span><span>A</span></div><div id="window"><div id="left" class="roll" style="left:9vh"></div><div id="right" class="roll" style="left:45vh"></div></div><div id="foot"></div></div></div>
+<script>
+const look = { x: 0, y: 0, tx: 0, ty: 0 };
+trs.on('mouse', m => { look.tx = m.x - .5; look.ty = m.y - .5; });
+
+const $ = id => document.getElementById(id), tape = $('tape'), reels = []; let song = null, since = 0, key = null, tone = '#ff6a4a', hue = tone, shown = '', beat = 0, flip = 0, spin = 0, pace = 0, rest = '';
+$('slabs').remove(); for (let i = 0; i < 9; i++) { const slab = document.createElement('div'); slab.className = 'slab'; slab.style.transform = `translateZ(${-3.2 + i * .8}vh)`; tape.prepend(slab); }
+$('back').style.transform = 'translateZ(-3.6vh) rotateY(180deg)'; for (const [id, z] of [['face', 3.5], ['label', 3.7], ['window', 3.9], ['foot', 4.4]]) $(id).style.transform = `translateZ(${z}vh)`;
+for (const x of [29, 65]) { const reel = document.createElement('div'); reel.className = 'reel'; reel.style.left = x + 'vh'; tape.append(reel); reels.push(reel); }
+for (const [x, y] of [[2, 2], [89.8, 2], [2, 55.8], [89.8, 55.8]]) { const screw = document.createElement('div'); screw.className = 'screw'; screw.style.cssText = `left:${x}vh;top:${y}vh;transform:translateZ(3.8vh)`; tape.append(screw); }
+const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function write() { $('title').textContent = song ? song.title || 'Unbekanntes Lied' : 'Leere Kassette'; $('artist').textContent = song ? song.artist || '' : 'Starte ein Lied'; }
+function change(next) { song = next; since = performance.now(); const now = trs.songKey(song); if (now === key) return; const first = key === null; key = now; tone = trs.tone(song, '#ff6a4a'); if (first) write(); else flip = 1; }
+change(trs.media); trs.on('media', change);
+trs.loop((delta, time) => {
+  const follow = Math.min(1, delta * 3), on = trs.prop('mouse', true), playing = !!song && song.playing; look.x += ((on ? look.tx : 0) - look.x) * follow; look.y += ((on ? look.ty : 0) - look.y) * follow; beat += (trs.audio.bass - beat) * Math.min(1, delta * 9);
+  if (flip > 0) { const before = flip; flip = Math.max(0, flip - delta * .8); if (before > .5 && flip <= .5) write(); }
+  const goal = trs.prop('auto', true) ? tone : trs.prop('color', '#ff6a4a'); hue = trs.mix(hue, goal, Math.min(1, delta * 5)); if (trs.mix(hue, goal, .5) === hue) hue = goal; if (hue !== shown) document.body.style.setProperty('--tone', shown = hue);
+  pace += ((playing ? 1 : 0) - pace) * Math.min(1, delta * 2); const at = song ? song.position + (playing ? (performance.now() - since) / 1000 : 0) : 0, share = song && song.duration > 0 ? Math.min(1, at / song.duration) : .25, l = Math.sqrt(1 - share * .9), r = Math.sqrt(.1 + share * .9);
+  spin += delta * pace * 120; $('left').style.transform = `scale(${l * .78})`; $('right').style.transform = `scale(${r * .78})`; reels[0].style.transform = `translateZ(4.3vh) rotate(${-spin / l * .7}deg)`; reels[1].style.transform = `translateZ(4.3vh) rotate(${-spin / r * .7}deg)`;
+  const left = song && song.duration > 0 ? '-' + clock(Math.max(0, song.duration - at)) : ''; if (left !== rest) $('rest').textContent = rest = left;
+  const e = flip * flip * (3 - 2 * flip); tape.style.transform = `translateY(${Math.sin(time * .8) * 1.4}vh) rotateX(${10 + Math.sin(time * .43) * 4 - look.y * 26}deg) rotateY(${-16 + Math.sin(time * .31) * 9 + look.x * 40 + e * 360}deg) rotateZ(${-3 + Math.sin(time * .37) * 1.5}deg) scale(${1 + beat * .03})`;
+});
+</script>
+</body>
+</html>

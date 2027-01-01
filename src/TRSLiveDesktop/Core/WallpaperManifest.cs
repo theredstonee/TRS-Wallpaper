@@ -82,10 +82,10 @@ public sealed class WallpaperManifest
         return values;
     }
 
-    public string RelativeUrl(int fps)
+    public string RelativeUrl(int fps, JsonObject? safe = null)
     {
         var file = string.Join('/', File.Split('/', '\\').Select(Uri.EscapeDataString));
-        var start = new JsonObject { ["fps"] = fps, ["props"] = EffectiveValues() };
+        var start = new JsonObject { ["fps"] = fps, ["props"] = EffectiveValues(), ["safe"] = safe?.DeepClone() };
         var changed = new DirectoryInfo(FolderPath).EnumerateFiles().Select(f => f.LastWriteTimeUtc.Ticks).DefaultIfEmpty().Max();
         return $"{file}?w={Uri.EscapeDataString(Id)}&v={changed:x}#trs={Uri.EscapeDataString(start.ToJsonString())}";
     }

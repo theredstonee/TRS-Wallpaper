@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Klangkugel</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d080d;cursor:none;font-family:Bahnschrift,"Segoe UI",sans-serif;color:#f8f1ee}
+</style>
+</head>
+<body>
+<script>
+const look = { x: 0, y: 0, tx: 0, ty: 0 };
+trs.on('mouse', m => { look.tx = m.x - .5; look.ty = m.y - .5; });
+
+const view = trs.space({ fov: 42 }), N = 900, data = new Float32Array((N + 200) * 13), push = new Float32Array(N), pins = Array.from({ length: N }, (_, i) => { const y = 1 - (i + .5) / N * 2, a = i * 2.399963; return { y, a, lat: Math.asin(y), flat: Math.sqrt(1 - y * y), band: Math.min(63, (1 - Math.abs(y)) * 30 + (Math.sin(i * 12.9898) * .5 + .5) * 22 | 0) }; }), stars = Array.from({ length: 200 }, () => [(Math.random() - .5) * 60, (Math.random() - .5) * 34, -12 - Math.random() * 22, .03 + Math.random() * .07]);
+let beat = 0, spin = 0;
+trs.loop((delta, time) => {
+  const follow = Math.min(1, delta * 3), bands = trs.audio.bands, quiet = !bands.some(v => v > 0); look.x += (look.tx - look.x) * follow; look.y += (look.ty - look.y) * follow; beat += (trs.audio.bass - beat) * Math.min(1, delta * 9);
+  const a = trs.unit(trs.prop('color', '#7a1030')), b = trs.unit(trs.prop('color2', '#ff8a4c')), reach = trs.prop('reach', 100) / 100; spin += delta * (.16 + beat * .5);
+  view.eye = [look.x * 7, 1.6 - look.y * 6, 11.5]; view.look = [0, .25, 0];
+  view.begin({ back: trs.prop('background', '#0d080d'), shine: trs.prop('color2', '#ff8a4c'), strength: .28 + beat * .4, sun: [.5, .5], spread: 4.5, fog: .008, lamp: [-.5, .8, .8], gloss: .6 });
+  let n = 0; const R = 1.9 + beat * .25;
+  for (let i = 0; i < N; i++) {
+    const p = pins[i], v = quiet ? .16 + .16 * Math.sin(time * 1.6 + p.y * 6 + Math.sin(p.a + time * .4)) : bands[p.band]; push[i] += (v - push[i]) * Math.min(1, delta * 14);
+    const h = .35 + push[i] * 2.3 * reach, at = R + h / 2, lon = p.a + spin, m = Math.min(1, push[i] * 1.25), s = .15;
+    view.put(data, n++, p.flat * Math.sin(lon) * at, p.y * at + .25, p.flat * Math.cos(lon) * at, s, s, h, -p.lat, lon, 0, a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m, a[2] + (b[2] - a[2]) * m, .08 + push[i] * .8);
+  }
+  for (const [x, y, z, s] of stars) view.put(data, n++, x, y, z, s, s, s, time * .3, x, 0, 1, .85, .8, .5);
+  view.draw('box', data, n);
+});
+</script>
+</body>
+</html>

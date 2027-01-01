@@ -4,6 +4,9 @@
 
 **Neu**
 - Drei Wallpaper für dein laufendes Lied: Pixelcover, Plattenspieler und Laufschrift. Dazu Skyline und Würfelwand in 3D.
+- Noch mehr Musik: Bühne mit Lasern und Publikum, Kassette, Klangkugel, Helix und Taktleiste, deren Balken direkt aus der Taskleiste wachsen.
+- Noch mehr 3D: Galaxie und Domino. Damit sind es 35 Wallpaper.
+- Die Wallpaper kennen jetzt die Taskleiste. Texte, Cover und Balken stehen darüber, auch wenn du sie ausblendest oder verschiebst. Der Ersteller zeigt sie beim Bauen an.
 - Musik anhalten, vor und zurück: oben in der App und im Menü neben der Uhr. Funktioniert mit Spotify und anderen Playern.
 - Sieben weitere Wechsel-Animationen: Umblättern, Kugel, Umkippen, Lamellen, Verbrennen, Strudel und Schmelzen. Die App wählt passend zum Wallpaper, oder du legst für jedes Wallpaper fest, wie es kommt und geht.
 - Ersteller: Cover, Liedtext, Fortschritt und 3D-Körper als neue Ebenen. Bilder und Cover gibt es auch als drehenden Würfel.

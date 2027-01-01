@@ -74,8 +74,8 @@ trs.loop((delta, time) => {
   $('line').hidden = !song || !(song.duration > 0); if (song && song.duration > 0) { $('done').style.transform = `scaleX(${at / song.duration})`; if (second !== Math.floor(at)) { second = Math.floor(at); $('now').textContent = clock(at); } if ($('end').textContent !== clock(song.duration)) $('end').textContent = clock(song.duration); }
   ctx.clearRect(0, 0, W, H);
   if (!trs.prop('bars', true)) return;
-  const bands = trs.audio.bands, quiet = !bands.some(v => v > 0), slot = W / 64, fill = ctx.createLinearGradient(0, H, 0, H * .72); fill.addColorStop(0, trs.rgba(hue, .85)); fill.addColorStop(1, trs.rgba(hue, .12)); ctx.fillStyle = fill;
-  for (let i = 0; i < 64; i++) { const v = quiet ? .03 + .03 * Math.sin(time * 1.4 + i * .3) ** 2 : bands[i]; wave[i] += (v - wave[i]) * Math.min(1, delta * 18); const h = wave[i] * H * .26 + 3; ctx.fillRect(i * slot + slot * .2, H - h, slot * .6, h); }
+  const bands = trs.audio.bands, quiet = !bands.some(v => v > 0), slot = W / 64, base = H - trs.safe.bottom, fill = ctx.createLinearGradient(0, base, 0, H * .72); fill.addColorStop(0, trs.rgba(hue, .85)); fill.addColorStop(1, trs.rgba(hue, .12)); ctx.fillStyle = fill;
+  for (let i = 0; i < 64; i++) { const v = quiet ? .03 + .03 * Math.sin(time * 1.4 + i * .3) ** 2 : bands[i]; wave[i] += (v - wave[i]) * Math.min(1, delta * 18); const h = wave[i] * H * .26 + 3; ctx.fillRect(i * slot + slot * .2, base - h, slot * .6, h); }
 });
 </script>
 </body>

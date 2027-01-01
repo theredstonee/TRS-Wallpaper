@@ -1,0 +1,49 @@
+{
+  "title": "TRS Bühne",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Ein Konzert in 3D: Das Cover leuchtet auf der LED-Wand, Laser schwenken und das Publikum springt im Takt. Funktioniert mit Spotify und anderen Playern.",
+  "author": "TheRedStonee",
+  "tags": [
+    "3d",
+    "musik",
+    "interaktiv"
+  ],
+  "mouse": true,
+  "audio": true,
+  "media": true,
+  "transition": "fall",
+  "properties": [
+    {
+      "key": "auto",
+      "label": "Farben aus dem Cover",
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "color",
+      "label": "Eigene Farbe",
+      "type": "color",
+      "value": "#ff3f5e"
+    },
+    {
+      "key": "color2",
+      "label": "Laserfarbe",
+      "type": "color",
+      "value": "#4fd8ff"
+    },
+    {
+      "key": "crowd",
+      "label": "Publikum",
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "text",
+      "label": "Titel zeigen",
+      "type": "toggle",
+      "value": true
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Bühne</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#08060b;cursor:none;font-family:Bahnschrift,"Segoe UI",sans-serif;color:#f8f1ee}
+  #text{position:fixed;left:calc(5vw + var(--safe-left,0px));bottom:calc(5vh + var(--safe-bottom,0px));max-width:46vw;text-shadow:0 .2vh 2vh #000c}
+  #title{font-size:clamp(20px,4.4vh,66px);font-weight:600;line-height:1.1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:.1em}
+  #artist{font-size:clamp(14px,2.4vh,36px);opacity:.78;margin-top:.4vh}
+</style>
+</head>
+<body>
+<div id="text"><div id="title"></div><div id="artist"></div></div>
+<script>
+const look = { x: 0, y: 0, tx: 0, ty: 0 };
+trs.on('mouse', m => { look.tx = m.x - .5; look.ty = m.y - .5; });
+
+const $ = id => document.getElementById(id), view = trs.space({ fov: 46 }), N = 30, LED = N * N, data = new Float32Array(2600 * 13), led = new Float32Array(LED * 3), chance = Float32Array.from({ length: 200 }, Math.random);
+let key = null, pixels = null, tone = '#ff3f5e', hue = tone, beat = 0, since = 9, leap = 0;
+async function change(song) {
+  const next = trs.songKey(song);
+  if (next === key) return;
+  key = next; since = 0; tone = trs.tone(song, '#ff3f5e');
+  $('title').textContent = song ? song.title || '' : 'Starte ein Lied'; $('artist').textContent = song ? song.artist || '' : 'Spotify, Browser oder ein anderer Player';
+  const found = await trs.pixels(song, N).catch(() => null); if (key === next) pixels = found;
+}
+change(trs.media); trs.on('media', change);
+trs.loop((delta, time) => {
+  const follow = Math.min(1, delta * 3), bands = trs.audio.bands, quiet = !bands.some(v => v > 0); look.x += (look.tx - look.x) * follow; look.y += (look.ty - look.y) * follow; beat += (trs.audio.bass - beat) * Math.min(1, delta * 9);
+  since += delta; leap += delta * (2.6 + beat * 3); $('text').hidden = !trs.prop('text', true);
+  hue = trs.mix(hue, trs.prop('auto', true) ? tone : trs.prop('color', '#ff3f5e'), Math.min(1, delta * 4)); const a = trs.unit(hue), b = trs.unit(trs.prop('color2', '#4fd8ff')); let n = 0;
+  view.eye = [Math.sin(time * .17) * 3 + look.x * 7, 3 - look.y * 2.4 + Math.sin(time * .23) * .4, 14.5]; view.look = [look.x * 1.5, 4.1, -7];
+  view.begin({ back: '#08060b', shine: hue, strength: .35 + beat * .5, sun: [.5, .55], spread: 3, fog: .012, lamp: [0, .5, 1], gloss: .5 });
+  for (let i = 0; i < LED; i++) {
+    const c = i % N, r = i / N | 0, o = i * 3, wave = .5 + .5 * Math.sin(c * .35 + Math.sin(r * .3 + time) * 2 + time * 1.4), on = since * 34 > Math.hypot(c - N / 2, r - N / 2) * 1.4 + chance[i % 200] * 5;
+    for (let k = 0; k < 3; k++) { const goal = !on ? 0 : pixels ? (pixels[i * 4 + k] / 255) ** 1.3 : a[k] * wave * .8 + .02; led[o + k] += (goal - led[o + k]) * Math.min(1, delta * 14); }
+    view.put(data, n++, (c - N / 2 + .5) * .3, 9.5 - r * .3, -9, .27, .27, .2, 0, 0, 0, led[o], led[o + 1], led[o + 2], .75 + beat * .5);
+  }
+  for (const side of [-1, 1]) for (let i = 0; i < 9; i++) {
+    const v = quiet ? .25 + .2 * Math.sin(time * 1.5 + i) : bands[i * 5], lit = Math.round(v * 14); for (let s = 0; s < 14; s++) { const m = s / 14, on = s <= lit; view.put(data, n++, side * (5.6 + i * .62), .7 + s * .62, -8.6 + i * .32, .5, .5, .3, 0, side * -.45, 0, on ? a[0] + (b[0] - a[0]) * m : .05, on ? a[1] + (b[1] - a[1]) * m : .045, on ? a[2] + (b[2] - a[2]) * m : .06, on ? 1 : 0); }
+  }
+  for (let i = 0; i < 168; i++) { const c = i % 21, r = i / 21 | 0, v = bands[Math.min(63, Math.hypot(c - 10, r * 1.5) * 4 | 0)] || 0, glow = v * .9 + .04; view.put(data, n++, (c - 10) * 1.08, -.1, -7.6 + r * 1.08, 1.02, .3 + v * .3, 1.02, 0, 0, 0, a[0] * glow + .03, a[1] * glow + .025, a[2] * glow + .035, v * .8); }
+  view.put(data, n++, 0, 11, -6, 24, .25, .25, 0, 0, 0, .1, .1, .12, 0);
+  for (let i = 0; i < 14; i++) { const x = (i - 6.5) * 1.7, az = Math.sin(time * .9 + i * .55) * .55 * (i % 2 ? 1 : -1), ax = -.5 + Math.sin(time * .6 + i) * .4, long = 17, on = (i + Math.floor(time * 1.5)) % 3 || beat > .45 ? 1 : .12, t = i % 2 ? a : b, w = .035 + beat * .03; view.put(data, n++, x, 11, -6, .4, .5, .4, ax, 0, az, .12, .12, .14, .2); view.put(data, n++, x + Math.sin(az) * Math.cos(ax) * long / 2, 11 - Math.cos(az) * Math.cos(ax) * long / 2, -6 - Math.sin(ax) * long / 2, w, long, w, ax, 0, az, t[0] * on, t[1] * on, t[2] * on, 1.3 * on); }
+  if (trs.prop('crowd', true)) for (let i = 0; i < 96; i++) {
+    const r = i / 32 | 0, c = i % 32, j = chance[i], x = (c - 15.5) * .84 + j * .4, z = 4 + r * 1.5 + j * .5, hop = Math.max(0, Math.sin(leap * 2 + j * 1.4 + (i % 5) * .2)) * (.1 + beat * .75), y = -1.9 + r * .05 + hop + j * .3, up = j > .45 ? .25 + hop * 1.2 : -.5;
+    view.put(data, n++, x, y + .9, z, .48, 1.5, .34, 0, 0, 0, .02, .016, .026, 0); view.put(data, n++, x, y + 1.95, z, .32, .36, .32, 0, 0, 0, .026, .02, .032, 0);
+    for (const s of [-1, 1]) view.put(data, n++, x + s * .32, y + 1.5 + up * .5, z, .11, .85, .11, 0, 0, -s * (.25 + j * .2), .022, .018, .028, 0);
+  }
+  view.draw('box', data, n);
+});
+</script>
+</body>
+</html>

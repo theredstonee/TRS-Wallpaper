@@ -1,7 +1,7 @@
 # TRS Live Desktop
 
 Animierte Hintergründe für Windows im **TheRedStonee**-Design: dunkel, rot und hinter deinen
-Desktop-Icons. Mit 28 Wallpapern, eigenem Ersteller und einem eigenen Bild für jeden Monitor.
+Desktop-Icons. Mit 35 Wallpapern, eigenem Ersteller und einem eigenen Bild für jeden Monitor.
 
 ![TRS Crystals](wallpapers/trs-crystals/preview.png)
 
@@ -33,6 +33,7 @@ Wallpaper, Einstellungen und Autostart.
 - Musik anhalten und weiterschalten, direkt in der App oder über das Symbol im Infobereich
 - Neun Wechsel-Animationen auf dem Monitor, auf Wunsch für jedes Wallpaper eine eigene
 - Teilen als `.trswall`-Datei
+- Texte und Musikbalken bleiben über der Taskleiste, auf jedem Monitor
 - Wählbare Bildrate
 - Pause, sobald eine Vollbild-App läuft
 - Symbol im Infobereich und Start mit Windows
@@ -49,6 +50,13 @@ Wallpaper, Einstellungen und Autostart.
 | TRS Pixelcover | Das Cover aus fast 2000 Würfeln |
 | TRS Plattenspieler | Das Lied als Schallplatte, die Nadel zeigt den Fortschritt |
 | TRS Laufschrift | Titel und Künstler als 3D-Buchstabenwand |
+| TRS Bühne | 3D-Konzert mit Cover auf der LED-Wand, Lasern und Publikum |
+| TRS Kassette | Das Lied auf einer 3D-Kassette, das Band wandert mit |
+| TRS Taktleiste | Musikbalken wachsen aus der Taskleiste, mit Liedfortschritt |
+| TRS Klangkugel | Kugel aus Stäben, die mit der Musik herausschießen |
+| TRS Helix | Leuchtende Doppelhelix im Takt |
+| TRS Galaxie | 3D-Spiralgalaxie aus tausenden Sternen |
+| TRS Domino | Dominospirale, die immer wieder umfällt |
 | TRS Skyline | Flug durch eine Neonstadt im Takt |
 | TRS Würfelwand | Würfel, die unter der Maus rollen |
 | TRS Soundscape | 3D-Stadt aus deiner Musik |
@@ -106,6 +114,7 @@ trs.loop((delta, time) => {
 });
 trs.on('stats', s => console.log(s.cpu, s.ram));   // mit "liveStats": true
 trs.on('mouse', m => console.log(m.x, m.y));       // mit "mouse": true, Werte 0 bis 1
+console.log(trs.safe.bottom);                      // Höhe der Taskleiste in Pixeln, in CSS: var(--safe-bottom)
 ```
 
 Arten für `properties`: `color`, `range`, `text`, `toggle`, `select` und `image`.

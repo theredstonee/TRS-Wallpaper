@@ -4,7 +4,7 @@
   const framed = window.top !== window;
   const bridge = window.chrome && window.chrome.webview;
   const listeners = {};
-  const state = { fps: 60, paused: false, props: {}, audio: { bands: new Array(64).fill(0), bass: 0, level: 0 }, stats: null, media: null };
+  const state = { fps: 60, paused: false, props: {}, audio: { bands: new Array(64).fill(0), bass: 0, level: 0 }, stats: null, media: null, safe: { top: 0, bottom: 0, left: 0, right: 0 } };
 
   // Startwerte
   const hash = location.hash.match(/trs=([^&]+)/);
@@ -13,12 +13,21 @@
       const start = JSON.parse(decodeURIComponent(hash[1]));
       if (start.fps != null) state.fps = start.fps;
       Object.assign(state.props, start.props);
+      Object.assign(state.safe, start.safe);
     } catch { }
   }
 
   const emit = (type, value) => (listeners[type] || []).forEach(fn => {
     try { fn(value); } catch (error) { console.error(error); }
   });
+
+  // Taskleiste
+  function markSafe() {
+    if (!document.documentElement) return;
+    for (const side in state.safe) document.documentElement.style.setProperty('--safe-' + side, state.safe[side] * 100 + (side === 'top' || side === 'bottom' ? 'vh' : 'vw'));
+  }
+  if (document.documentElement) markSafe();
+  addEventListener('DOMContentLoaded', markSafe);
 
   // Bildrate
   const nativeFrame = window.requestAnimationFrame.bind(window);
@@ -79,6 +88,7 @@
       case 'config': if (message.fps != null) state.fps = message.fps; break;
       case 'props': Object.assign(state.props, message.values); emit('props', state.props); break;
       case 'audio': Object.assign(state.audio, message.data); emit('audio', state.audio); break;
+      case 'safe': Object.assign(state.safe, message.data); markSafe(); emit('safe', state.safe); break;
       case 'stats': state.stats = message.data; emit('stats', message.data); break;
       case 'media': state.media = message.data; emit('media', message.data); break;
       case 'mouse': emit('mouse', { ...message, x: near(message.x), y: near(message.y) }); break;
@@ -100,6 +110,7 @@
     get audio() { return state.audio; },
     get stats() { return state.stats; },
     get media() { return state.media; },
+    get safe() { const s = state.safe; return { top: s.top * innerHeight, bottom: s.bottom * innerHeight, left: s.left * innerWidth, right: s.right * innerWidth }; },
     get paused() { return state.paused; },
     on(type, fn) { (listeners[type] ||= []).push(fn); return () => { listeners[type] = listeners[type].filter(f => f !== fn); }; },
     receive,
@@ -297,6 +308,22 @@
       return view;
     },
 
+    cover: song => song && typeof song.cover === 'string' && song.cover.startsWith('data:image/jpeg;base64,') ? song.cover : '',
+    tone: (song, fallback) => song && /^#[0-9a-f]{6}$/i.test(song.tone || '') ? song.tone : fallback,
+    songKey: song => song ? `${song.title}\n${song.artist}\n${(song.cover || '').length}` : '',
+    async pixels(song, size) {
+      const source = trs.cover(song);
+      if (!source) return null;
+      const image = new Image();
+      image.src = source;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = size;
+      const g = canvas.getContext('2d', { willReadFrequently: true });
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(image, 0, 0, size, size);
+      return g.getImageData(0, 0, size, size).data;
+    },
     rgb: channels,
     unit: hex => channels(hex).map(c => c / 255),
     rgba: (hex, alpha) => `rgba(${channels(hex).join(',')},${alpha})`,

@@ -215,6 +215,8 @@ summary::marker { color: var(--redstone); }
 .canvas-area { position: relative; overflow: hidden; background: #171213; display: grid; place-items: center; }
 .paper { position: relative; overflow: hidden; background: #000; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
 .overlay { position: absolute; z-index: 9; pointer-events: none; }
+.bars { z-index: 8; }
+.taskbar { position: absolute; left: 0; right: 0; bottom: 0; display: grid; place-items: center; overflow: hidden; font-size: 11px; color: #fffc; background: rgba(20, 16, 17, .55); box-shadow: inset 0 1px rgba(255, 255, 255, .25); }
 .frame { position: absolute; left: 0; top: 0; outline: 2px solid var(--ember); pointer-events: none; }
 .handle { position: absolute; width: 12px; height: 12px; margin: -6px; background: var(--chalk); box-shadow: 0 0 0 1.5px #2a1a1a; pointer-events: auto; }
 .handle.turn { border-radius: 50%; background: var(--ember); cursor: grab; }

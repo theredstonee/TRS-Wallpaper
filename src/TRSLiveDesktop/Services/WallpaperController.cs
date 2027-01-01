@@ -207,6 +207,7 @@ public sealed class WallpaperController : IDisposable
             if (!TestMode.Active) host.AttachToDesktop(_layer);
             await host.InitializeAsync();
             host.SetMuted(_settings.Current.Muted);
+            host.SetSafeArea(monitor.SafeArea());
             host.LoadWallpaper(manifest, _settings.Current.Fps);
             RuntimeMissing = false;
         }
@@ -264,7 +265,11 @@ public sealed class WallpaperController : IDisposable
         }
         _mismatchSeen = false;
 
-        foreach (var slot in _slots) slot.Host.ReassertZOrder();
+        foreach (var slot in _slots)
+        {
+            slot.Host.ReassertZOrder();
+            slot.Host.SetSafeArea(slot.Monitor.SafeArea());
+        }
 
         var covered = _settings.Current.PauseOnFullscreen ? FullscreenDetector.FindFullscreenMonitor() : null;
         foreach (var slot in _slots) slot.Host.SetPaused(covered is not null, slot.Monitor.Bounds == covered);

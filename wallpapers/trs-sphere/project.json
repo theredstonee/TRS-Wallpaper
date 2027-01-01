@@ -1,0 +1,54 @@
+{
+  "title": "TRS Klangkugel",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Eine Kugel aus hunderten Stäben, die mit jedem Ton nach außen schießen.",
+  "author": "TheRedStonee",
+  "tags": [
+    "3d",
+    "musik",
+    "interaktiv"
+  ],
+  "mouse": true,
+  "audio": true,
+  "transition": "ball",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Farbe innen",
+      "type": "color",
+      "value": "#7a1030"
+    },
+    {
+      "key": "color2",
+      "label": "Farbe außen",
+      "type": "color",
+      "value": "#ff8a4c"
+    },
+    {
+      "key": "background",
+      "label": "Hintergrund",
+      "type": "color",
+      "value": "#0d080d"
+    },
+    {
+      "key": "reach",
+      "label": "Ausschlag",
+      "type": "range",
+      "min": 20,
+      "max": 200,
+      "value": 100,
+      "unit": "%"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

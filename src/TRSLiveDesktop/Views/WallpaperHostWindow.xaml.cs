@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Interop;
 using Microsoft.Web.WebView2.Core;
@@ -24,6 +25,7 @@ public partial class WallpaperHostWindow : Window
     public IntPtr Handle { get; private set; }
     public System.Drawing.Rectangle ScreenBounds => _bounds;
     public WallpaperManifest? Manifest { get; private set; }
+    public JsonObject? SafeArea { get; private set; }
     public bool Broken { get; private set; }
     public bool Paused => _paused;
 
@@ -124,7 +126,7 @@ public partial class WallpaperHostWindow : Window
         var core = Web.CoreWebView2;
         if (core.IsSuspended) core.Resume();
         // Gleiche Adresse mit neuem Hash lädt nicht neu
-        var address = $"https://{VirtualHost}/{manifest.RelativeUrl(fps).Replace("#", $"&r={Environment.TickCount64}#")}" + (_transition is null ? "" : "&transition");
+        var address = $"https://{VirtualHost}/{manifest.RelativeUrl(fps, SafeArea).Replace("#", $"&r={Environment.TickCount64}#")}" + (_transition is null ? "" : "&transition");
         if (!sameFolder)
         {
             if (_mapped) core.ClearVirtualHostNameToFolderMapping(VirtualHost);
@@ -132,6 +134,13 @@ public partial class WallpaperHostWindow : Window
             _mapped = true;
         }
         core.Navigate(address);
+    }
+
+    public void SetSafeArea(JsonObject area)
+    {
+        if (JsonNode.DeepEquals(area, SafeArea)) return;
+        SafeArea = area;
+        Post(new JsonObject { ["type"] = "safe", ["data"] = area.DeepClone() }.ToJsonString());
     }
 
     public void SetMuted(bool muted)

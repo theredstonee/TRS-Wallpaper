@@ -1,0 +1,46 @@
+{
+  "title": "TRS Domino",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Eine Spirale aus Dominosteinen fällt um, steht wieder auf und fängt von vorne an.",
+  "author": "TheRedStonee",
+  "tags": [
+    "3d",
+    "ruhig",
+    "interaktiv",
+    "musik"
+  ],
+  "mouse": true,
+  "audio": true,
+  "transition": "fall",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Anfang",
+      "type": "color",
+      "value": "#ff4b3e"
+    },
+    {
+      "key": "color2",
+      "label": "Ende",
+      "type": "color",
+      "value": "#ffc24b"
+    },
+    {
+      "key": "background",
+      "label": "Hintergrund",
+      "type": "color",
+      "value": "#171012"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

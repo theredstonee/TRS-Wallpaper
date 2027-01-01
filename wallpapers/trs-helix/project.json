@@ -1,0 +1,45 @@
+{
+  "title": "TRS Helix",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Eine leuchtende Doppelhelix dreht sich durch den Raum, ihre Sprossen folgen der Musik.",
+  "author": "TheRedStonee",
+  "tags": [
+    "3d",
+    "musik",
+    "interaktiv"
+  ],
+  "mouse": true,
+  "audio": true,
+  "transition": "vortex",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Erster Strang",
+      "type": "color",
+      "value": "#ff4d4d"
+    },
+    {
+      "key": "color2",
+      "label": "Zweiter Strang",
+      "type": "color",
+      "value": "#4aa8ff"
+    },
+    {
+      "key": "background",
+      "label": "Hintergrund",
+      "type": "color",
+      "value": "#0a0a12"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

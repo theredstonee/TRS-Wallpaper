@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Taktleiste</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#120b0e;cursor:none;font-family:Bahnschrift,"Segoe UI",sans-serif;color:#f8f1ee}
+  #song{position:fixed;z-index:2;left:calc(4vw + var(--safe-left,0px));top:calc(6vh + var(--safe-top,0px));display:flex;gap:2.6vh;align-items:center;max-width:70vw}
+  #cover{width:13vh;height:13vh;flex:none;background:center/cover #1b1213;box-shadow:0 2vh 5vh #0009}#cover.none{display:none}
+  #title{font-size:clamp(22px,5.4vh,80px);font-weight:600;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:.1em}
+  #artist{font-size:clamp(14px,2.8vh,42px);opacity:.78}
+  #song>div:last-child{min-width:0}#song[hidden]{display:none}
+</style>
+</head>
+<body>
+<div id="song"><div id="cover" class="none"></div><div><div id="title"></div><div id="artist"></div></div></div>
+<script>
+const $ = id => document.getElementById(id), view = trs.canvas(null, 2000000), COUNT = 56, tall = new Float32Array(COUNT), caps = new Float32Array(COUNT), sparks = [];
+let song = null, since = 0, key = null, tone = '#ff5a45', hue = tone, beat = 0, last = 0;
+function change(next) {
+  song = next; since = performance.now(); const now = trs.songKey(song);
+  if (now === key) return;
+  key = now; tone = trs.tone(song, '#ff5a45'); const cover = trs.cover(song);
+  $('title').textContent = song ? song.title || 'Unbekanntes Lied' : 'Starte ein Lied'; $('artist').textContent = song ? song.artist || '' : 'Spotify, Browser oder ein anderer Player';
+  $('cover').className = cover ? '' : 'none'; $('cover').style.backgroundImage = cover ? `url("${cover}")` : '';
+}
+change(trs.media); trs.on('media', change);
+trs.loop((delta, time) => {
+  const { ctx, W, H } = view, safe = trs.safe, base = H - safe.bottom - 5, left = safe.left, wide = W - safe.left - safe.right, bands = trs.audio.bands, quiet = !bands.some(v => v > 0), slot = wide / COUNT, w = slot * .6, deep = slot * .26, reach = H * .46 * trs.prop('height', 100) / 100, bass = trs.audio.bass;
+  beat += (bass - beat) * Math.min(1, delta * 9); hue = trs.mix(hue, trs.prop('auto', true) ? tone : trs.prop('color', '#ff5a45'), Math.min(1, delta * 4)); $('song').hidden = !trs.prop('text', true);
+  ctx.fillStyle = trs.prop('background', '#120b0e'); ctx.fillRect(0, 0, W, H);
+  const haze = ctx.createRadialGradient(W / 2, base, 0, W / 2, base, W * .62); haze.addColorStop(0, trs.rgba(hue, .3 + beat * .35)); haze.addColorStop(1, trs.rgba(hue, 0)); ctx.fillStyle = haze; ctx.fillRect(0, 0, W, H);
+  const front = ctx.createLinearGradient(0, base, 0, base - reach), side = ctx.createLinearGradient(0, base, 0, base - reach); front.addColorStop(0, trs.mix(hue, '#000000', .55)); front.addColorStop(1, trs.mix(hue, '#ffffff', .18)); side.addColorStop(0, trs.mix(hue, '#000000', .8)); side.addColorStop(1, trs.mix(hue, '#000000', .42)); const top = trs.mix(hue, '#ffffff', .5);
+  for (let i = 0; i < COUNT; i++) {
+    const edge = Math.abs(i - COUNT / 2 + .5) / (COUNT / 2), v = quiet ? .05 + .05 * Math.sin(time * 1.5 + i * .4) ** 2 : bands[Math.min(63, edge * 52 | 0)] * (1 + edge * .25); tall[i] += (v - tall[i]) * Math.min(1, delta * 18);
+    const h = Math.min(1.1, tall[i]) * reach + 3, x = left + i * slot + (slot - w - deep) / 2, y = base - h; caps[i] = Math.max(h + 7, caps[i] - delta * H * .22);
+    ctx.fillStyle = side; ctx.beginPath(); ctx.moveTo(x + w, base); ctx.lineTo(x + w + deep, base); ctx.lineTo(x + w + deep, y - deep * .7); ctx.lineTo(x + w, y); ctx.fill();
+    ctx.fillStyle = top; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + deep, y - deep * .7); ctx.lineTo(x + w + deep, y - deep * .7); ctx.lineTo(x + w, y); ctx.fill();
+    ctx.fillStyle = front; ctx.fillRect(x, y, w, h); ctx.fillStyle = trs.rgba(top, .7); ctx.fillRect(x + deep / 2, base - caps[i] - deep * .7, w, 3);
+  }
+  if (bass > .5 && time - last > .16 && sparks.length < 130) { last = time; for (let k = 0; k < 9; k++) { const i = Math.random() * COUNT | 0; sparks.push({ x: left + (i + .5) * slot, y: base - tall[i] * reach, vx: (Math.random() - .5) * 120, vy: -H * (.18 + Math.random() * .4), life: 1 }); } }
+  ctx.fillStyle = top; for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.life -= delta * .8; if (s.life <= 0) { sparks.splice(i, 1); continue; } s.vy += H * .42 * delta; s.x += s.vx * delta; s.y += s.vy * delta; if (s.y > base) continue; ctx.globalAlpha = s.life; ctx.fillRect(s.x, s.y, 4, 4); } ctx.globalAlpha = 1;
+  ctx.fillStyle = trs.rgba('#ffffff', .16); ctx.fillRect(left, base, wide, 5); const at = song && song.duration > 0 ? Math.min(1, (song.position + (song.playing ? (performance.now() - since) / 1000 : 0)) / song.duration) : 0;
+  ctx.fillStyle = top; ctx.fillRect(left, base, wide * at, 5); if (at) { ctx.shadowColor = hue; ctx.shadowBlur = 22; ctx.beginPath(); ctx.arc(left + wide * at, base + 2, 7, 0, 7); ctx.fill(); ctx.shadowBlur = 0; }
+});
+</script>
+</body>
+</html>

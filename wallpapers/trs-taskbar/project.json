@@ -1,0 +1,51 @@
+{
+  "title": "TRS Taktleiste",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Die Musik wächst direkt aus deiner Taskleiste, und deren Oberkante zeigt, wie weit das Lied ist. Funktioniert mit Spotify und anderen Playern.",
+  "author": "TheRedStonee",
+  "tags": [
+    "3d",
+    "musik"
+  ],
+  "mouse": false,
+  "audio": true,
+  "media": true,
+  "transition": "strips",
+  "properties": [
+    {
+      "key": "auto",
+      "label": "Farben aus dem Cover",
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "color",
+      "label": "Eigene Farbe",
+      "type": "color",
+      "value": "#ff5a45"
+    },
+    {
+      "key": "background",
+      "label": "Hintergrund",
+      "type": "color",
+      "value": "#120b0e"
+    },
+    {
+      "key": "height",
+      "label": "Höhe der Balken",
+      "type": "range",
+      "min": 20,
+      "max": 200,
+      "value": 100,
+      "unit": "%"
+    },
+    {
+      "key": "text",
+      "label": "Lied zeigen",
+      "type": "toggle",
+      "value": true
+    }
+  ]
+}

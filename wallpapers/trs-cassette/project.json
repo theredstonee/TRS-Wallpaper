@@ -1,0 +1,38 @@
+{
+  "title": "TRS Kassette",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Dein laufendes Lied auf einer alten Kassette in 3D. Das Band wandert mit dem Fortschritt von Spule zu Spule.",
+  "author": "TheRedStonee",
+  "tags": [
+    "3d",
+    "musik",
+    "interaktiv",
+    "retro"
+  ],
+  "mouse": true,
+  "audio": true,
+  "media": true,
+  "transition": "page",
+  "properties": [
+    {
+      "key": "auto",
+      "label": "Farben aus dem Cover",
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "color",
+      "label": "Eigene Farbe",
+      "type": "color",
+      "value": "#ff6a4a"
+    },
+    {
+      "key": "mouse",
+      "label": "Kassette neigt sich zur Maus",
+      "type": "toggle",
+      "value": true
+    }
+  ]
+}

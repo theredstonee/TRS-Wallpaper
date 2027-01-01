@@ -6,7 +6,7 @@
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{width:100%;height:100%;overflow:hidden;background:#0b0809;cursor:none;font-family:Bahnschrift,"Segoe UI",sans-serif;color:#f7f0ed}
-  #text{position:fixed;left:5vw;bottom:6vh;max-width:44vw;text-shadow:0 .2vh 2vh #000a}
+  #text{position:fixed;left:calc(5vw + var(--safe-left,0px));bottom:calc(5vh + var(--safe-bottom,0px));max-width:44vw;text-shadow:0 .2vh 2vh #000a}
   #title{font-size:clamp(20px,4.6vh,70px);font-weight:600;line-height:1.1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:.1em}
   #artist{font-size:clamp(14px,2.4vh,36px);opacity:.75;margin-top:.5vh}
 </style>

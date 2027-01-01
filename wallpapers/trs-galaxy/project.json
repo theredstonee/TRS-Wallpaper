@@ -1,0 +1,52 @@
+{
+  "title": "TRS Galaxie",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Eine Spiralgalaxie aus tausenden Sternen. Die Maus fliegt darum herum, Bässe lassen sie beben.",
+  "author": "TheRedStonee",
+  "tags": [
+    "3d",
+    "musik",
+    "interaktiv",
+    "weltraum"
+  ],
+  "mouse": true,
+  "audio": true,
+  "transition": "vortex",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Kern",
+      "type": "color",
+      "value": "#ffd2a0"
+    },
+    {
+      "key": "color2",
+      "label": "Arme",
+      "type": "color",
+      "value": "#e0405f"
+    },
+    {
+      "key": "color3",
+      "label": "Rand",
+      "type": "color",
+      "value": "#5b62ff"
+    },
+    {
+      "key": "background",
+      "label": "Weltall",
+      "type": "color",
+      "value": "#07060d"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

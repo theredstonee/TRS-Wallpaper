@@ -36,6 +36,8 @@ const creator = (() => {
   const LOOK = [range('opacity', 'Deckkraft', 0, 100, 100, '%'), range('rotation', 'Drehung', -180, 180, 0, '°'), range('tiltX', 'Neigen in 3D', -80, 80, 0, '°'), range('tiltY', 'Drehen in 3D', -80, 80, 0, '°'), select('blend', 'Mischen', { normal: 'Normal', screen: 'Aufhellen', multiply: 'Abdunkeln', overlay: 'Überlagern', 'color-dodge': 'Ausbrennen', difference: 'Umkehren' })];
   const DEFAULTS = { opacity: 100, rotation: 0, blend: 'normal', motion: 'none', motionAmount: 40, motionSpeed: 100, audio: 0, audioMode: 'size', audioOn: 'bass', when: 'always', enter: 'none', enterTime: 1, enterDelay: 0, letters: 'none', lettersSpeed: 100, look: 'full', long: 'shrink', turning: 'playing', turnSpeed: 100, change: 'flip', color2: '#4a1218', glowColor: '#ffffff', depth: 0, faceMouse: 0, tiltX: 0, tiltY: 0, thick: 0, brightness: 100, saturate: 100, mask: 'none', angle: 160, weight: 600, align: 'center' };
 
+  const bar = () => Math.max(0, ...(app.state?.monitors || []).map(m => m.safe?.bottom || 0)) * H;
+  const ground = () => H - bar();
   const make = (type, values = {}) => ({ id: newId(), type, name: KINDS[type].label, x: W / 2, y: H / 2, ...copy(KINDS[type].base), ...values });
 
   // Vorlagen
@@ -46,7 +48,7 @@ const creator = (() => {
     { title: 'Kristallglut', note: 'Schwebender Kristall im Funkenflug', scene: () => ({ background: { type: 'radial', color: '#0f0809', color2: '#5a1512' }, layers: [
       make('particles', { name: 'Funken hinten', count: 120, size: 70, depth: 20 }), make('shape', { name: 'Kristall', y: 470, motion: 'float', motionAmount: 40, audio: 30, depth: 50 }), make('particles', { name: 'Funken vorne', count: 30, size: 230, flow: 160, depth: 120 }), make('text', { text: 'Redstone', y: 890, size: 110 })] }) },
     { title: 'Musikbühne', note: 'Ring und Balken folgen der Musik', scene: () => ({ background: { type: 'gradient', color: '#1a0e1e', color2: '#57162b', angle: 155 }, layers: [
-      make('bars', { name: 'Balken', w: W, h: 420, y: H - 210, count: 64, color: '#a3233f', color2: '#3b1030', opacity: 55 }), make('bars', { name: 'Ring', style: 'ring', w: 820, h: 820, y: 500, color: '#ff8a66', color2: '#e0322d', count: 64 }), make('clock', { y: 500, w: 420, h: 140, size: 120, audio: 25 })] }) },
+      make('bars', { name: 'Balken', w: W, h: 420, y: ground() - 210, count: 64, color: '#a3233f', color2: '#3b1030', opacity: 55 }), make('bars', { name: 'Ring', style: 'ring', w: 820, h: 820, y: 500, color: '#ff8a66', color2: '#e0322d', count: 64 }), make('clock', { y: 500, w: 420, h: 140, size: 120, audio: 25 })] }) },
     { title: '3D-Schriftzug', note: 'Dicke Buchstaben, die im Raum wippen', scene: () => ({ background: { type: 'radial', color: '#130a10', color2: '#6b1d2c' }, layers: [
       make('particles', { name: 'Staub hinten', kind: 'dust', color: '#ffb59e', count: 90, size: 70, depth: 30 }), make('shape', { name: 'Platte', kind: 'rect', w: 1250, h: 430, radius: 26, color: '#e0433a', color2: '#5b1020', angle: 130, glow: 50, motion: 'rock', motionAmount: 34, faceMouse: 40 }), make('text', { text: 'DEIN NAME', size: 210, weight: 800, h: 300, w: 1500, color: '#fff0ea', thick: 22, motion: 'rock', motionAmount: 34, faceMouse: 40, depth: 24 }), make('particles', { name: 'Staub vorne', kind: 'dust', color: '#ffe3d8', count: 24, size: 260, depth: 130 })] }) },
     { title: 'Foto im Raum', note: 'Dein Bild hängt schräg und folgt der Maus', photo: 'layer', scene: () => ({ background: { type: 'gradient', color: '#14101c', color2: '#40283f', angle: 150 }, layers: [
@@ -62,14 +64,14 @@ const creator = (() => {
 
   TEMPLATES.splice(1, 0,
     { title: 'Jetzt läuft', note: 'Cover, Titel und Fortschritt aus Spotify', scene: () => ({ background: { type: 'cover', color: '#1a0e12', color2: '#5b1f2a', blur: 46, brightness: 55 }, layers: [
-      make('bars', { name: 'Musikbalken', style: 'area', w: W, h: 300, y: H - 150, opacity: 35, tint: true }), make('cover', { x: 560, y: 520, w: 600, h: 600, radius: 18, tiltY: 18, faceMouse: 30 }),
+      make('bars', { name: 'Musikbalken', style: 'area', w: W, h: 300, y: ground() - 150, opacity: 35, tint: true }), make('cover', { x: 560, y: 520, w: 600, h: 600, radius: 18, tiltY: 18, faceMouse: 30 }),
       make('song', { name: 'Titel', x: 1400, y: 440, w: 800, h: 150, size: 110, enter: 'left', enterSong: true }), make('song', { name: 'Künstler', show: 'artist', x: 1400, y: 560, w: 800, h: 80, size: 54, weight: 400, tint: true, enter: 'left', enterDelay: .15, enterSong: true }),
       make('progress', { x: 1400, y: 670, w: 800, h: 40 }), make('song', { name: 'Zeit', show: 'time', x: 1100, y: 730, w: 200, h: 50, size: 32, weight: 400 }), make('song', { name: 'Länge', show: 'length', x: 1700, y: 730, w: 200, h: 50, size: 32, weight: 400, align: 'right' })] }) },
     { title: 'Plattenspieler', note: 'Das Cover dreht sich auf einer Schallplatte', scene: () => ({ background: { type: 'radial', color: '#100b0c', color2: '#452026', tint: true }, layers: [
       make('bars', { name: 'Ring', style: 'ring', w: 1360, h: 1360, tint: true, count: 64 }), make('cover', { name: 'Platte', style: 'vinyl', w: 760, h: 760, audio: 20, shadow: 80 }), make('particles', { kind: 'notes', count: 22, tint: true, color: '#ffb59e', when: 'playing', audio: 50, opacity: 70 }),
-      make('song', { name: 'Titel und Künstler', show: 'both', y: 1010, w: 1500, h: 70, size: 46, align: 'center' })] }) },
+      make('song', { name: 'Titel und Künstler', show: 'both', y: 985, w: 1500, h: 70, size: 46, align: 'center' })] }) },
     { title: 'Konzert', note: 'Der Titel tanzt Buchstabe für Buchstabe', scene: () => ({ background: { type: 'gradient', color: '#12091d', color2: '#5a1745', angle: 170, tint: true }, layers: [
-      make('bars', { name: 'Lichter', style: 'dots', w: W, h: 620, y: H - 310, opacity: 50, tint: true, count: 64 }), make('cover', { name: 'Coverwürfel', style: 'cube', y: 330, w: 460, h: 460, audio: 50, motion: 'float', shadow: 60 }),
+      make('bars', { name: 'Lichter', style: 'dots', w: W, h: 620, y: ground() - 310, opacity: 50, tint: true, count: 64 }), make('cover', { name: 'Coverwürfel', style: 'cube', y: 330, w: 460, h: 460, audio: 50, motion: 'float', shadow: 60 }),
       make('song', { name: 'Titel', y: 760, w: 1700, h: 220, size: 170, weight: 800, align: 'center', thick: 14, letters: 'music' }), make('song', { name: 'Künstler', show: 'artist', y: 910, w: 1400, h: 80, size: 54, weight: 400, align: 'center' }), make('particles', { kind: 'confetti', count: 70, when: 'playing', audio: 60 })] }) });
 
   const sampleCover = (() => {
@@ -221,7 +223,9 @@ const creator = (() => {
     edit.player?.destroy();
     paper = h('div', { class: 'paper' });
     overlay = h('div', { class: 'overlay' });
-    area = h('div', { class: 'canvas-area' }, paper, overlay);
+    const strip = bar() ? h('div', { class: 'taskbar' }, 'Taskleiste') : null;
+    if (strip) strip.style.height = bar() / H * 100 + '%';
+    area = h('div', { class: 'canvas-area' }, paper, h('div', { class: 'overlay bars' }, strip), overlay);
     const adder = h('div', { class: 'adder' },
       h('button', { onclick: addMedia }, h('i', {}, KINDS.image.icon), 'Bild / Video'),
       ['text', 'clock', 'shape', 'solid', 'particles', 'waves', 'gauge', 'bars', 'cover', 'song', 'progress'].map(type => h('button', { onclick: () => add(make(type)) }, h('i', {}, KINDS[type].icon), KINDS[type].label)));
@@ -259,7 +263,7 @@ const creator = (() => {
     if (!area?.isConnected) return;
     const scale = Math.min((area.clientWidth - 48) / W, (area.clientHeight - 48) / H);
     if (scale <= 0) return;
-    for (const node of [paper, overlay]) { node.style.width = W * scale + 'px'; node.style.height = H * scale + 'px'; }
+    for (const node of area.children) { node.style.width = W * scale + 'px'; node.style.height = H * scale + 'px'; }
     edit.view = scale;
     placeFrame();
   }
@@ -320,7 +324,7 @@ const creator = (() => {
   function snap(layer) {
     const near = 10 / edit.view, others = edit.scene.layers.filter(l => l !== layer && !l.hidden);
     for (const [axis, size, full] of [['x', 'w', W], ['y', 'h', H]]) {
-      const lines = [0, full / 2, full, ...others.map(l => l[axis])];
+      const lines = [0, full / 2, full, ...(axis === 'y' && bar() ? [ground()] : []), ...others.map(l => l[axis])];
       let best = null;
       for (const line of lines) for (const offset of [0, -layer[size] / 2, layer[size] / 2]) {
         const gap = line - (layer[axis] + offset);
@@ -419,7 +423,7 @@ const creator = (() => {
 
   const ALIGN = [
     ['to-left', 'Links anlegen', l => ({ x: l.w / 2 })], ['to-center', 'Waagerecht mitten', () => ({ x: W / 2 })], ['to-right', 'Rechts anlegen', l => ({ x: W - l.w / 2 })],
-    ['to-top', 'Oben anlegen', l => ({ y: l.h / 2 })], ['to-middle', 'Senkrecht mitten', () => ({ y: H / 2 })], ['to-bottom', 'Unten anlegen', l => ({ y: H - l.h / 2 })]
+    ['to-top', 'Oben anlegen', l => ({ y: l.h / 2 })], ['to-middle', 'Senkrecht mitten', () => ({ y: H / 2 })], ['to-bottom', 'Unten anlegen, über der Taskleiste', l => ({ y: ground() - l.h / 2 })]
   ];
 
   // Rechtsklick

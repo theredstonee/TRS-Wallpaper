@@ -12,7 +12,7 @@
   .row{position:absolute;left:-190vh;white-space:pre;font-size:25vh;line-height:25vh;text-transform:uppercase;will-change:transform;color:var(--tone)}
   .row.hollow{color:transparent;-webkit-text-stroke:.35vh color-mix(in srgb,var(--tone) 75%,#fff)}
   .row.main{color:#fff7f2;text-shadow:0 1.2vh 0 color-mix(in srgb,var(--tone) 60%,#000),0 2.6vh 4vh #000a}
-  #cover{position:fixed;right:6vw;bottom:8vh;width:25vh;height:25vh;background:center/cover #1b1213;box-shadow:0 3vh 7vh #000c;transform-style:preserve-3d;will-change:transform}
+  #cover{position:fixed;right:calc(6vw + var(--safe-right,0px));bottom:calc(7vh + var(--safe-bottom,0px));width:25vh;height:25vh;background:center/cover #1b1213;box-shadow:0 3vh 7vh #000c;transform-style:preserve-3d;will-change:transform}
   #cover.none{display:none}
 </style>
 </head>

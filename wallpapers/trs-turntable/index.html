@@ -8,7 +8,7 @@
   html,body{width:100%;height:100%;overflow:hidden;background:#120c0c;cursor:none}
   body{--tone:#e0584a;font-family:Bahnschrift,"Segoe UI",sans-serif;color:#f7efe9;background:radial-gradient(90vw 90vh at 50% 20%,color-mix(in srgb,var(--tone) 42%,#1a1110),#0e0909 78%)}
   #room{position:fixed;inset:0;perspective:150vh;perspective-origin:50% 10%}
-  #desk{--h:7vh;position:absolute;left:50%;top:44%;width:112vh;height:84vh;margin:-44vh 0 0 -56vh;transform-style:preserve-3d;will-change:transform}
+  #desk{--h:7vh;position:absolute;left:50%;top:42%;width:112vh;height:84vh;margin:-44vh 0 0 -56vh;transform-style:preserve-3d;will-change:transform}
   #desk>*{position:absolute}
   #top{inset:0;border-radius:1.6vh;background:linear-gradient(115deg,#5a3a2a,#3b241a 40%,#4d3022 70%,#2c1a13);box-shadow:inset 0 0 0 .25vh #ffffff1f}
   #top::after{content:"";position:absolute;inset:0;border-radius:inherit;background:repeating-linear-gradient(92deg,#0000 0 1.1vh,#00000018 1.2vh 1.4vh)}
@@ -30,7 +30,7 @@
   .knob{right:6vh;width:7vh;height:7vh;border-radius:50%;background:conic-gradient(#67615e,#d9d3ce,#5b5653,#cfc9c4,#67615e);transform:translateZ(2vh);box-shadow:0 .8vh 1.6vh #0009}
   #lamp{right:19vh;bottom:7.6vh;width:2vh;height:2vh;border-radius:50%;background:var(--tone);transform:translateZ(1vh);box-shadow:0 0 3vh .6vh var(--tone);transition:opacity .5s}
   .still #lamp{opacity:.25}
-  #text{position:fixed;left:0;right:0;bottom:0;padding-bottom:3.5vh!important;padding-top:16vh!important;background:linear-gradient(0deg,#0a0606e6 30%,#0a060600);text-align:center;padding:0 8vw;text-shadow:0 .3vh 1.6vh #000}
+  #text{position:fixed;left:0;right:0;bottom:0;padding-bottom:calc(3vh + var(--safe-bottom,0px))!important;padding-top:16vh!important;background:linear-gradient(0deg,#0a0606e6 30%,#0a060600);text-align:center;padding:0 8vw;text-shadow:0 .3vh 1.6vh #000}
   #title{font-size:clamp(20px,4.4vh,66px);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:.1em}
   #artist{font-size:clamp(14px,2.5vh,36px);color:color-mix(in srgb,var(--tone) 40%,#fff)}
 </style>
