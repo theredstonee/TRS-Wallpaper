@@ -59,8 +59,14 @@ public partial class ManagerWindow : Window
             Failure.Visibility = Visibility.Visible;
             FailureText.Text = ex is WebView2RuntimeNotFoundException
                 ? "Es fehlt die Microsoft Edge WebView2 Runtime. Installiere sie von developer.microsoft.com/microsoft-edge/webview2 und starte die App neu."
-                : "Starte die App neu. Details stehen in " + AppPaths.LogFile;
+                : "Versuch es noch einmal. Details stehen in " + AppPaths.LogFile;
         }
+    }
+
+    private void OnRetry(object sender, RoutedEventArgs e)
+    {
+        Close();
+        App.Current.ShowManager();
     }
 
     // Dateiauswahl

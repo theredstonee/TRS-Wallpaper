@@ -10,9 +10,12 @@ public static class WebViewHub
     public const string AppHost = "app.trs";
 
     private static Task<CoreWebView2Environment>? _environment;
+    private const int ProfileBusy = unchecked((int)0x8007139F);
+    private static readonly TimeSpan ProfilePatience = TimeSpan.FromSeconds(30);
+    private static readonly IntPtr MessageOnlyParent = new(-3);
+
     private static bool _cacheCleared;
     private static string? _runtime;
-
     private static string? _transition;
 
     public static string TransitionScript => _transition ??= File.ReadAllText(Path.Combine(AppPaths.WebFolder, "transition.js"));
@@ -24,11 +27,36 @@ public static class WebViewHub
         return _environment;
     }
 
-    public static void Forget() => _environment = null;
-
+    // Nach einem Update hält der alte Browserprozess das Profil noch kurz fest
     private static async Task<CoreWebView2Environment> CreateAsync()
     {
-        var environment = await CoreWebView2Environment.CreateAsync(
+        var started = DateTime.UtcNow;
+        while (true)
+        {
+            var environment = await OpenAsync();
+            try
+            {
+                var probe = await environment.CreateCoreWebView2ControllerAsync(MessageOnlyParent);
+                _ = CloseLaterAsync(probe);
+                environment.BrowserProcessExited += (_, _) => _environment = null;
+                return environment;
+            }
+            catch (Exception ex) when (ex.HResult == ProfileBusy && DateTime.UtcNow - started < ProfilePatience)
+            {
+                await Task.Delay(300);
+            }
+        }
+    }
+
+    private static async Task CloseLaterAsync(CoreWebView2Controller probe)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(10));
+        try { probe.Close(); } catch { }
+    }
+
+    private static Task<CoreWebView2Environment> OpenAsync()
+    {
+        return CoreWebView2Environment.CreateAsync(
             browserExecutableFolder: null,
             userDataFolder: AppPaths.WebView2UserData,
             options: new CoreWebView2EnvironmentOptions
@@ -39,8 +67,6 @@ public static class WebViewHub
                     "--disable-features=msSmartScreenProtection,OptimizationGuideModelDownloading,EdgeShoppingAssistant " +
                     TestMode.BrowserArguments
             });
-        environment.BrowserProcessExited += (_, _) => _environment = null;
-        return environment;
     }
 
     public static async Task PrepareAsync(CoreWebView2 core)

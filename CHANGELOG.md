@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1
+
+**Behoben**
+- Direkt nach einem Update meldete das Fenster manchmal „Die Oberfläche kann nicht geladen werden“. Die App wartet jetzt, bis die alte Version ganz beendet ist.
+
 ## 1.3.0
 
 **Neu**
@@ -16,7 +21,6 @@
 **Behoben**
 - Beim Wechsel blieb manchmal das alte Wallpaper stehen.
 - Musik-Wallpaper reagieren jetzt auch, wenn die Musik nicht über das Standardgerät läuft, zum Beispiel bei einem GoXLR. Der Ausgang lässt sich auch fest wählen.
-- Direkt nach einem Update startete das Wallpaper erst nach einigen Sekunden.
 
 ## 1.2.0
 

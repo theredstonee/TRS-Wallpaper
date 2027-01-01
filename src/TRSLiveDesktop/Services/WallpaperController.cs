@@ -12,8 +12,6 @@ namespace TRSLiveDesktop.Services;
 public sealed class WallpaperController : IDisposable
 {
     private const int MaxRecoveriesPerMinute = 3;
-    private const int MaxStartAttempts = 8;
-    private const int BrowserStillClosing = unchecked((int)0x8007139F);
 
     private sealed record Slot(MonitorInfo Monitor, WallpaperHostWindow Host);
 
@@ -33,7 +31,6 @@ public sealed class WallpaperController : IDisposable
     private IntPtr _layer;
     private Task? _syncing;
     private bool _syncAgain;
-    private int _startAttempts;
     private bool _mismatchSeen;
     private bool _disposed;
     private System.Drawing.Point _lastMouse;
@@ -150,18 +147,7 @@ public sealed class WallpaperController : IDisposable
         while (_syncAgain && !_disposed)
         {
             _syncAgain = false;
-            try
-            {
-                await SyncOnceAsync();
-                _startAttempts = 0;
-            }
-            catch (Exception ex) when (ex.HResult == BrowserStillClosing && ++_startAttempts <= MaxStartAttempts)
-            {
-                CloseWhere(_ => true);
-                WebViewHub.Forget();
-                await Task.Delay(500);
-                _syncAgain = true;
-            }
+            try { await SyncOnceAsync(); }
             catch (Exception ex)
             {
                 CloseWhere(_ => true);
