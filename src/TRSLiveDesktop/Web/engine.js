@@ -129,7 +129,7 @@
     };
     addEventListener('resize', resize); trs.on('span', resize); resize();
     trs.loop(delta => {
-      const s = trs.span, { picture } = out, follow = Math.min(1, delta * 2.2), step = (s.top - s.bottom) / (picture.h - pad * 2);
+      const s = trs.span, { picture } = out, follow = 1 - Math.exp(-delta * 2.2), step = (s.top - s.bottom) / (picture.h - pad * 2);
       mouse.x += (mouse.tx - mouse.x) * follow; mouse.y += (mouse.ty - mouse.y) * follow;
       const time = trs.frozen ?? trs.clock(), values = { ...look, ...uniforms(delta, time, mouse) };
       gl.bindFramebuffer(gl.FRAMEBUFFER, picture.frame); gl.viewport(0, 0, picture.w, picture.h);

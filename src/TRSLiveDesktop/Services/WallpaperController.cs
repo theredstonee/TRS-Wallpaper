@@ -38,6 +38,7 @@ public sealed class WallpaperController : IDisposable
     private bool _mismatchSeen;
     private bool _disposed;
     private System.Drawing.Point _lastMouse;
+    private int _mouseTicks;
 
     public bool RuntimeMissing { get; private set; }
     public bool UiNeedsAudio { get; set; }
@@ -197,6 +198,8 @@ public sealed class WallpaperController : IDisposable
         var changes = new List<Task>();
         int seed = Random.Shared.Next(1, int.MaxValue);
         long begin = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + TransitionLead;
+        bool Changes(MonitorInfo monitor, string id) => _slots.FirstOrDefault(s => s.Monitor == monitor) is { } slot && (slot.Host.Manifest?.Id != id || demo is not null);
+        var stage = wanted.Where(w => _library.FindById(w.Value) is not null && Changes(w.Key, w.Value)).Select(w => w.Key).ToList();
         foreach (var (monitor, id) in wanted)
         {
             var manifest = _library.FindById(id);
@@ -207,7 +210,7 @@ public sealed class WallpaperController : IDisposable
             if (slot is not null)
             {
                 slot.Host.SetSpan(span, tell: slot.Host.Manifest?.Id == id);
-                if (slot.Host.Manifest?.Id != id || demo is not null) changes.Add(ChangeAsync(slot, manifest, demo, monitor.AreaWithin(wanted.Keys, _epoch), seed, begin));
+                if (stage.Contains(monitor)) changes.Add(ChangeAsync(slot, manifest, demo, monitor.AreaWithin(stage, _epoch), seed, begin));
                 else if (_reload.Contains(id)) slot.Host.LoadWallpaper(manifest, _settings.Current.Fps);
                 continue;
             }
@@ -348,11 +351,12 @@ public sealed class WallpaperController : IDisposable
     private void PushMouse()
     {
         var mouse = System.Windows.Forms.Cursor.Position;
-        if (mouse == _lastMouse) return;
+        bool moved = mouse != _lastMouse, remind = ++_mouseTicks % 15 == 0;
+        if (!moved && !remind) return;
         _lastMouse = mouse;
         foreach (var slot in _slots)
         {
-            if (slot.Host.Paused || slot.Host.Manifest?.Mouse != true) continue;
+            if (slot.Host.Paused || slot.Host.Manifest?.Mouse != true || (!moved && !slot.Host.Manifest.Span)) continue;
             var b = slot.Monitor.Bounds;
             slot.Host.Post(JsonSerializer.Serialize(new
             {

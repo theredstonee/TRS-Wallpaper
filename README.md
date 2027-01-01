@@ -32,7 +32,7 @@ Wallpaper, Einstellungen und Autostart.
 - Echte 3D-Wallpaper und Wallpaper, die auf Musik oder die Maus reagieren
 - Zeigt das laufende Lied samt Cover, zum Beispiel aus Spotify, ohne Anmeldung
 - Musik anhalten und weiterschalten, direkt in der App oder über das Symbol im Infobereich
-- Neun Wechsel-Animationen, die über alle Monitore laufen, auf Wunsch für jedes Wallpaper eine eigene
+- Neun Wechsel-Animationen, fünf davon laufen als eine Bewegung über alle Monitore, auf Wunsch für jedes Wallpaper eine eigene
 - Teilen als `.trswall`-Datei
 - Texte und Musikbalken bleiben über der Taskleiste, auf jedem Monitor
 - Wählbare Bildrate

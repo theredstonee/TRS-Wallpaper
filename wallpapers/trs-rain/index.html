@@ -12,13 +12,23 @@
 <script>
 trs.paint(`
 uniform vec3 lamps, night; uniform float rain;
+float bokeh(vec2 o, float r) { float d = length(o) / r; return smoothstep(1.04, .80, d) * (.58 + .55 * d * d * d); }
 vec3 town(vec2 p, float blur) {
-  float y = p.y + .12; vec3 c = mix(night * .13 + lamps * .028, night * .035, smoothstep(-.1, .62, y)) * (.75 + .5 * fbm(p * 1.5 + time * .01)); c = mix(c, night * .05 + vec3(.004), smoothstep(-.06, -.5, y));
-  for (int l = 0; l < 4; l++) {
-    float k = float(l), n = 4.2 + k * 2.4; vec2 q = vec2(p.x * n + k * 5.3, y * n * 1.1 + k * 1.7), cell = floor(q);
-    for (int j = 0; j < 9; j++) { vec2 id = cell + vec2(j % 3, j / 3) - 1., r = hash2(id + k * 19.); float s = hash(id + k * 7. + 3.), h = (id.y + .5 - k * 1.7) / (n * 1.1); if (s < .30 + .68 * smoothstep(.0, .36, abs(h + .02))) continue;
-      float size = mix(.05, .18 + .20 * r.x * r.x, blur), dist = length(q - id - .2 - r * .6), disc = smoothstep(size, size * mix(.3, .74, blur), dist) * (.72 + .5 * smoothstep(size * .55, size * .95, dist)); vec3 tint = r.y < .62 ? lamps * (.8 + .5 * r.x) : r.y < .76 ? vec3(1., .10, .05) : r.y < .90 ? mix(lamps, vec3(1., .9, .7), .75) : night * 2.6 + .12;
-      c += tint * disc * (.025 + .55 * pow(s, 7.)) * mix(2.6, 1., blur) * (.9 + .1 * sin(time * (1. + s) + s * 40.)) / (1. + k * .25); }
+  float y = p.y + .09, up = smoothstep(-.045, .045, y), side = floor((p.x - .32) / 1.5 + .5), pick = hash(vec2(side, 4.)); vec2 o = vec2(p.x - .32 - side * 1.5 - (pick - .5) * .24, y);
+  vec3 c = mix(night * .05 + lamps * .030 * exp(y * 5.), mix(night * .17 + lamps * .050, night * .035, smoothstep(0., .5, y)) * (.7 + .6 * fbm(p * 1.4 + time * .008)), up);
+  for (int l = 0; l < 2; l++) {
+    float k = float(l), n = 13. + k * 10.; vec2 q = vec2(p.x * n + k * 5.3, y * n), cell = floor(q);
+    for (int j = 0; j < 9; j++) { vec2 id = cell + vec2(j % 3, j / 3) - 1., r = hash2(id + k * 19.); float s = hash(id + k * 7. + 3.), h = (id.y + .5) / n, roof = .04 + .42 * pow(noise(vec2(floor(id.x / 3.) * .7 + k * 9., 1.)), 1.6); if (h < 0. || h > roof || s < .5) continue;
+      c += mix(lamps * vec3(1., 1.05, 1.2), night * 2.4 + .10, step(.72, r.y)) * bokeh(q - id - .3 - r * .4, mix(.10, .30 + .14 * r.x, blur)) * (.03 + .30 * pow(s, 6.)) * (1. - k * .3); }
+  }
+  for (int i = 0; i < 9; i++) {
+    float k = float(i), s = 1. / (1. + k * .55), r = mix(.006, .050, blur) * (.34 + .66 * s); if (i == 0) continue; vec2 at = vec2(.60 + .26 * pick, .22 + .22 * hash(vec2(side, 8.))) * s, d = vec2(abs(o.x) - at.x, o.y - at.y);
+    c += lamps * bokeh(d, r) * (1.25 - .95 * s); c += lamps * exp(-d.x * d.x / (r * r * .8)) * exp(y * 9.) * (1. - up) * .07;
+  }
+  for (int i = 0; i < 6; i++) {
+    float k = float(i), f = fract(k / 6. + time * (.018 + .006 * pick) + pick), g = fract(k / 6. + time * .013 + pick * 3.), a = .07 + .93 * f * f * f, b = .07 + .93 * pow(1. - g, 3.); vec2 off = vec2(hash(vec2(k, side)) * .05, 0.);
+    c += vec3(1., .90, .74) * bokeh(o - vec2(-.34, -.24) * a - off * a, mix(.006, .046, blur) * (.28 + .72 * a)) * (1.5 - 1.1 * a) * smoothstep(0., .1, f) * smoothstep(1., .9, f);
+    c += vec3(1., .07, .03) * bokeh(o - vec2(.27, -.25) * b - off * b, mix(.006, .042, blur) * (.28 + .72 * b)) * (1.2 - .8 * b) * smoothstep(0., .1, g) * smoothstep(1., .9, g);
   }
   return c;
 }
@@ -35,7 +45,6 @@ vec2 glass(vec2 p) {
 vec3 scene(vec2 p) {
   float e = .0013; vec2 g = glass(p), dx = glass(p + vec2(e, 0.)), dy = glass(p + vec2(0., e)); vec2 n = vec2(dx.x - g.x, dy.x - g.x) / e * .0045; float drop = smoothstep(.02, .22, g.x), clear = max(drop, g.y * .75);
   vec2 view = p + mouse * .02; vec3 mist = town(view, 1.) * .92 + night * .035, sharp = town(vec2(view.x, view.y * .6 - .05) - n * .85, .55) * 1.7; vec3 c = mix(mist, sharp, clear);
-  c += lamps * .035 * exp(-pow((p.y + .12) * 3.2, 2.));
   float rim = smoothstep(.28, .02, g.x) * step(.012, g.x); c *= 1. - rim * .22; c += vec3(.75, .85, 1.) * pow(max(0., dot(normalize(vec3(-n * 9., 1.)), normalize(vec3(-.4, .75, .55)))), 26.) * drop * .32;
   return c;
 }`, () => ({ lamps: trs.light(trs.prop('color', '#ff9a4d')), night: trs.light(trs.prop('color2', '#2c4a86')), rain: trs.prop('rain', 100) / 100 }), { bloom: .35, vignette: .35, maxPixels: 1700000, fps: 30 });

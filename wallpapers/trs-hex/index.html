@@ -10,7 +10,7 @@
 </head>
 <body>
 <script>
-const view = trs.space({ fov: 42 }), mouse = { x: .5, y: .5, on: false }; let tiles = [], data, columns = 0, aim = null;
+const view = trs.space({ maxPixels: 1600000, fov: 42 }), mouse = { x: .5, y: .5, on: false }; let tiles = [], data, columns = 0, aim = null;
 trs.on('mouse', m => { mouse.x = m.x; mouse.y = m.y; mouse.on = m.x >= 0 && m.x <= 1 && m.y >= 0 && m.y <= 1; });
 function build() {
   columns = Number(trs.prop('count', 28)); const size = 26 / columns / 1.732; tiles = [];
