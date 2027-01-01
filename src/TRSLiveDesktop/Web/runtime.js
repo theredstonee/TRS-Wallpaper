@@ -70,6 +70,8 @@
     arm();
   }
 
+  const near = v => Math.min(1.15, Math.max(-.15, v));
+
   function receive(message) {
     if (!message || typeof message !== 'object') return;
     switch (message.type) {
@@ -79,7 +81,7 @@
       case 'audio': Object.assign(state.audio, message.data); emit('audio', state.audio); break;
       case 'stats': state.stats = message.data; emit('stats', message.data); break;
       case 'media': state.media = message.data; emit('media', message.data); break;
-      case 'mouse': emit('mouse', message); break;
+      case 'mouse': emit('mouse', { ...message, x: near(message.x), y: near(message.y) }); break;
     }
   }
 

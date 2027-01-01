@@ -1,7 +1,7 @@
 # TRS Live Desktop
 
 Animierte Hintergründe für Windows im **TheRedStonee**-Design: dunkel, rot und hinter deinen
-Desktop-Icons. Mit 23 Wallpapern, eigenem Ersteller und einem eigenen Bild für jeden Monitor.
+Desktop-Icons. Mit 28 Wallpapern, eigenem Ersteller und einem eigenen Bild für jeden Monitor.
 
 ![TRS Crystals](wallpapers/trs-crystals/preview.png)
 
@@ -26,11 +26,12 @@ Wallpaper, Einstellungen und Autostart.
 - Zeigt Hintergründe hinter den Desktop-Icons an, auch unter Windows 11 24H2
 - Videos, Bilder, GIFs und eigene HTML-Seiten als Hintergrund
 - Ein Hintergrund für alle Monitore oder für jeden ein eigener
-- Ersteller mit Bildern, Videos, Text, Uhr, Formen, Partikeln, Musik und Systemwerten
+- Ersteller mit Bildern, Videos, Text, Uhr, Formen, 3D-Körpern, Partikeln, Cover, Liedtext und Systemwerten
 - Farben, Texte und Tempo anpassen, ohne etwas zu programmieren
 - Echte 3D-Wallpaper und Wallpaper, die auf Musik oder die Maus reagieren
 - Zeigt das laufende Lied samt Cover, zum Beispiel aus Spotify, ohne Anmeldung
-- Beim Wechsel zersplittert das alte Bild direkt auf dem Monitor
+- Musik anhalten und weiterschalten, direkt in der App oder über das Symbol im Infobereich
+- Neun Wechsel-Animationen auf dem Monitor, auf Wunsch für jedes Wallpaper eine eigene
 - Teilen als `.trswall`-Datei
 - Wählbare Bildrate
 - Pause, sobald eine Vollbild-App läuft
@@ -45,6 +46,11 @@ Wallpaper, Einstellungen und Autostart.
 | TRS Particle Network | Vernetzte Partikel |
 | TRS Code Rain | Rote Zeichen regnen in Spalten |
 | TRS Jukebox | Das laufende Lied mit Cover in 3D |
+| TRS Pixelcover | Das Cover aus fast 2000 Würfeln |
+| TRS Plattenspieler | Das Lied als Schallplatte, die Nadel zeigt den Fortschritt |
+| TRS Laufschrift | Titel und Künstler als 3D-Buchstabenwand |
+| TRS Skyline | Flug durch eine Neonstadt im Takt |
+| TRS Würfelwand | Würfel, die unter der Maus rollen |
 | TRS Soundscape | 3D-Stadt aus deiner Musik |
 | TRS Core | 3D-Würfel, der aufbricht und sich zusammensetzt |
 | TRS Tunnel | 3D-Flug durch einen Tunnel aus Blöcken |

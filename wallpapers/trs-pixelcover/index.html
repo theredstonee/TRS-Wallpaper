@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Pixelcover</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0b0809;cursor:none;font-family:Bahnschrift,"Segoe UI",sans-serif;color:#f7f0ed}
+  #text{position:fixed;left:5vw;bottom:6vh;max-width:44vw;text-shadow:0 .2vh 2vh #000a}
+  #title{font-size:clamp(20px,4.6vh,70px);font-weight:600;line-height:1.1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:.1em}
+  #artist{font-size:clamp(14px,2.4vh,36px);opacity:.75;margin-top:.5vh}
+</style>
+</head>
+<body>
+<div id="text"><div id="title"></div><div id="artist"></div></div>
+<script>
+const $ = id => document.getElementById(id), view = trs.space({ fov: 38 }), N = 44, TOTAL = N * N, data = new Float32Array(TOTAL * 13), look = { x: 0, y: 0, tx: 0, ty: 0 };
+const now = new Float32Array(TOTAL * 3), goal = new Float32Array(TOTAL * 3), lift = new Float32Array(TOTAL), chance = Float32Array.from({ length: TOTAL }, Math.random);
+let flip = 9, key = null, beat = 0, tone = '#ff6a4a', shownTone = '#ff6a4a';
+trs.on('mouse', m => { look.tx = m.x - .5; look.ty = m.y - .5; });
+function paint(draw) {
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; draw(g);
+  const d = g.getImageData(0, 0, N, N).data; for (let i = 0; i < TOTAL; i++) for (let k = 0; k < 3; k++) goal[i * 3 + k] = (d[i * 4 + k] / 255) ** 1.25;
+  flip = 0;
+}
+function pattern() {
+  paint(g => { const a = g.createLinearGradient(0, 0, N, N); a.addColorStop(0, '#ff9a5c'); a.addColorStop(.5, '#d92f3c'); a.addColorStop(1, '#3b1030'); g.fillStyle = a; g.fillRect(0, 0, N, N); g.fillStyle = '#fff0e6'; g.font = `${N * .8}px "Segoe UI Symbol"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('♫', N / 2, N * .54); });
+}
+function change(song) {
+  const next = song ? `${song.title}\n${song.artist}\n${(song.cover || '').length}` : '';
+  if (next === key) return;
+  key = next; tone = song && /^#[0-9a-f]{6}$/i.test(song.tone || '') ? song.tone : '#ff6a4a';
+  $('title').textContent = song ? song.title || '' : 'Starte ein Lied'; $('artist').textContent = song ? song.artist || '' : 'Spotify, Browser oder ein anderer Player';
+  if (song && song.cover && song.cover.startsWith('data:image/jpeg;base64,')) { const image = new Image(); image.onload = () => { if (key === next) paint(g => g.drawImage(image, 0, 0, N, N)); }; image.src = song.cover; } else pattern();
+}
+change(trs.media); trs.on('media', change);
+trs.loop((delta, time) => {
+  const follow = Math.min(1, delta * 3), bands = trs.audio.bands, quiet = !bands.some(v => v > 0), depth = trs.prop('depth', 100) / 100; flip += delta; $('text').hidden = !trs.prop('text', true);
+  look.x += (look.tx - look.x) * follow; look.y += (look.ty - look.y) * follow; beat += (trs.audio.bass - beat) * Math.min(1, delta * 9); shownTone = trs.mix(shownTone, tone, Math.min(1, delta * 4));
+  const a = -.42 + Math.sin(time * .22) * .2 + look.x * .7, b = .2 + Math.sin(time * .17) * .1 - look.y * .5, R = 17.5;
+  view.eye = [Math.sin(a) * Math.cos(b) * R, Math.sin(b) * R, Math.cos(a) * Math.cos(b) * R]; view.look = [0, 0, 0];
+  view.begin({ back: '#0b0809', shine: shownTone, strength: .3 + beat * .25, sun: [.5, .5], spread: 2.2, fog: .004, lamp: [-.5, .8, .9], gloss: .3 });
+  for (let i = 0; i < TOTAL; i++) {
+    const c = i % N, r = i / N | 0, x = c - N / 2 + .5, y = N / 2 - r - .5, far = Math.hypot(x, y) / (N * .7), o = i * 3;
+    const turn = Math.min(1, Math.max(0, (flip - far * .9 - chance[i] * .25) / .7)), e = turn * turn * (3 - 2 * turn);
+    if (turn >= .5) { now[o] = goal[o]; now[o + 1] = goal[o + 1]; now[o + 2] = goal[o + 2]; }
+    const light = now[o] * .3 + now[o + 1] * .59 + now[o + 2] * .11, v = quiet ? .12 + .12 * Math.sin(time * 1.6 - far * 7) : bands[Math.min(63, far * 46 | 0)];
+    lift[i] += (v - lift[i]) * Math.min(1, delta * 12);
+    const h = .25 + (light * 1.1 + lift[i] * 2.6) * depth;
+    view.put(data, i, x * .245, y * .245, h / 2 + Math.sin(turn * Math.PI) * 1.6, .225, .225, h, e * Math.PI, 0, 0, now[o], now[o + 1], now[o + 2], .25 + lift[i] * .55);
+  }
+  view.draw('box', data, TOTAL);
+});
+</script>
+</body>
+</html>

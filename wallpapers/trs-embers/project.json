@@ -9,6 +9,7 @@
     "feuer",
     "ruhig"
   ],
+  "transition": "burn",
   "properties": [
     {
       "key": "color",

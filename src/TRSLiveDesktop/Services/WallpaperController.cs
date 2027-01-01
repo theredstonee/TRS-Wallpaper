@@ -31,6 +31,7 @@ public sealed class WallpaperController : IDisposable
     private IntPtr _layer;
     private Task? _syncing;
     private bool _syncAgain;
+    private string? _demo;
     private bool _mismatchSeen;
     private bool _disposed;
     private System.Drawing.Point _lastMouse;
@@ -128,6 +129,14 @@ public sealed class WallpaperController : IDisposable
         return SyncAsync();
     }
 
+    public Task ShowTransitionAsync(string? style)
+    {
+        _demo = style ?? "";
+        return SyncAsync();
+    }
+
+    public Task ControlSongAsync(SongAction action) => _song.ControlAsync(action);
+
     public Task ReloadAsync(string id)
     {
         _reload.Add(id);
@@ -179,7 +188,7 @@ public sealed class WallpaperController : IDisposable
             var slot = _slots.FirstOrDefault(s => s.Monitor == monitor);
             if (slot is not null)
             {
-                if (slot.Host.Manifest?.Id != id) changes.Add(ChangeAsync(slot, manifest, changes.Count));
+                if (slot.Host.Manifest?.Id != id || _demo is not null) changes.Add(ChangeAsync(slot, manifest, changes.Count));
                 else if (_reload.Contains(id)) slot.Host.LoadWallpaper(manifest, _settings.Current.Fps);
                 continue;
             }
@@ -200,6 +209,7 @@ public sealed class WallpaperController : IDisposable
             RuntimeMissing = false;
         }
         await Task.WhenAll(changes);
+        _demo = null;
         _reload.Clear();
     }
 
@@ -207,8 +217,10 @@ public sealed class WallpaperController : IDisposable
     {
         AppLog.Info("Wechsel", $"Monitor {slot.Monitor.Number}: {next.Id}");
         var current = slot.Host.Manifest;
-        bool showOld = current is not null && (_library.IsBundled(current) || _library.IsTrusted(next));
-        return slot.Host.ChangeWallpaperAsync(next, _settings.Current.Fps, _settings.Current.Transition, showOld, order * 90);
+        // Fremde Seiten dürfen weder Liedtitel noch eigene Bilder sehen
+        bool showOld = current is not null && (_library.IsTrusted(next) || (_library.IsBundled(current) && !current.Media));
+        var style = _demo is { Length: > 0 } ? _demo : Transitions.Resolve(_settings.Current.Transition, current, next);
+        return slot.Host.ChangeWallpaperAsync(next, _settings.Current.Fps, style, showOld, order * 90);
     }
 
     private Dictionary<MonitorInfo, string> WantedWallpapers()

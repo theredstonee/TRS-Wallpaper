@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Laufschrift</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0c0808;cursor:none}
+  body{--tone:#ff5b46;font-family:Impact,Bahnschrift,sans-serif;background:radial-gradient(100vw 110vh at 50% 50%,color-mix(in srgb,var(--tone) 46%,#120a0c),#0a0607 82%)}
+  #room{position:fixed;inset:0;perspective:120vh}
+  #wall{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;will-change:transform}
+  .row{position:absolute;left:-190vh;white-space:pre;font-size:25vh;line-height:25vh;text-transform:uppercase;will-change:transform;color:var(--tone)}
+  .row.hollow{color:transparent;-webkit-text-stroke:.35vh color-mix(in srgb,var(--tone) 75%,#fff)}
+  .row.main{color:#fff7f2;text-shadow:0 1.2vh 0 color-mix(in srgb,var(--tone) 60%,#000),0 2.6vh 4vh #000a}
+  #cover{position:fixed;right:6vw;bottom:8vh;width:25vh;height:25vh;background:center/cover #1b1213;box-shadow:0 3vh 7vh #000c;transform-style:preserve-3d;will-change:transform}
+  #cover.none{display:none}
+</style>
+</head>
+<body>
+<div id="room"><div id="wall"></div></div><div id="cover" class="none"></div>
+<script>
+const $ = id => document.getElementById(id), look = { x: 0, y: 0, tx: 0, ty: 0 }, COUNT = 7; let key = null, tone = '#ff5b46', shown = '', rows = [], beat = 0, flash = 0;
+trs.on('mouse', m => { look.tx = m.x - .5; look.ty = m.y - .5; });
+for (let i = 0; i < COUNT; i++) { const node = document.createElement('div'); node.className = 'row ' + (i === 3 ? 'main' : i % 2 ? '' : 'hollow'); node.style.top = (i - COUNT / 2) * 27 + 'vh'; $('wall').append(node); rows.push({ node, at: Math.random() * .8, push: 0, width: 1, band: [30, 20, 9, 2, 6, 16, 26][i] }); }
+function change(song) {
+  const now = song ? `${song.title}\n${song.artist}\n${(song.cover || '').length}` : '';
+  if (now === key) return;
+  key = now; flash = 1; tone = song && /^#[0-9a-f]{6}$/i.test(song.tone || '') ? song.tone : '#ff5b46';
+  const title = song ? song.title || 'Musik' : 'Starte ein Lied', artist = song ? song.artist || title : 'TRS Live Desktop', has = song && song.cover && song.cover.startsWith('data:image/jpeg;base64,');
+  rows.forEach((row, i) => { const part = (i % 2 ? title : artist).slice(0, 80) + '   '; row.node.textContent = part; row.width = Math.max(1, row.node.offsetWidth / innerHeight * 100); row.node.textContent = part.repeat(Math.min(60, Math.ceil(400 / row.width) + 1)); });
+  $('cover').className = has ? '' : 'none'; $('cover').style.backgroundImage = has ? `url("${song.cover}")` : '';
+}
+change(trs.media); trs.on('media', change);
+trs.loop((delta, time) => {
+  const follow = Math.min(1, delta * 3), bands = trs.audio.bands; look.x += (look.tx - look.x) * follow; look.y += (look.ty - look.y) * follow; beat += (trs.audio.bass - beat) * Math.min(1, delta * 10); flash = Math.max(0, flash - delta * 1.1);
+  const paint = trs.prop('auto', true) ? tone : trs.prop('color', '#ff5b46'); if (paint !== shown) document.body.style.setProperty('--tone', shown = paint);
+  $('wall').style.transform = `rotateX(${18 + Math.sin(time * .21) * 6 - look.y * 20}deg) rotateY(${-26 + Math.sin(time * .16) * 10 + look.x * 34}deg) rotateZ(${-7 + Math.sin(time * .12) * 3}deg)`;
+  rows.forEach((row, i) => {
+    row.push += ((bands[row.band] || 0) - row.push) * Math.min(1, delta * 12); row.at = (row.at + delta * (5 + row.push * 26) * trs.prop('pace', 100) / 100 / row.width) % 1;
+    const x = (i % 2 ? row.at - 1 : -row.at) * row.width; row.node.style.transform = `translate3d(${x}vh,0,${row.push * 26 + (i === 3 ? 6 : 0) + flash ** 2 * (i % 2 ? -90 : 60)}vh)`;
+  });
+  $('cover').style.transform = `perspective(90vh) rotateY(${-18 + Math.sin(time * .5) * 8 + look.x * 30 + flash ** 2 * 360}deg) rotateX(${6 - look.y * 20}deg) scale(${1 + beat * .08})`; $('cover').style.visibility = trs.prop('cover', true) ? '' : 'hidden';
+});
+</script>
+</body>
+</html>

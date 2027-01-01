@@ -10,6 +10,7 @@
     "musik"
   ],
   "audio": true,
+  "transition": "strips",
   "properties": [
     {
       "key": "color",

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.4.0
+
+**Neu**
+- Drei Wallpaper für dein laufendes Lied: Pixelcover, Plattenspieler und Laufschrift. Dazu Skyline und Würfelwand in 3D.
+- Musik anhalten, vor und zurück: oben in der App und im Menü neben der Uhr. Funktioniert mit Spotify und anderen Playern.
+- Sieben weitere Wechsel-Animationen: Umblättern, Kugel, Umkippen, Lamellen, Verbrennen, Strudel und Schmelzen. Die App wählt passend zum Wallpaper, oder du legst für jedes Wallpaper fest, wie es kommt und geht.
+- Ersteller: Cover, Liedtext, Fortschritt und 3D-Körper als neue Ebenen. Bilder und Cover gibt es auch als drehenden Würfel.
+- Ersteller: Auftritts-Animationen, animierte Buchstaben, neue Bewegungen und Partikel. Ebenen können die Farbe des Covers annehmen und nur erscheinen, wenn Musik läuft.
+- Ersteller: Rechtsklick-Menü, Ausrichten per Klick, Aussehen von einer Ebene auf die andere übertragen und vier neue Vorlagen.
+
+**Verbessert**
+- Wallpaper, die der Maus folgen, kippen nicht mehr zu weit, wenn die Maus auf einem anderen Monitor ist.
+- Fremde HTML-Wallpaper bekommen beim Wechsel kein Bild mehr, auf dem ein Liedtitel zu sehen ist.
+
 ## 1.3.1
 
 **Behoben**

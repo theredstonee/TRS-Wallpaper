@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Plattenspieler</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#120c0c;cursor:none}
+  body{--tone:#e0584a;font-family:Bahnschrift,"Segoe UI",sans-serif;color:#f7efe9;background:radial-gradient(90vw 90vh at 50% 20%,color-mix(in srgb,var(--tone) 42%,#1a1110),#0e0909 78%)}
+  #room{position:fixed;inset:0;perspective:150vh;perspective-origin:50% 10%}
+  #desk{--h:7vh;position:absolute;left:50%;top:44%;width:112vh;height:84vh;margin:-44vh 0 0 -56vh;transform-style:preserve-3d;will-change:transform}
+  #desk>*{position:absolute}
+  #top{inset:0;border-radius:1.6vh;background:linear-gradient(115deg,#5a3a2a,#3b241a 40%,#4d3022 70%,#2c1a13);box-shadow:inset 0 0 0 .25vh #ffffff1f}
+  #top::after{content:"";position:absolute;inset:0;border-radius:inherit;background:repeating-linear-gradient(92deg,#0000 0 1.1vh,#00000018 1.2vh 1.4vh)}
+  .wall{background:linear-gradient(#3a2319,#170d09)}
+  #south{left:.8vh;right:.8vh;height:var(--h);top:100%;transform-origin:0 0;transform:translateY(-.1vh) rotateX(-90deg)}
+  #shadow{inset:-3vh;transform:translateZ(-7.2vh);background:#000;filter:blur(5vh);opacity:.7}
+  .disc{left:5vh;top:6vh;width:72vh;height:72vh;border-radius:50%}
+  #plate{background:conic-gradient(#8b8784,#e5e1dd,#7d7976,#dcd8d4,#8b8784,#efebe7,#8b8784);transform:translateZ(1.2vh);box-shadow:0 1.6vh 3vh #000a}
+  #record{transform-style:preserve-3d;will-change:transform}
+  #vinyl{position:absolute;inset:1.6vh;border-radius:50%;background:repeating-radial-gradient(circle,#0a0808 0 .28vh,#1b1717 .36vh .46vh)}
+  #label{position:absolute;inset:25.5vh;border-radius:50%;background:center/cover var(--tone);display:grid;place-items:center;font-size:10vh;box-shadow:0 0 0 .5vh #0008}
+  #label::after{content:"";position:absolute;width:1.3vh;height:1.3vh;border-radius:50%;background:#eee}
+  #shine{transform:translateZ(2.5vh);background:conic-gradient(from 25deg,#0000 0 5%,#ffffff2e 11%,#0000 18% 50%,#ffffff24 58%,#0000 66%);margin:1.6vh;width:68.8vh;height:68.8vh}
+  #pivot{right:10vh;top:9vh;width:13vh;height:13vh;border-radius:50%;background:conic-gradient(#9b9692,#f4f0ec,#8a8581,#e6e2de,#9b9692);transform:translateZ(3vh);box-shadow:0 1vh 2vh #0009}
+  #arm{right:16.5vh;top:15.5vh;width:0;height:0;transform-style:preserve-3d;will-change:transform}
+  #tube{position:absolute;left:-.8vh;top:-9vh;width:1.6vh;height:60vh;border-radius:1vh;background:linear-gradient(90deg,#77726f,#fffaf6,#85807c)}
+  #tube::before{content:"";position:absolute;left:-1.9vh;top:-1vh;width:5.4vh;height:6vh;border-radius:.8vh;background:linear-gradient(90deg,#2a2422,#6b6260,#2a2422)}
+  #head{position:absolute;left:-2vh;top:49vh;width:4vh;height:8vh;border-radius:.6vh;background:linear-gradient(90deg,#1c1817,#4c4442,#1c1817);border-bottom:.9vh solid var(--tone)}
+  .knob{right:6vh;width:7vh;height:7vh;border-radius:50%;background:conic-gradient(#67615e,#d9d3ce,#5b5653,#cfc9c4,#67615e);transform:translateZ(2vh);box-shadow:0 .8vh 1.6vh #0009}
+  #lamp{right:19vh;bottom:7.6vh;width:2vh;height:2vh;border-radius:50%;background:var(--tone);transform:translateZ(1vh);box-shadow:0 0 3vh .6vh var(--tone);transition:opacity .5s}
+  .still #lamp{opacity:.25}
+  #text{position:fixed;left:0;right:0;bottom:0;padding-bottom:3.5vh!important;padding-top:16vh!important;background:linear-gradient(0deg,#0a0606e6 30%,#0a060600);text-align:center;padding:0 8vw;text-shadow:0 .3vh 1.6vh #000}
+  #title{font-size:clamp(20px,4.4vh,66px);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:.1em}
+  #artist{font-size:clamp(14px,2.5vh,36px);color:color-mix(in srgb,var(--tone) 40%,#fff)}
+</style>
+</head>
+<body>
+<div id="room"><div id="desk"><div id="shadow"></div><div id="top"></div><div id="south" class="wall"></div><div id="plate" class="disc"></div><div id="record" class="disc"><div id="vinyl"></div><div id="label"></div></div><div id="shine" class="disc"></div><div class="knob" style="bottom:6vh"></div><div id="lamp"></div><div id="pivot"></div><div id="arm"><div id="tube"></div><div id="head"></div></div></div></div>
+<div id="text"><div id="title"></div><div id="artist"></div></div>
+<script>
+const $ = id => document.getElementById(id), look = { x: 0, y: 0, tx: 0, ty: 0 };
+let song = null, since = 0, key = null, spin = 0, pace = 0, arm = -14, raised = 1, beat = 0, tone = '#e0584a', shown = '', swap = 0;
+trs.on('mouse', m => { look.tx = m.x - .5; look.ty = m.y - .5; });
+function label() {
+  const has = song && song.cover && song.cover.startsWith('data:image/jpeg;base64,');
+  $('label').style.backgroundImage = has ? `url("${song.cover}")` : ''; $('label').textContent = has ? '' : '♫';
+}
+function change(next) {
+  song = next; since = performance.now(); document.body.classList.toggle('still', !song || !song.playing);
+  const now = song ? `${song.title}\n${song.artist}\n${(song.cover || '').length}` : '';
+  if (now === key) return;
+  const first = key === null; key = now; tone = song && /^#[0-9a-f]{6}$/i.test(song.tone || '') ? song.tone : '#e0584a';
+  $('title').textContent = song ? song.title || 'Unbekanntes Lied' : 'Leg eine Platte auf'; $('artist').textContent = song ? song.artist || '' : 'Starte Spotify oder einen anderen Player';
+  if (first) label(); else swap = 1;
+}
+change(trs.media); trs.on('media', change);
+trs.loop((delta, time) => {
+  const playing = !!song && song.playing, follow = Math.min(1, delta * 3); let drop = 0;
+  look.x += (look.tx - look.x) * follow; look.y += (look.ty - look.y) * follow; beat += (trs.audio.bass - beat) * Math.min(1, delta * 9);
+  if (swap > 0) { const before = swap; swap = Math.max(0, swap - delta * .75); if (before > .5 && swap <= .5) label(); drop = Math.sin(swap * Math.PI); }
+  pace += ((playing && !swap ? 1 : 0) - pace) * Math.min(1, delta * 1.6); spin = (spin + delta * pace * 200 * trs.prop('speed33', 100) / 100) % 360;
+  const at = song && song.duration > 0 ? Math.min(1, (song.position + (playing ? (performance.now() - since) / 1000 : 0)) / song.duration) : .1, goal = playing && !swap ? 17 + at * 19 : -4;
+  arm += (goal - arm) * Math.min(1, delta * 2.2); raised += ((Math.abs(goal - arm) > 1.5 || !playing ? 1 : 0) - raised) * Math.min(1, delta * 4);
+  const paint = trs.prop('auto', true) ? tone : trs.prop('color', '#e0584a'); if (paint !== shown) document.body.style.setProperty('--tone', shown = paint);
+  $('desk').style.transform = `rotateX(${44 + Math.sin(time * .2) * 3 - look.y * 22}deg) rotateZ(${-14 + Math.sin(time * .15) * 4 + look.x * 24}deg) scale(${1 + beat * .012})`;
+  $('record').style.transform = `translateZ(${2.2 + drop * 34}vh) rotateX(${drop * 180 * (swap > .5 ? 1 : -1)}deg) rotateZ(${spin}deg)`; $('shine').style.opacity = 1 - drop;
+  $('arm').style.transform = `translateZ(${4.6 + raised * 2.4}vh) rotateZ(${arm}deg) rotateX(${raised * 3 + beat * .5}deg)`;
+  $('text').hidden = !trs.prop('text', true);
+});
+</script>
+</body>
+</html>

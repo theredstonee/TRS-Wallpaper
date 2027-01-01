@@ -24,7 +24,7 @@
   // Scherben
   const SHARD_VERTEX = `
     attribute vec2 point, center; attribute vec3 chance, corner;
-    uniform float time, aspect, tiles; varying vec2 uv; varying vec3 edge; varying float light, fade;
+    uniform float time, aspect, mode; varying vec2 uv; varying vec3 edge; varying float light, fade;
     mat3 turn(vec3 a, float r) {
       float s = sin(r), c = cos(r), k = 1. - c; a = normalize(a);
       return mat3(a.x*a.x*k+c, a.x*a.y*k+a.z*s, a.x*a.z*k-a.y*s, a.x*a.y*k-a.z*s, a.y*a.y*k+c, a.y*a.z*k+a.x*s, a.x*a.z*k+a.y*s, a.y*a.z*k-a.x*s, a.z*a.z*k+c);
@@ -32,7 +32,13 @@
     void main() {
       uv = vec2(point.x / aspect, point.y) * .5 + .5; edge = corner;
       vec3 local = vec3(point - center, 0.), at = vec3(center, 0.); vec3 normal = vec3(0., 0., 1.);
-      if (tiles > .5) {
+      if (mode > 2.5) {
+        float p = clamp(time / 1.05, 0., 1.), e = p * p * p; mat3 spin = turn(vec3(1., 0., 0.), -e * 1.6);
+        local = spin * vec3(point + vec2(0., 1.), 0.); normal = spin * normal; at = vec3(0., -1. - e * .25, 0.); fade = 1. - smoothstep(.96, 1., p);
+      } else if (mode > 1.5) {
+        float p = clamp((time - (center.x / aspect + 1.) * .36) / .6, 0., 1.), e = p * p * (3. - 2. * p); mat3 spin = turn(vec3(0., 1., 0.), e * 1.5707);
+        local = spin * local; normal = spin * normal; at.z = sin(p * 3.1416) * .4; fade = step(p, .995);
+      } else if (mode > .5) {
         float p = clamp((time - length(center) * .34 - chance.x * .08) / .62, 0., 1.), e = p * p * (3. - 2. * p);
         mat3 spin = turn(vec3(center.y + .001, -center.x - .002, 0.), e * 1.5707);
         local = spin * local * (1. - e * .25); normal = spin * normal; at.z = sin(p * 3.1416) * .34; fade = step(p, .995);
@@ -50,13 +56,62 @@
       if (depth < .12) gl_Position = vec4(9., 9., 9., 1.);
     }`;
   const SHARD_PIXEL = `
-    precision highp float; uniform sampler2D picture; uniform float time, tiles; varying vec2 uv; varying vec3 edge; varying float light, fade;
+    precision highp float; uniform sampler2D picture; uniform float time, mode; varying vec2 uv; varying vec3 edge; varying float light, fade;
     void main() {
       if (uv.x < -.002 || uv.x > 1.002 || uv.y < -.002 || uv.y > 1.002) discard;
       vec3 color = texture2D(picture, clamp(uv, 0., 1.)).rgb * light; float rim = min(edge.x, min(edge.y, edge.z));
-      if (tiles < .5) color += vec3(1., .82, .78) * smoothstep(.018, 0., rim) * smoothstep(0., .08, time) * .75;
+      if (mode < .5) color += vec3(1., .82, .78) * smoothstep(.018, 0., rim) * smoothstep(0., .08, time) * .75;
       if (!gl_FrontFacing) color = mix(color, vec3(.2, .03, .03), .45);
       gl_FragColor = vec4(color, 1.) * fade;
+    }`;
+
+  // Blatt und Kugel
+  const SHEET_VERTEX = `
+    attribute vec2 point; uniform float time, aspect, mode; varying vec2 uv; varying float light;
+    void main() {
+      uv = vec2(point.x / aspect, point.y) * .5 + .5; vec3 world = vec3(point, 0.), normal = vec3(0., 0., 1.);
+      if (mode < .5) {
+        float p = clamp(time / 1.35, 0., 1.), e = p * p * (3. - 2. * p), R = .3; vec2 dir = normalize(vec2(1., -.38));
+        float far = aspect * dir.x - dir.y, at = mix(far + .05, -far - 1.3, e), along = dot(point, dir), d = along - at;
+        if (d > 0.) {
+          float turn = d / R, q = turn < 3.1416 ? at + R * sin(turn) : at - (d - 3.1416 * R);
+          world = vec3(point + dir * (q - along), turn < 3.1416 ? R * (1. - cos(turn)) : 2. * R); normal.z = cos(min(turn, 3.1416));
+        }
+        light = .5 + .5 * abs(normal.z) + .25 * (1. - abs(normal.z)) * step(0., d);
+      } else {
+        float p = clamp(time / .75, 0., 1.), e = p * p * (3. - 2. * p), lon = point.x / aspect * 3.1416, lat = point.y * 1.5708, a = time * time * 3.2 * e, q = max(0., time - .7);
+        vec3 ball = vec3(cos(lat) * sin(lon), sin(lat), cos(lat) * cos(lon)), spun = vec3(ball.x * cos(a) + ball.z * sin(a), ball.y, ball.z * cos(a) - ball.x * sin(a));
+        world = mix(world, spun * .52, e) + vec3(q * .5, q * 1.9 - q * q * 5.2, q * .5); normal = normalize(mix(normal, spun, e));
+        light = mix(1., .25 + .85 * max(0., dot(normal, normalize(vec3(-.45, .6, .7)))) + pow(max(0., dot(normal, normalize(vec3(-.3, .5, .85)))), 24.) * .6, e);
+      }
+      float depth = 2.6 - world.z; gl_Position = vec4(world.x * 2.6 / aspect, world.y * 2.6, (depth - 1.5) * .5, max(.02, depth));
+    }`;
+  const SHEET_PIXEL = `
+    precision highp float; uniform sampler2D picture; uniform float mode; varying vec2 uv; varying float light;
+    void main() { vec3 color = texture2D(picture, uv).rgb; if (!gl_FrontFacing && mode < .5) color = mix(color, vec3(.93, .88, .85), .72); gl_FragColor = vec4(color * light, 1.); }`;
+
+  // Feuer Strudel Schmelze
+  const VEIL_PIXEL = `
+    precision highp float; varying vec2 at; uniform sampler2D picture; uniform float time, aspect, mode;
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+    float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y); }
+    void main() {
+      vec2 uv = at * .5 + .5, p = at * vec2(aspect, 1.);
+      if (mode < .5) {
+        float n = (noise(p * 2.2) * .5 + noise(p * 5.) * .28 + noise(p * 12.) * .14 + noise(p * 30.) * .08) * .8 + length(p) * .2, d = n - (time / 1.7 * 1.35 - .12);
+        vec3 fire = mix(vec3(1., .22, .04), vec3(1., .86, .45), smoothstep(.05, 0., abs(d)));
+        if (d < 0.) { gl_FragColor = vec4(fire * exp(d * 26.) * .8, 0.); return; }
+        vec3 color = texture2D(picture, uv).rgb * smoothstep(.01, .16, d) + fire * exp(-d * 42.) * smoothstep(0., .12, time);
+        gl_FragColor = vec4(color, 1.);
+      } else if (mode < 1.5) {
+        float t = clamp(time / 1.5, 0., 1.), e = t * t, r = length(p), a = e * 11. * exp(-r * .9), s = sin(a), c = cos(a); vec2 q = mat2(c, s, -s, c) * p / max(.0001, 1. - e), from = vec2(q.x / aspect, q.y) * .5 + .5;
+        if (from.x < 0. || from.x > 1. || from.y < 0. || from.y > 1.) discard;
+        gl_FragColor = vec4(texture2D(picture, from).rgb * (1. - e * .5) + vec3(1., .4, .3) * e * exp(-r * 7.) * .7, 1.);
+      } else {
+        float h = noise(vec2(uv.x * 7., 1.)) * .6 + noise(vec2(uv.x * 26., 4.)) * .4, fall = pow(max(0., time * 1.25 - h * .8), 2.) * 1.25, y = uv.y + fall * (1. - uv.y * .25);
+        if (y > 1.) discard;
+        gl_FragColor = vec4(texture2D(picture, vec2(uv.x + sin(y * 24.) * fall * .006, y)).rgb * (1. + smoothstep(.035, 0., 1. - y) * .5 * step(.001, fall)), 1.);
+      }
     }`;
 
   // Kristall
@@ -108,6 +163,36 @@
     return pack(groups);
   }
 
+  function stripMesh(aspect) {
+    const count = 16;
+    return pack(Array.from({ length: count }, (_, i) => {
+      const l = (i / count * 2 - 1) * aspect, r = ((i + 1) / count * 2 - 1) * aspect;
+      return [[[l, -1], [r, -1], [r, 1]], [[l, -1], [r, 1], [l, 1]]];
+    }));
+  }
+
+  const plateMesh = aspect => pack([[[[-aspect, -1], [aspect, -1], [aspect, 1]], [[-aspect, -1], [aspect, 1], [-aspect, 1]]]]);
+
+  function sheetMesh(aspect) {
+    const columns = 96, rows = 54, data = [], at = (x, y) => [(x / columns * 2 - 1) * aspect, y / rows * 2 - 1];
+    for (let x = 0; x < columns; x++) for (let y = 0; y < rows; y++) data.push(...at(x, y), ...at(x + 1, y), ...at(x + 1, y + 1), ...at(x, y), ...at(x + 1, y + 1), ...at(x, y + 1));
+    return new Float32Array(data);
+  }
+
+  const SHARD = [SHARD_VERTEX, SHARD_PIXEL, [['point', 2], ['center', 2], ['chance', 3], ['corner', 3]]], SHEET = [SHEET_VERTEX, SHEET_PIXEL, [['point', 2]]], VEIL = [WAVE_VERTEX, VEIL_PIXEL, [['point', 2]]];
+  const fullMesh = () => new Float32Array([-1, -1, 3, -1, -1, 3]);
+  const STYLES = {
+    shatter: { kit: SHARD, mesh: shatterMesh, mode: 0, length: 1.75, gem: true },
+    tiles: { kit: SHARD, mesh: tileMesh, mode: 1, length: 1.5 },
+    strips: { kit: SHARD, mesh: stripMesh, mode: 2, length: 1.4 },
+    fall: { kit: SHARD, mesh: plateMesh, mode: 3, length: 1.1 },
+    page: { kit: SHEET, mesh: sheetMesh, mode: 0, length: 1.35 },
+    ball: { kit: SHEET, mesh: sheetMesh, mode: 1, length: 1.8 },
+    burn: { kit: VEIL, mesh: fullMesh, mode: 0, length: 1.75 },
+    vortex: { kit: VEIL, mesh: fullMesh, mode: 1, length: 1.5 },
+    melt: { kit: VEIL, mesh: fullMesh, mode: 2, length: 1.75 }
+  };
+
   function pack(groups) {
     const data = [], corners = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
     for (const group of groups) {
@@ -135,7 +220,7 @@
     canvas.height = Math.round(innerHeight * devicePixelRatio);
     const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true });
     if (!gl) return;
-    const aspect = innerWidth / innerHeight, tiles = style === 'tiles';
+    const aspect = innerWidth / innerHeight, look = STYLES[style] || STYLES.shatter;
 
     const texture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -150,7 +235,7 @@
     } else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([26, 15, 17]));
     for (const [key, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, key, value);
 
-    const part = (vertex, pixel, data, layout) => {
+    const part = (vertex, pixel, layout, data) => {
       const program = gl.createProgram();
       for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, pixel]]) {
         const shader = gl.createShader(type);
@@ -171,23 +256,23 @@
         }
         gl.uniform1f(gl.getUniformLocation(program, 'time'), time);
         gl.uniform1f(gl.getUniformLocation(program, 'aspect'), aspect);
-        gl.uniform1f(gl.getUniformLocation(program, 'tiles'), tiles ? 1 : 0);
+        gl.uniform1f(gl.getUniformLocation(program, 'mode'), look.mode);
         gl.drawArrays(gl.TRIANGLES, 0, data.length / stride);
       };
     };
-    const shards = part(SHARD_VERTEX, SHARD_PIXEL, tiles ? tileMesh(aspect) : shatterMesh(aspect), [['point', 2], ['center', 2], ['chance', 3], ['corner', 3]]);
-    const gem = part(GEM_VERTEX, GEM_PIXEL, gemMesh(), [['place', 3], ['face', 3]]);
-    const wave = part(WAVE_VERTEX, WAVE_PIXEL, new Float32Array([-1, -1, 3, -1, -1, 3]), [['point', 2]]);
+    const old = part(...look.kit, look.mesh(aspect));
+    const gem = look.gem && part(GEM_VERTEX, GEM_PIXEL, [['place', 3], ['face', 3]], gemMesh());
+    const wave = look.gem && part(WAVE_VERTEX, WAVE_PIXEL, [['point', 2]], fullMesh());
 
-    const fall = tiles ? 0 : .46, total = fall + (tiles ? 1.5 : 1.75);
+    const fall = look.gem ? .46 : 0, total = fall + look.length;
     const draw = time => {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      shards(Math.max(0, time - fall));
-      if (!tiles && time > 0 && time < fall) gem(time);
+      old(Math.max(0, time - fall));
+      if (gem && time > 0 && time < fall) gem(time);
       gl.disable(gl.DEPTH_TEST);
-      if (!tiles && time >= fall) wave(time - fall);
+      if (wave && time >= fall) wave(time - fall);
     };
     draw(0);
     page().append(canvas);

@@ -38,7 +38,7 @@ const ui = (() => {
       else if (key in element && key !== 'list') element[key] = value;
       else element.setAttribute(key, value);
     }
-    element.append(...children.flat().filter(c => c !== null && c !== undefined && c !== false));
+    element.append(...children.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false));
     return element;
   }
 

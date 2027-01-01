@@ -13,6 +13,7 @@
   "mouse": true,
   "audio": true,
   "media": true,
+  "transition": "page",
   "properties": [
     {
       "key": "auto",

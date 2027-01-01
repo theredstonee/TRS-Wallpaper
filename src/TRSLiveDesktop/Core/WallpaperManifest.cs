@@ -30,12 +30,15 @@ public sealed class WallpaperManifest
     [JsonPropertyName("liveStats")] public bool LiveStats { get; set; }
     [JsonPropertyName("audio")] public bool Audio { get; set; }
     [JsonPropertyName("media")] public bool Media { get; set; }
+    [JsonPropertyName("transition")] public string? Transition { get; set; }
     [JsonPropertyName("mouse")] public bool Mouse { get; set; }
     [JsonPropertyName("properties")] public List<WallpaperProperty> Properties { get; set; } = new();
 
     [JsonIgnore] public string Id { get; set; } = "";
     [JsonIgnore] public string FolderPath { get; set; } = "";
     [JsonIgnore] public JsonObject Values { get; set; } = new();
+    [JsonIgnore] public string? ArriveWith { get; set; }
+    [JsonIgnore] public string? LeaveWith { get; set; }
 
     [JsonIgnore] public string EntryFullPath => Path.Combine(FolderPath, File);
     [JsonIgnore] public string PreviewFullPath => Path.Combine(FolderPath, Preview);

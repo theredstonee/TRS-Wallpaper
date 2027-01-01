@@ -20,6 +20,7 @@ public sealed class WallpaperLibrary
     {
         try { SeedFromEmbeddedZip(); }
         catch (Exception ex) { AppLog.Write("Bibliothek", ex); }
+        foreach (var manifest in LoadAll().Where(m => m.IsCreatorScene)) WallpaperImporter.RefreshPlayer(manifest);
     }
 
     private sealed class SeedState

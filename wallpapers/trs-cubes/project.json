@@ -1,0 +1,42 @@
+{
+  "title": "TRS Würfelwand",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Eine Wand aus Würfeln. Deine Maus bringt sie ins Rollen, Musik schiebt sie nach vorne.",
+  "author": "TheRedStonee",
+  "tags": [
+    "3d",
+    "musik",
+    "interaktiv"
+  ],
+  "mouse": true,
+  "audio": true,
+  "transition": "tiles",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Farbe",
+      "type": "color",
+      "value": "#f0443d"
+    },
+    {
+      "key": "color2",
+      "label": "Zweite Farbe",
+      "type": "color",
+      "value": "#3b1a3f"
+    },
+    {
+      "key": "background",
+      "label": "Hintergrund",
+      "type": "color",
+      "value": "#100a0c"
+    },
+    {
+      "key": "wave",
+      "label": "Welle von selbst",
+      "type": "toggle",
+      "value": true
+    }
+  ]
+}

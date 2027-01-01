@@ -12,6 +12,7 @@
   ],
   "mouse": true,
   "audio": true,
+  "transition": "ball",
   "properties": [
     {
       "key": "color",

@@ -9,6 +9,7 @@
     "musik"
   ],
   "audio": true,
+  "transition": "vortex",
   "properties": [
     {
       "key": "color",

@@ -14,12 +14,12 @@
   const tell = (frame, message) => frame.contentWindow?.postMessage(message, '*');
   ui.on('audio', message => frames().forEach(f => { if (byId(f.dataset.id)?.audio) tell(f, message); }));
   ui.on('stats', message => frames().forEach(f => { if (byId(f.dataset.id)?.stats) tell(f, message); }));
-  ui.on('media', message => { app.song = message; frames().forEach(f => { if (byId(f.dataset.id)?.media) tell(f, message); }); });
+  ui.on('media', message => { app.song = message; renderPlayer(message.data); frames().forEach(f => { if (byId(f.dataset.id)?.media) tell(f, message); }); });
   ui.on('window', message => { app.visible = message.visible; if (!app.visible) creator.flush(); pauseFrames(); });
 
   app.updateLive = () => {
     const active = app.view === 'creator' ? [creator.needs()] : app.view === 'library' ? frames().map(f => byId(f.dataset.id)).filter(Boolean) : [];
-    const audio = app.visible && active.some(w => w.audio), stats = app.visible && active.some(w => w.stats), media = app.visible && active.some(w => w.media);
+    const audio = app.visible && active.some(w => w.audio), stats = app.visible && active.some(w => w.stats), media = app.visible;
     if (audio === app.liveAudio && stats === app.liveStats && media === app.liveMedia) return;
     app.liveAudio = audio; app.liveStats = stats; app.liveMedia = media;
     run('live', { audio, stats, media });
@@ -40,6 +40,32 @@
     frame.style.height = height + 'px';
     return frame;
   }
+
+  // Musik steuern
+  const control = action => run('song', { action });
+  const songParts = {
+    cover: h('img', { alt: '' }), title: h('b'), artist: h('span'),
+    toggle: h('button', { class: 'glyph', onclick: () => control('Toggle') })
+  };
+  $('player').append(songParts.cover, h('div', {}, songParts.title, songParts.artist),
+    h('button', { class: 'glyph', title: 'Vorheriges Lied', 'aria-label': 'Vorheriges Lied', onclick: () => control('Previous') }, '\uE892'), songParts.toggle,
+    h('button', { class: 'glyph', title: 'Nächstes Lied', 'aria-label': 'Nächstes Lied', onclick: () => control('Next') }, '\uE893'));
+
+  function renderPlayer(song) {
+    $('player').hidden = !song;
+    if (!song) return;
+    const cover = String(song.cover || '').startsWith('data:image/jpeg;base64,') ? song.cover : '', label = song.playing ? 'Anhalten' : 'Fortsetzen';
+    songParts.cover.hidden = !cover;
+    if (songParts.cover.src !== cover && cover) songParts.cover.src = cover;
+    songParts.title.textContent = song.title || 'Unbekanntes Lied'; songParts.artist.textContent = song.artist || '';
+    $('player').title = [song.title, song.artist].filter(Boolean).join(' – ');
+    songParts.toggle.textContent = song.playing ? '\uE769' : '\uE768';
+    songParts.toggle.title = label; songParts.toggle.setAttribute('aria-label', label);
+  }
+
+  // Wechsel
+  const CHANGES = { shatter: 'Zersplittern', tiles: 'Kacheln', page: 'Umblättern', ball: 'Kugel', fall: 'Umkippen', strips: 'Lamellen', burn: 'Verbrennen', vortex: 'Strudel', melt: 'Schmelzen' };
+  const showChange = style => run('transitionShow', { style });
 
   // Bühne
   const screens = new Map();
@@ -202,7 +228,7 @@
     const w = app.chosen && byId(app.chosen), box = $('inspector');
     if (!w) { box.replaceChildren(h('p', { class: 'about' }, 'Wähle ein Wallpaper aus, um es anzupassen.')); app.inspected = null; return; }
     const m = target(), shown = m ? m.wallpaper === w.id : app.state.monitors.every(x => x.wallpaper === w.id);
-    const key = JSON.stringify([w.id, w.title, app.monitor, shown, w.changed, app.state.monitors.length]);
+    const key = JSON.stringify([w.id, w.title, app.monitor, shown, w.changed, app.state.monitors.length, app.state.settings.transition]);
     if (key === app.inspected) return;
     app.inspected = key;
 
@@ -230,6 +256,10 @@
     };
     fill();
 
+    const standard = 'Wie in den Einstellungen';
+    const changes = h('div', { class: 'fields' }, h('h3', {}, 'Wechsel-Animation'), [['arrive', 'Wenn es erscheint'], ['leave', 'Wenn es verschwindet']].map(([key, label]) =>
+      field({ label, type: 'select', options: { '': standard, ...CHANGES } }, w[key], style => { w[key] = style; run('transitionFor', { id: w.id, leaving: key === 'leave', style }); if (style) showChange(style); })));
+
     const more = h('div', { class: 'menu-anchor' }, h('button', { class: 'plain', onclick: () => menu(more, [
       { label: 'Umbenennen', run: () => rename(title, w) },
       { label: 'Duplizieren', run: async () => { const id = await run('duplicate', { id: w.id }); if (id) { app.chosen = id; await refresh(); toast('Kopie angelegt'); } } },
@@ -251,8 +281,8 @@
         w.scene ? h('button', { class: 'plain', onclick: () => { show('creator'); creator.open(w.id); } }, 'Bearbeiten') : null,
         shown ? h('button', { class: 'plain', onclick: () => run('clear', m ? { monitor: m.key } : {}) }, 'Ausschalten') : null,
         more, remove),
-      fields
-    ]);
+      fields, app.state.settings.transition === 'off' ? null : changes
+    ].filter(Boolean));
   }
 
   function rename(title, w) {
@@ -289,8 +319,8 @@
       h('h1', {}, 'Einstellungen'),
       option('Bildrate', 'Weniger Bilder pro Sekunde schonen Prozessor, Grafikkarte und Akku.',
         h('div', { class: 'choice' }, [[30, 'Sparsam 30'], [60, 'Flüssig 60'], [0, 'Unbegrenzt']].map(([fps, label]) => h('button', { 'aria-pressed': String(s.fps === fps), onclick: () => change('fps', fps) }, label)))),
-      option('Wechsel auf dem Monitor', 'So verschwindet das alte Wallpaper, wenn du ein neues setzt.',
-        h('div', { class: 'choice' }, [['shatter', 'Zersplittern'], ['tiles', 'Kacheln'], ['off', 'Ohne']].map(([key, label]) => h('button', { 'aria-pressed': String(s.transition === key), onclick: () => change('transition', key) }, label)))),
+      option('Wechsel auf dem Monitor', 'So verschwindet das alte Wallpaper, wenn du ein neues setzt. Ein Klick zeigt den Effekt gleich auf deinem Desktop. Für einzelne Wallpaper kannst du ihn unter Anpassen ändern.',
+        h('div', { class: 'choice many' }, [['match', 'Passend zum Wallpaper'], ['random', 'Jedes Mal anders'], ...Object.entries(CHANGES), ['off', 'Ohne']].map(([key, label]) => h('button', { 'aria-pressed': String(s.transition === key), onclick: () => { change('transition', key); if (CHANGES[key]) showChange(key); } }, label)))),
       option('Musik kommt von', 'Automatisch nimmt den Ausgang, auf dem gerade etwas läuft. Bei GoXLR oder Voicemeeter kannst du ihn fest wählen.', outputs),
       option('Pause bei Vollbild', 'Hält alle Wallpaper an, solange ein Spiel oder Video den ganzen Bildschirm füllt.', toggle('pause', 'Pause bei Vollbild')),
       option('Ton aus', 'Schaltet den Ton von Video-Wallpapern stumm.', toggle('muted', 'Ton aus')),

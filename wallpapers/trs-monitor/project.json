@@ -9,6 +9,7 @@
     "system"
   ],
   "liveStats": true,
+  "transition": "tiles",
   "properties": [
     {
       "key": "color",

@@ -54,7 +54,7 @@ public partial class App : Application
         ChooseDefaultWallpaper();
 
         Controller = new WallpaperController(Settings, Library);
-        _tray = new TrayService(onOpen: ShowManager, onMuteToggle: ToggleMute, onExit: ExitApp);
+        _tray = new TrayService(onOpen: ShowManager, onMuteToggle: ToggleMute, onSong: ControlSong, onExit: ExitApp);
         _tray.UpdateMuted(Settings.Current.Muted);
 
         if (!silent) ShowManager();
@@ -104,6 +104,12 @@ public partial class App : Application
         Controller.SetMuted(muted);
         _tray?.UpdateMuted(muted);
         _manager?.SyncFromSettings();
+    }
+
+    private async void ControlSong(SongAction action)
+    {
+        try { await Controller.ControlSongAsync(action); }
+        catch (Exception ex) { AppLog.Write("Song", ex); }
     }
 
     public void UpdateTrayMuted() => _tray?.UpdateMuted(Settings.Current.Muted);

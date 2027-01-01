@@ -9,6 +9,7 @@
     "uhr",
     "ruhig"
   ],
+  "transition": "page",
   "properties": [
     {
       "key": "color",

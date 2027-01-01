@@ -71,7 +71,7 @@ public static class PreviewRenderer
     private static string SampleSong() => JsonSerializer.Serialize(new
     {
         type = "media",
-        data = new { title = "Dein Lieblingslied", artist = "Aus Spotify oder jedem anderen Player", album = "", playing = true, position = 74, duration = 201, cover = (string?)null }
+        data = new { title = "Dein Lieblingslied", artist = "Aus Spotify oder jedem anderen Player", album = "", playing = true, position = 74, duration = 201, cover = (string?)null, tone = "#ff6a4a" }
     });
 
     private static string SampleStats() => JsonSerializer.Serialize(new

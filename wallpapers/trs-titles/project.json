@@ -1,0 +1,46 @@
+{
+  "title": "TRS Laufschrift",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Titel und Künstler laufen als große Buchstabenwand durch den Raum und springen zur Musik.",
+  "author": "TheRedStonee",
+  "tags": [
+    "3d",
+    "musik",
+    "interaktiv"
+  ],
+  "mouse": true,
+  "audio": true,
+  "media": true,
+  "transition": "strips",
+  "properties": [
+    {
+      "key": "auto",
+      "label": "Farben aus dem Cover",
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "color",
+      "label": "Eigene Farbe",
+      "type": "color",
+      "value": "#ff5b46"
+    },
+    {
+      "key": "pace",
+      "label": "Lauftempo",
+      "type": "range",
+      "min": 0,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    },
+    {
+      "key": "cover",
+      "label": "Cover zeigen",
+      "type": "toggle",
+      "value": true
+    }
+  ]
+}

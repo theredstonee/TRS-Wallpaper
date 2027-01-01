@@ -1,0 +1,54 @@
+{
+  "title": "TRS Skyline",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Flug durch eine Neonstadt, deren Lichter mit der Musik steigen.",
+  "author": "TheRedStonee",
+  "tags": [
+    "3d",
+    "musik",
+    "interaktiv"
+  ],
+  "mouse": true,
+  "audio": true,
+  "transition": "fall",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Neonfarbe",
+      "type": "color",
+      "value": "#ff4d5e"
+    },
+    {
+      "key": "color2",
+      "label": "Zweite Neonfarbe",
+      "type": "color",
+      "value": "#5b6cff"
+    },
+    {
+      "key": "background",
+      "label": "Himmel",
+      "type": "color",
+      "value": "#0a0714"
+    },
+    {
+      "key": "height",
+      "label": "Höhe der Häuser",
+      "type": "range",
+      "min": 30,
+      "max": 200,
+      "value": 100,
+      "unit": "%"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 300,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

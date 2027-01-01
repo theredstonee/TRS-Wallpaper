@@ -11,6 +11,7 @@
     "interaktiv"
   ],
   "mouse": true,
+  "transition": "ball",
   "properties": [
     {
       "key": "color",

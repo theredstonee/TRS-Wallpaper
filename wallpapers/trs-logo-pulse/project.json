@@ -10,6 +10,7 @@
     "musik"
   ],
   "audio": true,
+  "transition": "shatter",
   "properties": [
     {
       "key": "color",

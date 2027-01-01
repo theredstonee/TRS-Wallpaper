@@ -11,22 +11,30 @@ const creator = (() => {
   // Ebenen
   const FONTS = Object.fromEntries(['Bahnschrift', 'Segoe UI', 'Impact', 'Georgia', 'Consolas', 'Comic Sans MS', 'Trebuchet MS', 'Palatino Linotype', 'Segoe Script', 'Ink Free', 'Arial Black', 'Courier New'].map(f => [f, f]));
   const WEIGHTS = { 300: 'Dünn', 400: 'Normal', 600: 'Kräftig', 800: 'Fett' };
-  const LETTERS = [select('font', 'Schrift', FONTS), range('size', 'Größe', 12, 500, 120, 'px'), select('weight', 'Stärke', WEIGHTS), color('color', 'Farbe'), range('spacing', 'Abstand', -10, 60, 0, 'px'), select('align', 'Ausrichtung', { left: 'Links', center: 'Mitte', right: 'Rechts' }), range('glow', 'Leuchten', 0, 120, 0, 'px'), range('thick', '3D-Dicke', 0, 40, 0, 'px')];
+  const MUSIC_COLOR = { key: 'tint', label: 'Farbe aus dem Cover', type: 'toggle' };
+  const LETTERS = [select('font', 'Schrift', FONTS), range('size', 'Größe', 12, 500, 120, 'px'), select('weight', 'Stärke', WEIGHTS), color('color', 'Farbe'), range('spacing', 'Abstand', -10, 60, 0, 'px'), select('align', 'Ausrichtung', { left: 'Links', center: 'Mitte', right: 'Rechts' }), range('glow', 'Leuchten', 0, 120, 0, 'px'), color('glowColor', 'Farbe des Leuchtens'), range('thick', '3D-Dicke', 0, 40, 0, 'px')];
+  const LETTER_MOVES = [select('letters', 'Buchstaben', { none: 'Stehen still', wave: 'Welle', jump: 'Hüpfen', spin: 'Drehen sich in 3D', jelly: 'Wackeln', type: 'Werden getippt', glow: 'Leuchten nacheinander', rainbow: 'Regenbogen', music: 'Tanzen zur Musik' }), range('lettersSpeed', 'Tempo der Buchstaben', 10, 300, 100, '%')];
   const PICTURE = [select('fit', 'Anpassung', { cover: 'Ausfüllen', contain: 'Ganz zeigen', fill: 'Strecken' }), select('mask', 'Form', { none: 'Rechteck', circle: 'Kreis', crystal: 'Kristall', hexagon: 'Sechseck', triangle: 'Dreieck', star: 'Stern' }), range('radius', 'Runde Ecken', 0, 300, 0, 'px'), range('brightness', 'Helligkeit', 0, 200, 100, '%'), range('saturate', 'Sättigung', 0, 200, 100, '%'), range('blur', 'Weichzeichnen', 0, 60, 0, 'px'), range('shadow', 'Schatten', 0, 120, 0, 'px')];
   const KINDS = {
-    image: { label: 'Bild', icon: '\uEB9F', fields: PICTURE, base: { w: 800, h: 450, fit: 'cover', mask: 'none' } },
+    image: { label: 'Bild', icon: '\uEB9F', fields: [{ key: 'solid', label: 'Als 3D-Würfel', type: 'toggle', again: true }, range('turnSpeed', 'Tempo des Würfels', 0, 400, 100, '%'), ...PICTURE], base: { w: 800, h: 450, fit: 'cover', mask: 'none' } },
     video: { label: 'Video', icon: '\uE714', fields: PICTURE, base: { w: 960, h: 540, fit: 'cover', mask: 'none' } },
-    text: { label: 'Text', icon: '\uE8D2', fields: [{ key: 'text', label: 'Text', type: 'area' }, ...LETTERS], base: { w: 1100, h: 190, text: 'Dein Text', font: 'Bahnschrift', size: 130, weight: 600, color: '#f4ece8', align: 'center' } },
-    clock: { label: 'Uhr', icon: '\uE823', fields: [select('format', 'Zeigt', { time: 'Uhrzeit', 'time-seconds': 'Uhrzeit mit Sekunden', 'time-12': 'Uhrzeit 12 Stunden', date: 'Datum ausgeschrieben', 'date-short': 'Datum kurz', weekday: 'Wochentag' }), ...LETTERS], base: { w: 1000, h: 280, format: 'time', font: 'Bahnschrift', size: 260, weight: 600, color: '#f4ece8', align: 'center' } },
-    shape: { label: 'Form', icon: '\u2B21', fields: [select('kind', 'Form', { crystal: 'Kristall', rect: 'Rechteck', circle: 'Kreis', hexagon: 'Sechseck', triangle: 'Dreieck', star: 'Stern' }), color('color', 'Farbe'), { key: 'gradient', label: 'Farbverlauf', type: 'toggle' }, color('color2', 'Zweite Farbe'), range('angle', 'Winkel', 0, 360, 160, '°'), range('radius', 'Runde Ecken', 0, 300, 0, 'px'), range('blur', 'Weichzeichnen', 0, 150, 0, 'px'), range('glow', 'Leuchten', 0, 150, 0, 'px')], base: { w: 220, h: 440, kind: 'crystal', color: '#ff8a7a', color2: '#9c1717', gradient: true, angle: 115, glow: 60 } },
-    particles: { label: 'Partikel', icon: '\uE945', fields: [select('kind', 'Art', { embers: 'Funken', snow: 'Schnee', rain: 'Regen', stars: 'Sterne', dust: 'Staub', bubbles: 'Blasen' }), color('color', 'Farbe'), range('count', 'Anzahl', 5, 600, 120), range('size', 'Größe', 20, 400, 100, '%'), range('flow', 'Tempo', 0, 400, 100, '%')], base: { w: W, h: H, x: W / 2, y: H / 2, kind: 'embers', color: '#ff7a4a', count: 140, size: 100, flow: 100 } },
-    waves: { label: 'Wellen', icon: '\u2248', fields: [color('color', 'Helle Farbe'), color('color2', 'Dunkle Farbe'), range('count', 'Anzahl', 1, 8, 4), range('size', 'Höhe', 10, 250, 100, '%')], base: { w: W, h: 520, x: W / 2, y: H - 250, color: '#ef4444', color2: '#5b1220', count: 4, size: 100 } },
-    bars: { label: 'Musik', icon: '\uE8D6', fields: [select('style', 'Stil', { bars: 'Balken', mirror: 'Balken aus der Mitte', ring: 'Ring', line: 'Linie' }), color('color', 'Farbe'), color('color2', 'Zweite Farbe'), range('count', 'Anzahl', 8, 64, 48)], base: { w: 1300, h: 320, style: 'bars', color: '#ef4444', color2: '#7f1d1d', count: 48 } },
-    gauge: { label: 'Anzeige', icon: '\uE9D9', fields: [select('metric', 'Zeigt', { cpu: 'Prozessor', ram: 'Arbeitsspeicher', disk: 'Festplatte', net: 'Netzwerk' }), select('style', 'Stil', { ring: 'Ring', bar: 'Balken' }), color('color', 'Farbe'), color('color2', 'Schriftfarbe')], base: { w: 320, h: 320, metric: 'cpu', style: 'ring', color: '#ef4444', color2: '#f4ece8' } }
+    text: { label: 'Text', icon: '\uE8D2', fields: [{ key: 'text', label: 'Text', type: 'area' }, MUSIC_COLOR, ...LETTERS, ...LETTER_MOVES], base: { w: 1100, h: 190, text: 'Dein Text', font: 'Bahnschrift', size: 130, weight: 600, color: '#f4ece8', align: 'center' } },
+    clock: { label: 'Uhr', icon: '\uE823', fields: [select('format', 'Zeigt', { time: 'Uhrzeit', 'time-seconds': 'Uhrzeit mit Sekunden', 'time-12': 'Uhrzeit 12 Stunden', date: 'Datum ausgeschrieben', 'date-short': 'Datum kurz', weekday: 'Wochentag' }), MUSIC_COLOR, ...LETTERS, ...LETTER_MOVES], base: { w: 1000, h: 280, format: 'time', font: 'Bahnschrift', size: 260, weight: 600, color: '#f4ece8', align: 'center' } },
+    shape: { label: 'Form', icon: '\u2B21', fields: [select('kind', 'Form', { crystal: 'Kristall', rect: 'Rechteck', circle: 'Kreis', hexagon: 'Sechseck', triangle: 'Dreieck', star: 'Stern' }), MUSIC_COLOR, color('color', 'Farbe'), { key: 'gradient', label: 'Farbverlauf', type: 'toggle' }, color('color2', 'Zweite Farbe'), range('angle', 'Winkel', 0, 360, 160, '°'), range('radius', 'Runde Ecken', 0, 300, 0, 'px'), range('blur', 'Weichzeichnen', 0, 150, 0, 'px'), range('glow', 'Leuchten', 0, 150, 0, 'px')], base: { w: 220, h: 440, kind: 'crystal', color: '#ff8a7a', color2: '#9c1717', gradient: true, angle: 115, glow: 60 } },
+    particles: { label: 'Partikel', icon: '\uE945', fields: [select('kind', 'Art', { embers: 'Funken', snow: 'Schnee', rain: 'Regen', stars: 'Sterne', dust: 'Staub', bubbles: 'Blasen', notes: 'Musiknoten', hearts: 'Herzen', confetti: 'Konfetti', fireflies: 'Glühwürmchen' }), MUSIC_COLOR, color('color', 'Farbe'), range('count', 'Anzahl', 5, 600, 120), range('size', 'Größe', 20, 400, 100, '%'), range('flow', 'Tempo', 0, 400, 100, '%')], base: { w: W, h: H, x: W / 2, y: H / 2, kind: 'embers', color: '#ff7a4a', count: 140, size: 100, flow: 100 } },
+    waves: { label: 'Wellen', icon: '\u2248', fields: [MUSIC_COLOR, color('color', 'Helle Farbe'), color('color2', 'Dunkle Farbe'), range('count', 'Anzahl', 1, 8, 4), range('size', 'Höhe', 10, 250, 100, '%')], base: { w: W, h: 520, x: W / 2, y: H - 250, color: '#ef4444', color2: '#5b1220', count: 4, size: 100 } },
+    bars: { label: 'Musikbalken', icon: '\uE8D6', fields: [select('style', 'Stil', { bars: 'Balken', mirror: 'Balken aus der Mitte', ring: 'Ring', arc: 'Halbkreis', dots: 'Punkte', line: 'Linie', area: 'Fläche' }), MUSIC_COLOR, color('color', 'Farbe'), color('color2', 'Zweite Farbe'), range('count', 'Anzahl', 8, 64, 48)], base: { w: 1300, h: 320, style: 'bars', color: '#ef4444', color2: '#7f1d1d', count: 48 } },
+    gauge: { label: 'Anzeige', icon: '\uE9D9', fields: [select('metric', 'Zeigt', { cpu: 'Prozessor', ram: 'Arbeitsspeicher', disk: 'Festplatte', net: 'Netzwerk' }), select('style', 'Stil', { ring: 'Ring', bar: 'Balken' }), MUSIC_COLOR, color('color', 'Farbe'), color('color2', 'Schriftfarbe')], base: { w: 320, h: 320, metric: 'cpu', style: 'ring', color: '#ef4444', color2: '#f4ece8' } },
+    solid: { label: '3D-Körper', icon: '\uF158', fields: [select('kind', 'Körper', { cube: 'Würfel', crystal: 'Kristall', diamond: 'Diamant', pyramid: 'Pyramide', prism: 'Sechseck', star: 'Stern', sphere: 'Kugel', torus: 'Ring' }), select('look', 'Oberfläche', { full: 'Fest', glass: 'Glas', wire: 'Nur Linien' }), MUSIC_COLOR, color('color', 'Farbe'), color('color2', 'Schattenfarbe'), range('turn', 'Drehtempo', -240, 240, 60), range('lean', 'Kippen', -90, 90, 18, '°'), range('roll', 'Schräglage', -90, 90, 0, '°')], base: { w: 520, h: 520, kind: 'crystal', look: 'full', color: '#ff5c4d', color2: '#3d0a12', turn: 60, lean: 18 } },
+    cover: { label: 'Cover', icon: '\uE93C', fields: [select('style', 'Aussehen', { plain: 'Cover', vinyl: 'Schallplatte', disc: 'CD', cube: '3D-Würfel' }), select('mask', 'Form', { none: 'Rechteck', circle: 'Kreis', crystal: 'Kristall', hexagon: 'Sechseck', triangle: 'Dreieck', star: 'Stern' }), range('radius', 'Runde Ecken', 0, 300, 0, 'px'), select('turning', 'Dreht sich', { playing: 'Solange Musik läuft', always: 'Immer', never: 'Nie' }), range('turnSpeed', 'Drehtempo', 10, 400, 100, '%'), select('change', 'Neues Lied', { flip: 'Cover dreht sich um', fade: 'Überblenden', slide: 'Hereinschieben', zoom: 'Aufploppen', none: 'Ohne Effekt' }), range('shadow', 'Schatten', 0, 120, 40, 'px'), { ...MUSIC_COLOR, label: 'Schatten in Coverfarbe' }], base: { w: 560, h: 560, style: 'plain', mask: 'none', turning: 'playing', change: 'flip', shadow: 50, tint: true } },
+    song: { label: 'Liedtext', icon: '\uE90B', fields: [select('show', 'Zeigt', { title: 'Titel', artist: 'Künstler', album: 'Album', both: 'Titel und Künstler', time: 'Gespielte Zeit', left: 'Restzeit', length: 'Länge' }), select('long', 'Lange Titel', { shrink: 'Kleiner schreiben', scroll: 'Durchlaufen', wrap: 'Umbrechen' }), MUSIC_COLOR, ...LETTERS, ...LETTER_MOVES], base: { w: 1000, h: 150, show: 'title', long: 'shrink', font: 'Bahnschrift', size: 110, weight: 600, color: '#f4ece8', align: 'left', when: 'playing' } },
+    progress: { label: 'Fortschritt', icon: '\uE916', fields: [select('style', 'Stil', { knob: 'Linie mit Punkt', plain: 'Linie', wave: 'Welle', ring: 'Ring' }), MUSIC_COLOR, color('color', 'Farbe'), color('color2', 'Farbe der Spur')], base: { w: 900, h: 44, style: 'knob', color: '#ef4444', color2: '#ffffff', tint: true, when: 'playing' } }
   };
-  const MOTION = [select('motion', 'Art', { none: 'Keine', float: 'Schweben', sway: 'Pendeln', drift: 'Treiben', pulse: 'Pulsieren', spin: 'Drehen', zoom: 'Langsam zoomen', turn: 'Drehen in 3D', rock: 'Wippen in 3D', flicker: 'Flackern' }), range('motionAmount', 'Stärke', 1, 200, 40), range('motionSpeed', 'Tempo', 5, 400, 100, '%'), range('audio', 'Reagiert auf Musik', 0, 100, 0, '%'), range('depth', 'Folgt der Maus', 0, 200, 0), range('faceMouse', 'Neigt sich zur Maus', 0, 120, 0, '°')];
+  const MOTION = [select('motion', 'Art', { none: 'Keine', float: 'Schweben', sway: 'Pendeln', drift: 'Treiben', pulse: 'Pulsieren', spin: 'Drehen', zoom: 'Langsam zoomen', orbit: 'Kreisen', eight: 'Liegende Acht', wander: 'Quer durchs Bild', bounce: 'Hüpfen', shake: 'Zittern', heart: 'Herzschlag', turn: 'Drehen in 3D', rock: 'Wippen in 3D', door: 'Schwenken in 3D', salto: 'Salto in 3D', helix: 'Kreiseln in 3D', flicker: 'Flackern', glitch: 'Bildstörung' }), range('motionAmount', 'Stärke', 1, 200, 40), range('motionSpeed', 'Tempo', 5, 400, 100, '%'), range('depth', 'Folgt der Maus', 0, 200, 0), range('faceMouse', 'Neigt sich zur Maus', 0, 120, 0, '°')];
+  const ENTER = [select('enter', 'Erscheint', { none: 'Ist sofort da', fade: 'Einblenden', up: 'Von unten', down: 'Von oben', left: 'Von links', right: 'Von rechts', zoom: 'Wächst heran', far: 'Kommt nach hinten', drop: 'Fällt herein', spin: 'Wirbelt herein', flip: 'Klappt auf in 3D', door: 'Schwingt auf in 3D', roll: 'Rollt herein in 3D' }), range('enterTime', 'Dauer', .2, 4, 1, 's', .1), range('enterDelay', 'Wartezeit', 0, 5, 0, 's', .1), { key: 'enterSong', label: 'Auch bei jedem neuen Lied', type: 'toggle' }];
+  const SOUND = [range('audio', 'Reagiert auf Musik', 0, 100, 0, '%'), select('audioMode', 'Wie', { size: 'Wird größer', hop: 'Hüpft', turn: 'Dreht sich', tilt: 'Kippt in 3D', shake: 'Bebt', flash: 'Leuchtet auf' }), select('audioOn', 'Worauf', { bass: 'Bass', middle: 'Stimme und Mitten', high: 'Höhen' }), select('when', 'Sichtbar', { always: 'Immer', playing: 'Nur wenn Musik läuft', quiet: 'Nur ohne Musik' })];
   const LOOK = [range('opacity', 'Deckkraft', 0, 100, 100, '%'), range('rotation', 'Drehung', -180, 180, 0, '°'), range('tiltX', 'Neigen in 3D', -80, 80, 0, '°'), range('tiltY', 'Drehen in 3D', -80, 80, 0, '°'), select('blend', 'Mischen', { normal: 'Normal', screen: 'Aufhellen', multiply: 'Abdunkeln', overlay: 'Überlagern', 'color-dodge': 'Ausbrennen', difference: 'Umkehren' })];
-  const DEFAULTS = { opacity: 100, rotation: 0, blend: 'normal', motion: 'none', motionAmount: 40, motionSpeed: 100, audio: 0, depth: 0, faceMouse: 0, tiltX: 0, tiltY: 0, thick: 0, brightness: 100, saturate: 100, mask: 'none', angle: 160, weight: 600, align: 'center' };
+  const DEFAULTS = { opacity: 100, rotation: 0, blend: 'normal', motion: 'none', motionAmount: 40, motionSpeed: 100, audio: 0, audioMode: 'size', audioOn: 'bass', when: 'always', enter: 'none', enterTime: 1, enterDelay: 0, letters: 'none', lettersSpeed: 100, look: 'full', long: 'shrink', turning: 'playing', turnSpeed: 100, change: 'flip', color2: '#4a1218', glowColor: '#ffffff', depth: 0, faceMouse: 0, tiltX: 0, tiltY: 0, thick: 0, brightness: 100, saturate: 100, mask: 'none', angle: 160, weight: 600, align: 'center' };
 
   const make = (type, values = {}) => ({ id: newId(), type, name: KINDS[type].label, x: W / 2, y: H / 2, ...copy(KINDS[type].base), ...values });
 
@@ -46,10 +54,35 @@ const creator = (() => {
     { title: 'Winternacht', note: 'Schnee, Sterne und Wellen aus Eis', scene: () => ({ background: { type: 'gradient', color: '#0b1226', color2: '#3d5a86', angle: 180 }, layers: [
       make('particles', { name: 'Sterne', kind: 'stars', color: '#ffffff', count: 180, h: 700, y: 350 }), make('shape', { name: 'Mond', kind: 'circle', w: 170, h: 170, x: 1440, y: 240, color: '#f5f0e2', gradient: false, glow: 90 }), make('waves', { name: 'Schneehügel', color: '#dbe8f5', color2: '#5b7ba6', count: 4, size: 60, motionSpeed: 50 }), make('particles', { name: 'Schnee', kind: 'snow', color: '#ffffff', count: 190 })] }) },
     { title: 'Kontrollraum', note: 'Uhr und Systemwerte im Blick', scene: () => ({ background: { type: 'radial', color: '#14100f', color2: '#33201c' }, layers: [
-      make('clock', { y: 320, size: 240, format: 'time-seconds', w: 1300 }), ...['cpu', 'ram', 'disk', 'net'].map((metric, i) => make('gauge', { name: ['Prozessor', 'Arbeitsspeicher', 'Festplatte', 'Netzwerk'][i], metric, x: 420 + i * 360, y: 730 }))] }) }
+      make('clock', { y: 320, size: 240, format: 'time-seconds', w: 1300 }), ...['cpu', 'ram', 'disk', 'net'].map((metric, i) => make('gauge', { name: ['Prozessor', 'Arbeitsspeicher', 'Festplatte', 'Netzwerk'][i], metric, x: 420 + i * 360, y: 730 }))] }) },
+    { title: 'Kristallraum', note: 'Echte 3D-Körper, die zur Musik pulsieren', scene: () => ({ background: { type: 'radial', color: '#0c0a18', color2: '#3b2a6b' }, layers: [
+      make('particles', { kind: 'stars', color: '#ffffff', count: 150, depth: 20 }), make('solid', { name: 'Ring', kind: 'torus', look: 'wire', color: '#8d7bff', color2: '#1c1440', w: 1000, h: 1000, turn: -24, lean: 62, depth: 30 }), make('solid', { name: 'Diamant', kind: 'diamond', look: 'glass', color: '#7fe7ff', color2: '#23306e', w: 620, h: 620, audio: 50, motion: 'float', depth: 70, enter: 'spin' }),
+      ...[['cube', 330, 300, 190, '#ff6fb5'], ['star', 1600, 330, 220, '#ffc34d'], ['pyramid', 380, 820, 200, '#4fd1a5'], ['sphere', 1560, 810, 190, '#ff7a5c']].map(([kind, x, y, w, tone], i) => make('solid', { name: ['Würfel', 'Stern', 'Pyramide', 'Kugel'][i], kind, x, y, w, h: w, color: tone, color2: '#1a1236', motion: 'float', motionSpeed: 70 + i * 15, depth: 110, audio: 30, enter: 'zoom', enterDelay: .3 + i * .15 }))] }) }
   ];
 
+  TEMPLATES.splice(1, 0,
+    { title: 'Jetzt läuft', note: 'Cover, Titel und Fortschritt aus Spotify', scene: () => ({ background: { type: 'cover', color: '#1a0e12', color2: '#5b1f2a', blur: 46, brightness: 55 }, layers: [
+      make('bars', { name: 'Musikbalken', style: 'area', w: W, h: 300, y: H - 150, opacity: 35, tint: true }), make('cover', { x: 560, y: 520, w: 600, h: 600, radius: 18, tiltY: 18, faceMouse: 30 }),
+      make('song', { name: 'Titel', x: 1400, y: 440, w: 800, h: 150, size: 110, enter: 'left', enterSong: true }), make('song', { name: 'Künstler', show: 'artist', x: 1400, y: 560, w: 800, h: 80, size: 54, weight: 400, tint: true, enter: 'left', enterDelay: .15, enterSong: true }),
+      make('progress', { x: 1400, y: 670, w: 800, h: 40 }), make('song', { name: 'Zeit', show: 'time', x: 1100, y: 730, w: 200, h: 50, size: 32, weight: 400 }), make('song', { name: 'Länge', show: 'length', x: 1700, y: 730, w: 200, h: 50, size: 32, weight: 400, align: 'right' })] }) },
+    { title: 'Plattenspieler', note: 'Das Cover dreht sich auf einer Schallplatte', scene: () => ({ background: { type: 'radial', color: '#100b0c', color2: '#452026', tint: true }, layers: [
+      make('bars', { name: 'Ring', style: 'ring', w: 1360, h: 1360, tint: true, count: 64 }), make('cover', { name: 'Platte', style: 'vinyl', w: 760, h: 760, audio: 20, shadow: 80 }), make('particles', { kind: 'notes', count: 22, tint: true, color: '#ffb59e', when: 'playing', audio: 50, opacity: 70 }),
+      make('song', { name: 'Titel und Künstler', show: 'both', y: 1010, w: 1500, h: 70, size: 46, align: 'center' })] }) },
+    { title: 'Konzert', note: 'Der Titel tanzt Buchstabe für Buchstabe', scene: () => ({ background: { type: 'gradient', color: '#12091d', color2: '#5a1745', angle: 170, tint: true }, layers: [
+      make('bars', { name: 'Lichter', style: 'dots', w: W, h: 620, y: H - 310, opacity: 50, tint: true, count: 64 }), make('cover', { name: 'Coverwürfel', style: 'cube', y: 330, w: 460, h: 460, audio: 50, motion: 'float', shadow: 60 }),
+      make('song', { name: 'Titel', y: 760, w: 1700, h: 220, size: 170, weight: 800, align: 'center', thick: 14, letters: 'music' }), make('song', { name: 'Künstler', show: 'artist', y: 910, w: 1400, h: 80, size: 54, weight: 400, align: 'center' }), make('particles', { kind: 'confetti', count: 70, when: 'playing', audio: 60 })] }) });
+
+  const sampleCover = (() => {
+    const canvas = h('canvas', { width: 320, height: 320 }), g = canvas.getContext('2d'), sky = g.createLinearGradient(0, 0, 60, 320);
+    sky.addColorStop(0, '#2b1a5e'); sky.addColorStop(.55, '#d6486b'); sky.addColorStop(1, '#ffb35c');
+    g.fillStyle = sky; g.fillRect(0, 0, 320, 320);
+    g.fillStyle = '#fff0c9'; g.beginPath(); g.arc(160, 168, 62, 0, 7); g.fill();
+    ['#7a2456', '#4a1747', '#220c2e'].forEach((tone, i) => { g.fillStyle = tone; g.beginPath(); g.moveTo(0, 320); for (let x = 0; x <= 320; x += 8) g.lineTo(x, 205 + i * 34 + Math.sin(x / (34 - i * 6) + i * 2) * (20 - i * 3)); g.lineTo(320, 320); g.fill(); });
+    return canvas.toDataURL('image/jpeg', .85);
+  })();
+
   const SAMPLE = {
+    media: { title: 'Abendrot', artist: 'Dein Künstler', album: 'Sommer', playing: true, position: 74, duration: 201, cover: sampleCover, tone: '#ff6d7f' },
     audio: { bands: Array.from({ length: 64 }, (_, i) => (.3 + .55 * Math.abs(Math.sin(i * .55) * Math.cos(i * .13))) * (1 - i / 110)), bass: .4, level: .4 },
     stats: { cpu: 34, ram: 58, disk: 47, net: 62, ramUsedGb: 18.6, netDownMbps: 84 }
   };
@@ -191,19 +224,21 @@ const creator = (() => {
     area = h('div', { class: 'canvas-area' }, paper, overlay);
     const adder = h('div', { class: 'adder' },
       h('button', { onclick: addMedia }, h('i', {}, KINDS.image.icon), 'Bild / Video'),
-      ['text', 'clock', 'shape', 'particles', 'waves', 'bars', 'gauge'].map(type => h('button', { onclick: () => add(make(type)) }, h('i', {}, KINDS[type].icon), KINDS[type].label)));
+      ['text', 'clock', 'shape', 'solid', 'particles', 'waves', 'gauge', 'bars', 'cover', 'song', 'progress'].map(type => h('button', { onclick: () => add(make(type)) }, h('i', {}, KINDS[type].icon), KINDS[type].label)));
     root.replaceChildren(h('div', { class: 'editor' },
       h('div', { class: 'bar' },
         h('button', { class: 'plain', onclick: close }, 'Zurück'),
         h('input', { type: 'text', value: edit.title, maxLength: 80, 'aria-label': 'Name', oninput: e => { edit.title = e.target.value; edit.dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(() => save(false), 1200); } }),
         h('button', { class: 'glyph history', title: 'Rückgängig (Strg+Z)', onclick: undo }, '\uE7A7'),
         h('button', { class: 'glyph history', title: 'Wiederholen (Strg+Y)', onclick: redo }, '\uE7A6'),
+        h('button', { class: 'plain', title: 'Spielt alle Auftritte noch einmal ab', onclick: () => edit.player.replayAll() }, 'Auftritt abspielen'),
         h('span', { class: 'saved' }), h('span', { class: 'grow' }),
         h('button', { class: 'solid', onclick: useNow }, 'Auf den Desktop setzen')),
       h('div', { class: 'layers' }), area, adder, h('div', { class: 'details' })));
     edit.player = new TrsScene(paper, edit.scene, { base: edit.folder, editing: true }).start();
     new ResizeObserver(fitPaper).observe(area);
     area.addEventListener('pointerdown', startMove);
+    area.addEventListener('contextmenu', e => { e.preventDefault(); const layer = hit(e); choose(layer?.id ?? null); contextMenu(e); });
     area.addEventListener('pointermove', e => {
       const box = paper.getBoundingClientRect(), m = edit.player?.mouse;
       if (m) { m.tx = Math.max(-.5, Math.min(.5, (e.clientX - box.left) / box.width - .5)); m.ty = Math.max(-.5, Math.min(.5, (e.clientY - box.top) / box.height - .5)); }
@@ -335,7 +370,8 @@ const creator = (() => {
     [...layers].reverse().forEach(layer => {
       const flag = (key, on, off, title) => h('button', { class: 'glyph' + (layer[key] ? ' on' : ''), title, onclick: e => { e.stopPropagation(); remember(); layer[key] = !layer[key]; changed(true); } }, layer[key] ? on : off);
       const item = h('li', { class: (layer.id === edit.chosen ? 'chosen' : '') + (layer.hidden ? ' off' : ''), draggable: true, onclick: () => choose(layer.id) },
-        h('span', {}, layer.name), flag('hidden', '\uED1A', '\uE7B3', 'Ein- und ausblenden'), flag('locked', '\uE72E', '\uE785', 'Sperren'));
+        h('i', {}, KINDS[layer.type].icon), h('span', {}, layer.name), flag('hidden', '\uED1A', '\uE7B3', 'Ein- und ausblenden'), flag('locked', '\uE72E', '\uE785', 'Sperren'));
+      item.addEventListener('contextmenu', e => { e.preventDefault(); choose(layer.id); contextMenu(e); });
       item.addEventListener('dragstart', e => { edit.dragged = layer.id; e.dataTransfer.setData('text/plain', layer.name); });
       item.addEventListener('dragover', e => { if (edit.dragged) { e.preventDefault(); item.classList.add('over'); } });
       item.addEventListener('dragleave', () => item.classList.remove('over'));
@@ -354,7 +390,8 @@ const creator = (() => {
   }
 
   // Eigenschaften
-  const fieldsFor = (specs, object, key) => specs.map(spec => field(spec, object[spec.key] ?? DEFAULTS[spec.key] ?? spec.reset ?? (spec.type === 'color' ? '#ffffff' : ''), value => { remember(key + spec.key); object[spec.key] = value; changed(); }));
+  const fieldsFor = (specs, object, key) => specs.map(spec => { const node = field(spec, object[spec.key] ?? (spec.key === 'glowColor' ? object.color : undefined) ?? DEFAULTS[spec.key] ?? spec.reset ?? (spec.type === 'color' ? '#ffffff' : ''), value => { remember(key + spec.key); object[spec.key] = value; changed(); if (spec.key.startsWith('enter')) edit.player.replay(object.id); showUseful(object); }); node.dataset.key = spec.key; return node; });
+  const showUseful = layer => root.querySelectorAll('.details [data-key]').forEach(node => { const wanted = HIDDEN[node.dataset.key]; node.hidden = !!wanted && !wanted(layer); });
 
   function renderDetails() {
     const layer = current(), box = root.querySelector('.details');
@@ -362,8 +399,51 @@ const creator = (() => {
     const scroll = box.dataset.for === String(edit.chosen) ? box.scrollTop : 0;
     box.dataset.for = String(edit.chosen);
     box.replaceChildren(h('div', { class: 'fields' }, layer ? layerDetails(layer) : backgroundDetails()));
+    if (layer) showUseful(layer);
     box.scrollTop = scroll;
   }
+
+  // Abschnitte
+  const opened = new Set(['Bewegung']);
+  function section(title, ...content) {
+    const box = h('details', { open: opened.has(title), ontoggle: () => { if (box.open) opened.add(title); else opened.delete(title); } }, h('summary', {}, title), h('div', { class: 'fields' }, ...content));
+    return box;
+  }
+
+  const HIDDEN = {
+    audioMode: l => l.audio > 0, audioOn: l => l.audio > 0, enterTime: l => l.enter && l.enter !== 'none', enterDelay: l => l.enter && l.enter !== 'none', enterSong: l => l.enter && l.enter !== 'none',
+    lettersSpeed: l => l.letters && l.letters !== 'none', glowColor: l => l.glow > 0, motionAmount: l => l.motion && l.motion !== 'none', motionSpeed: l => l.motion && l.motion !== 'none',
+    turnSpeed: l => l.type === 'image' ? l.solid : l.style !== 'plain' && l.turning !== 'never', turning: l => l.style !== 'plain', mask: l => l.type === 'cover' ? l.style === 'plain' : !l.solid, radius: l => l.type === 'cover' ? l.style === 'plain' : !l.solid,
+    fit: l => !l.solid, brightness: l => !l.solid, saturate: l => !l.solid, blur: l => !l.solid, shadow: l => !l.solid, color: l => !l.tint, color2: l => l.type === 'shape' ? l.gradient && !l.tint : !l.tint || l.type === 'gauge' || l.type === 'progress'
+  };
+
+  const ALIGN = [
+    ['to-left', 'Links anlegen', l => ({ x: l.w / 2 })], ['to-center', 'Waagerecht mitten', () => ({ x: W / 2 })], ['to-right', 'Rechts anlegen', l => ({ x: W - l.w / 2 })],
+    ['to-top', 'Oben anlegen', l => ({ y: l.h / 2 })], ['to-middle', 'Senkrecht mitten', () => ({ y: H / 2 })], ['to-bottom', 'Unten anlegen', l => ({ y: H - l.h / 2 })]
+  ];
+
+  // Rechtsklick
+  const STYLE_KEYS = [...MOTION, ...ENTER, ...SOUND, ...LOOK, ...LETTERS, ...LETTER_MOVES, MUSIC_COLOR].map(s => s.key).filter(k => k !== 'rotation');
+  let styleClip = null;
+
+  function contextMenu(event) {
+    const layer = current(), spot = h('div', { class: 'menu-anchor spot' });
+    spot.style.left = Math.min(event.clientX, innerWidth - 260) + 'px';
+    spot.style.top = Math.min(event.clientY, innerHeight - (layer ? 350 : 70)) + 'px';
+    document.querySelectorAll('.spot').forEach(s => s.remove());
+    const items = layer ? [
+      { label: 'Duplizieren', run: duplicate }, { label: 'Kopieren', run: () => { clip = copy(layer); } },
+      { label: 'Aussehen kopieren', run: () => { styleClip = Object.fromEntries(STYLE_KEYS.filter(k => layer[k] !== undefined).map(k => [k, layer[k]])); } },
+      styleClip && { label: 'Aussehen einfügen', run: () => { remember(); Object.assign(layer, copy(styleClip)); changed(true); edit.player.replay(layer.id); } },
+      { label: 'Ganz nach vorne', run: () => reorder(edit.scene.layers.length - 1 - edit.scene.layers.indexOf(layer)) }, { label: 'Ganz nach hinten', run: () => reorder(-edit.scene.layers.indexOf(layer)) },
+      { label: layer.locked ? 'Entsperren' : 'Sperren', run: () => { remember(); layer.locked = !layer.locked; changed(true); } }, { label: 'Löschen', run: remove }
+    ] : [clip && { label: 'Einfügen', run: paste }];
+    if (!items.some(Boolean)) return;
+    document.body.append(spot);
+    ui.menu(spot, items.filter(Boolean));
+  }
+
+  const paste = () => { if (clip) add({ ...copy(clip), id: newId(), x: clip.x + 40, y: clip.y + 40 }); };
 
   function layerDetails(layer) {
     const number = (key, label) => h('label', {}, label, h('input', { type: 'number', value: Math.round(layer[key]), onchange: e => { const v = Number(e.target.value); if (Number.isFinite(v)) { remember(); layer[key] = key === 'w' || key === 'h' ? Math.max(20, v) : v; changed(); } } }));
@@ -373,9 +453,11 @@ const creator = (() => {
       field({ label: 'Name', type: 'text' }, layer.name, v => { remember('name'); layer.name = v || KINDS[layer.type].label; changed(); renderLayers(); }),
       media ? h('button', { class: 'plain', onclick: () => replaceMedia(layer) }, 'Datei tauschen') : null,
       ...fieldsFor(KINDS[layer.type].fields, layer, layer.id),
-      h('h3', {}, 'Aussehen'), ...fieldsFor(LOOK, layer, layer.id),
-      h('h3', {}, 'Bewegung'), ...fieldsFor(MOTION, layer, layer.id),
-      h('h3', {}, 'Position und Größe'), h('div', { class: 'quad' }, number('x', 'X'), number('y', 'Y'), number('w', 'B'), number('h', 'H')),
+      section('Bewegung', fieldsFor(MOTION, layer, layer.id)),
+      section('Auftritt', fieldsFor(ENTER, layer, layer.id)),
+      section('Musik', fieldsFor(SOUND, layer, layer.id)),
+      section('Aussehen und 3D', fieldsFor(LOOK, layer, layer.id)),
+      section('Position und Größe', h('div', { class: 'aligns' }, ALIGN.map(([icon, title, move]) => h('button', { class: 'plain', title, 'aria-label': title, onclick: () => { remember(); Object.assign(layer, move(layer)); changed(true); } }, h('i', { class: icon })))), h('div', { class: 'quad' }, number('x', 'X'), number('y', 'Y'), number('w', 'B'), number('h', 'H'))),
       h('div', { class: 'quad' },
         h('button', { class: 'plain', onclick: () => { remember(); Object.assign(layer, { x: W / 2, y: H / 2 }); changed(true); } }, 'Zentrieren'),
         h('button', { class: 'plain', onclick: () => { remember(); Object.assign(layer, { x: W / 2, y: H / 2, w: W, h: H, rotation: 0 }); changed(true); } }, 'Füllen'),
@@ -391,11 +473,13 @@ const creator = (() => {
       h('h2', {}, 'Hintergrund'),
       h('div', { class: 'quad' }, h('button', { class: 'plain', onclick: chooseBackground }, bg.src ? 'Bild tauschen' : 'Bild oder Video'),
         bg.src ? h('button', { class: 'plain', onclick: () => { remember(); delete bg.src; changed(true); } }, 'Entfernen') : null),
-      field(select('type', 'Füllung', { color: 'Eine Farbe', gradient: 'Farbverlauf', radial: 'Lichtschein' }), bg.type, v => { remember(); bg.type = v; changed(true); }),
-      field(color('color', 'Farbe'), bg.color, v => put('color', v)),
+      field(select('type', 'Füllung', { color: 'Eine Farbe', gradient: 'Farbverlauf', radial: 'Lichtschein', cover: 'Cover vom Lied' }), bg.type, v => { remember(); bg.type = v; changed(true); }),
+      bg.type !== 'cover' ? field(MUSIC_COLOR, bg.tint, v => { put('tint', v); renderDetails(); }) : null,
+      bg.type === 'cover' ? [range('brightness', 'Helligkeit', 0, 200, 60, '%'), range('blur', 'Weichzeichnen', 0, 120, 40, 'px')].map(s => field(s, bg[s.key] ?? s.reset, v => put(s.key, v))) : null,
+      field(color('color', bg.type === 'cover' ? 'Farbe ohne Musik' : 'Farbe'), bg.color, v => put('color', v)),
       bg.type !== 'color' ? field(color('color2', 'Zweite Farbe'), bg.color2, v => put('color2', v)) : null,
       bg.type === 'gradient' ? field(range('angle', 'Winkel', 0, 360, 160, '°'), bg.angle ?? 160, v => put('angle', v)) : null,
-      ...(bg.src ? [range('brightness', 'Helligkeit', 0, 200, 100, '%'), range('saturate', 'Sättigung', 0, 200, 100, '%'), range('blur', 'Weichzeichnen', 0, 60, 0, 'px'), range('focusX', 'Ausschnitt waagerecht', 0, 100, 50, '%'), range('focusY', 'Ausschnitt senkrecht', 0, 100, 50, '%')].map(s => field(s, bg[s.key] ?? s.reset, v => put(s.key, v))) : [])
+      ...(bg.src && bg.type !== 'cover' ? [range('brightness', 'Helligkeit', 0, 200, 100, '%'), range('saturate', 'Sättigung', 0, 200, 100, '%'), range('blur', 'Weichzeichnen', 0, 60, 0, 'px'), range('focusX', 'Ausschnitt waagerecht', 0, 100, 50, '%'), range('focusY', 'Ausschnitt senkrecht', 0, 100, 50, '%')].map(s => field(s, bg[s.key] ?? s.reset, v => put(s.key, v))) : [])
     ];
   }
 
@@ -469,7 +553,7 @@ const creator = (() => {
     const key = e.key.toLowerCase(), layer = current(), step = e.shiftKey ? 10 : 1;
     const moves = { arrowleft: [-step, 0], arrowright: [step, 0], arrowup: [0, -step], arrowdown: [0, step] };
     if (e.ctrlKey) {
-      const actions = { z: e.shiftKey ? redo : undo, y: redo, d: duplicate, s: () => save(true), c: () => { clip = layer && copy(layer); }, v: () => { if (clip) add({ ...copy(clip), id: newId(), x: clip.x + 40, y: clip.y + 40 }); } };
+      const actions = { z: e.shiftKey ? redo : undo, y: redo, d: duplicate, s: () => save(true), c: () => { clip = layer && copy(layer); }, v: paste };
       if (!actions[key]) return;
       e.preventDefault(); actions[key]();
     } else if (key === 'delete' || key === 'backspace') { e.preventDefault(); remove(); }
@@ -488,6 +572,6 @@ const creator = (() => {
       if (edit.id) save(true).then(() => { if (root.hidden) { stopEditor(); root.replaceChildren(); } });
       previews.forEach(p => p.destroy()); previews = [];
     },
-    needs: () => edit.scene && edit.id ? TrsScene.needs(edit.scene) : { audio: false, stats: false }
+    needs: () => edit.scene && edit.id ? TrsScene.needs(edit.scene) : { audio: false, stats: false, media: false }
   };
 })();

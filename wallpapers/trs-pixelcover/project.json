@@ -1,0 +1,34 @@
+{
+  "title": "TRS Pixelcover",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Das Cover des laufenden Lieds aus fast 2000 Würfeln, die im Takt herauswachsen. Funktioniert mit Spotify und anderen Playern.",
+  "author": "TheRedStonee",
+  "tags": [
+    "3d",
+    "musik",
+    "interaktiv"
+  ],
+  "mouse": true,
+  "audio": true,
+  "media": true,
+  "transition": "tiles",
+  "properties": [
+    {
+      "key": "depth",
+      "label": "Tiefe",
+      "type": "range",
+      "min": 0,
+      "max": 200,
+      "value": 100,
+      "unit": "%"
+    },
+    {
+      "key": "text",
+      "label": "Titel zeigen",
+      "type": "toggle",
+      "value": true
+    }
+  ]
+}

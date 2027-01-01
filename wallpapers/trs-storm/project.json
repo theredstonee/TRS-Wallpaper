@@ -8,6 +8,7 @@
   "tags": [
     "stadt"
   ],
+  "transition": "fall",
   "properties": [
     {
       "key": "color",

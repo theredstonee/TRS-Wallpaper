@@ -10,7 +10,7 @@ public sealed class TrayService : IDisposable
     private readonly NotifyIcon _icon;
     private readonly ToolStripMenuItem _muteItem;
 
-    public TrayService(Action onOpen, Action onMuteToggle, Action onExit)
+    public TrayService(Action onOpen, Action onMuteToggle, Action<SongAction> onSong, Action onExit)
     {
         var menu = new ContextMenuStrip
         {
@@ -27,6 +27,9 @@ public sealed class TrayService : IDisposable
         var exit = new ToolStripMenuItem("Beenden", null, (_, __) => onExit());
 
         menu.Items.Add(open);
+        menu.Items.Add(new ToolStripSeparator());
+        foreach (var (label, action) in new[] { ("Lied anhalten oder fortsetzen", SongAction.Toggle), ("Nächstes Lied", SongAction.Next), ("Vorheriges Lied", SongAction.Previous) })
+            menu.Items.Add(new ToolStripMenuItem(label, null, (_, __) => onSong(action)));
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(_muteItem);
         menu.Items.Add(new ToolStripSeparator());

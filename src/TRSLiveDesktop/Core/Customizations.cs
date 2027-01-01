@@ -8,6 +8,8 @@ namespace TRSLiveDesktop.Core;
 public sealed class Customization
 {
     [JsonPropertyName("title")] public string? Title { get; set; }
+    [JsonPropertyName("arrive")] public string? Arrive { get; set; }
+    [JsonPropertyName("leave")] public string? Leave { get; set; }
     [JsonPropertyName("values")] public JsonObject Values { get; set; } = new();
 }
 
@@ -31,6 +33,8 @@ public sealed class CustomizationStore
     {
         if (!_items.TryGetValue(manifest.Id, out var item)) return;
         if (!string.IsNullOrWhiteSpace(item.Title)) manifest.Title = item.Title;
+        manifest.ArriveWith = item.Arrive;
+        manifest.LeaveWith = item.Leave;
         manifest.Values = (JsonObject)item.Values.DeepClone();
     }
 
@@ -38,12 +42,18 @@ public sealed class CustomizationStore
 
     public void SetValue(string id, string key, JsonNode? value) => Change(id, item => item.Values[key] = value?.DeepClone());
 
+    public void SetTransition(string id, bool leaving, string? style) => Change(id, item =>
+    {
+        if (leaving) item.Leave = style;
+        else item.Arrive = style;
+    });
+
     public void ResetValues(string id) => Change(id, item => item.Values = new());
 
     public void Copy(string from, string to)
     {
         if (!_items.TryGetValue(from, out var item)) return;
-        _items[to] = new Customization { Values = (JsonObject)item.Values.DeepClone() };
+        _items[to] = new Customization { Arrive = item.Arrive, Leave = item.Leave, Values = (JsonObject)item.Values.DeepClone() };
         Save();
     }
 

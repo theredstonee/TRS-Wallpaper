@@ -38,6 +38,9 @@ public sealed class UiBridge : IDisposable
             ["value"] = ChangeValue,
             ["resetValues"] = ResetValues,
             ["pickValueImage"] = PickValueImage,
+            ["transitionFor"] = a => Result(SetTransitionFor(a)),
+            ["transitionShow"] = async a => { await Controller.ShowTransitionAsync(StyleOrNull(a)); return null; },
+            ["song"] = async a => { await Controller.ControlSongAsync(Enum.TryParse<SongAction>(Text(a, "action"), out var action) ? action : throw new InvalidOperationException("Unbekannter Befehl.")); return null; },
             ["rename"] = a => Result(Rename(a)),
             ["duplicate"] = a => Result(Library.Duplicate(Find(a))),
             ["delete"] = Delete,
@@ -150,6 +153,7 @@ public sealed class UiBridge : IDisposable
             ["preview"] = stamp == 0 ? null : $"{folder}{Uri.EscapeDataString(m.Preview)}?{stamp}",
             ["audio"] = m.Audio, ["mouse"] = m.Mouse, ["media"] = m.Media && Library.IsTrusted(m), ["stats"] = m.NeedsStats, ["scene"] = m.IsCreatorScene,
             ["properties"] = JsonSerializer.SerializeToNode(m.Properties), ["values"] = m.EffectiveValues(),
+            ["arrive"] = m.ArriveWith ?? "", ["leave"] = m.LeaveWith ?? "",
             ["changed"] = m.Values.Count > 0
         };
     }
@@ -164,7 +168,7 @@ public sealed class UiBridge : IDisposable
             case "muted": Controller.SetMuted(value.GetValue<bool>()); App.UpdateTrayMuted(); break;
             case "transition":
                 var transition = value.GetValue<string>();
-                if (transition is not ("shatter" or "tiles" or "off")) throw new InvalidOperationException("Unbekannter Übergang.");
+                if (!Transitions.IsSetting(transition)) throw new InvalidOperationException("Unbekannter Übergang.");
                 Controller.SetTransition(transition);
                 break;
             case "audioOutput":
@@ -198,6 +202,18 @@ public sealed class UiBridge : IDisposable
         Library.Customizations.SetValue(manifest.Id, key, args["value"]);
         Controller.PushValues(manifest.Id, new JsonObject { [key] = args["value"]?.DeepClone() });
         return Result(null);
+    }
+
+    private static string? StyleOrNull(JsonObject args)
+    {
+        var style = args["style"]?.GetValue<string>();
+        return string.IsNullOrEmpty(style) ? null : Transitions.IsStyle(style) ? style : throw new InvalidOperationException("Unbekannter Übergang.");
+    }
+
+    private static JsonNode? SetTransitionFor(JsonObject args)
+    {
+        Library.Customizations.SetTransition(Find(args).Id, args["leaving"]?.GetValue<bool>() == true, StyleOrNull(args));
+        return null;
     }
 
     private static Task<JsonNode?> ResetValues(JsonObject args)

@@ -12,6 +12,7 @@
   ],
   "mouse": true,
   "audio": true,
+  "transition": "tiles",
   "properties": [
     {
       "key": "color",

@@ -298,13 +298,13 @@ public static class WallpaperImporter
         {
             ["title"] = title, ["type"] = "scene", ["file"] = "index.html", ["preview"] = "preview.png",
             ["description"] = "Selbst erstellt", ["author"] = "Eigenes Wallpaper", ["tags"] = new JsonArray("eigene"),
-            ["liveStats"] = Needs("stats"), ["audio"] = Needs("audio"), ["mouse"] = Needs("mouse"),
+            ["liveStats"] = Needs("stats"), ["audio"] = Needs("audio"), ["mouse"] = Needs("mouse"), ["media"] = Needs("media"),
             ["properties"] = new JsonArray(Range("speed", "Tempo", 20, 300, 100, "%"))
         };
 
         FileTools.WriteAtomic(Path.Combine(folder, "scene.json"), scene.ToJsonString(JsonOpts));
         FileTools.WriteAtomic(Path.Combine(folder, "project.json"), manifest.ToJsonString(JsonOpts));
-        File.Copy(Path.Combine(AppPaths.WebFolder, "player.js"), Path.Combine(folder, "player.js"), overwrite: true);
+        File.Copy(PlayerSource, Path.Combine(folder, "player.js"), overwrite: true);
         FileTools.WriteAtomic(Path.Combine(folder, "index.html"), SceneHtml(scene, DateTime.UtcNow.Ticks.ToString("x")));
         return id;
     }
@@ -317,19 +317,35 @@ public static class WallpaperImporter
             </script></body></html>
             """;
 
+    private static bool IsScenePage(WallpaperManifest manifest, string page)
+    {
+        var stamp = Regex.Match(page, "player\\.js\\?([0-9a-f]+)\"").Groups[1].Value;
+        return JsonNode.Parse(File.ReadAllText(manifest.SceneFullPath)) is { } scene && page == SceneHtml(scene, stamp);
+    }
+
+    private static string PlayerSource => Path.Combine(AppPaths.WebFolder, "player.js");
+
+    private static bool HasCurrentPlayer(WallpaperManifest manifest)
+        => File.ReadAllBytes(Path.Combine(manifest.FolderPath, "player.js")).AsSpan().SequenceEqual(File.ReadAllBytes(PlayerSource));
+
+    public static void RefreshPlayer(WallpaperManifest manifest)
+    {
+        try
+        {
+            if (!IsScenePage(manifest, File.ReadAllText(manifest.EntryFullPath)) || HasCurrentPlayer(manifest)) return;
+            var player = Path.Combine(manifest.FolderPath, "player.js");
+            File.Copy(PlayerSource, player, overwrite: true);
+            File.SetLastWriteTimeUtc(player, DateTime.UtcNow);
+        }
+        catch (Exception ex) { AppLog.Write("Ersteller", ex); }
+    }
+
     public static bool IsOwnPage(WallpaperManifest manifest)
     {
         try
         {
             var page = File.ReadAllText(manifest.EntryFullPath);
-            if (manifest.IsCreatorScene)
-            {
-                var player = Path.Combine(manifest.FolderPath, "player.js");
-                var stamp = Regex.Match(page, "player\\.js\\?([0-9a-f]+)\"").Groups[1].Value;
-                return JsonNode.Parse(File.ReadAllText(manifest.SceneFullPath)) is { } scene
-                    && page == SceneHtml(scene, stamp)
-                    && File.ReadAllBytes(player).AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(AppPaths.WebFolder, "player.js")));
-            }
+            if (manifest.IsCreatorScene) return IsScenePage(manifest, page) && HasCurrentPlayer(manifest);
 
             return Directory.EnumerateFiles(manifest.FolderPath, "media.*").Select(f => Path.GetFileName(f))
                 .Any(media => page == VideoHtml(media) || page == ImageHtml(media));

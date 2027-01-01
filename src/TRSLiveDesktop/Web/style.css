@@ -147,6 +147,15 @@ input[type="checkbox"]:checked::after { transform: translateX(22px); }
 .choice button { padding: 8px 14px; color: var(--ash); }
 .choice button[aria-pressed="true"] { background: var(--redstone); color: #fff; }
 
+/* Musik */
+#player { display: flex; align-items: center; gap: 4px; max-width: 360px; min-width: 0; }
+#player img { width: 38px; height: 38px; object-fit: cover; }
+#player div { min-width: 0; margin: 0 8px 0 7px; line-height: 1.25; }
+#player b, #player span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+#player span { font: 12.5px "Segoe UI Variable Text", "Segoe UI"; color: var(--ash); }
+#player .glyph { flex: none; font-weight: 400; }
+.option > .many { grid-column: 1/-1; grid-row: auto; flex-wrap: wrap; margin-top: 8px; }
+
 /* Meldung */
 #toast { position: fixed; left: 18px; bottom: 18px; z-index: 90; max-width: 460px; padding: 12px 18px; background: var(--chalk); color: #2a1a1a; font-weight: 600; transform: translateY(90px); transition: transform .3s var(--snap); }
 #toast.shown { transform: none; }
@@ -166,6 +175,27 @@ input[type="checkbox"]:checked::after { transform: translateX(22px); }
 .templates small { color: var(--ash); font-size: 13px; }
 .templates img { width: 100%; height: 100%; object-fit: cover; }
 
+/* Abschnitte */
+details { border-top: 1px solid var(--ledge); padding-top: 10px; }
+summary { font: 600 16px Bahnschrift; cursor: pointer; padding: 3px 0; }
+summary::marker { color: var(--redstone); }
+.details details .fields { margin: 12px 0 6px; }
+.aligns { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.aligns button { height: 34px; padding: 0; display: grid; place-items: center; }
+.aligns i { position: relative; width: 18px; height: 18px; }
+.aligns i::before, .aligns i::after { content: ""; position: absolute; background: var(--chalk); }
+.aligns i::before { background: var(--ember); }
+.aligns .to-left::before, .aligns .to-center::before, .aligns .to-right::before { top: 0; bottom: 0; width: 2px; left: 0; }
+.aligns .to-center::before { left: 8px; } .aligns .to-right::before { left: 16px; }
+.aligns .to-left::after, .aligns .to-center::after, .aligns .to-right::after { top: 5px; height: 8px; width: 11px; left: 4px; }
+.aligns .to-center::after { left: 3.5px; } .aligns .to-right::after { left: 3px; }
+.aligns .to-top::before, .aligns .to-middle::before, .aligns .to-bottom::before { left: 0; right: 0; height: 2px; top: 0; }
+.aligns .to-middle::before { top: 8px; } .aligns .to-bottom::before { top: 16px; }
+.aligns .to-top::after, .aligns .to-middle::after, .aligns .to-bottom::after { left: 5px; width: 8px; height: 11px; top: 4px; }
+.aligns .to-middle::after { top: 3.5px; } .aligns .to-bottom::after { top: 3px; }
+.spot { position: fixed; z-index: 70; }
+.spot .menu { right: auto; left: 0; top: 0; min-width: 220px; transform-origin: 0 0; }
+
 /* Editor */
 .editor { flex: 1; min-width: 0; display: grid; grid-template: auto 1fr auto / 216px 1fr 296px; }
 .bar { grid-column: 1/-1; display: flex; align-items: center; gap: 8px; padding: 0 22px 12px 18px; }
@@ -177,6 +207,7 @@ input[type="checkbox"]:checked::after { transform: translateX(22px); }
 .layers li:hover { background: var(--ledge); }
 .layers li.chosen { background: var(--ledge); box-shadow: inset 4px 0 var(--redstone); }
 .layers li.over { box-shadow: inset 0 2px var(--ember); }
+.layers li i { flex: none; width: 24px; font: 14px "Segoe MDL2 Assets", "Segoe UI Symbol"; color: var(--ash); }
 .layers li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .layers li.off span { opacity: .4; }
 .layers li .glyph { visibility: hidden; }
@@ -189,7 +220,7 @@ input[type="checkbox"]:checked::after { transform: translateX(22px); }
 .handle.turn { border-radius: 50%; background: var(--ember); cursor: grab; }
 .guide { position: absolute; background: var(--ember); }
 .adder { grid-column: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; padding: 10px; background: #171213; }
-.adder button { display: grid; justify-items: center; gap: 4px; min-width: 72px; padding: 8px 10px; font-size: 13px; color: #dccfcb; transition: background .15s; }
+.adder button { display: grid; justify-items: center; gap: 4px; min-width: 66px; padding: 7px 6px; font-size: 13px; color: #dccfcb; transition: background .15s; }
 .adder button:hover { background: var(--ledge); color: #fff; }
 .adder i { font: 20px/24px "Segoe MDL2 Assets", "Segoe UI Symbol"; height: 24px; }
 .details { grid-column: 3; grid-row: 2/4; overflow-y: auto; background: var(--slate); padding: 12px 18px 30px; }

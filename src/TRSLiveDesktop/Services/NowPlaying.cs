@@ -10,6 +10,8 @@ using Windows.Storage.Streams;
 
 namespace TRSLiveDesktop.Services;
 
+public enum SongAction { Previous, Toggle, Next }
+
 public sealed class NowPlaying : IDisposable
 {
     private const int CoverSize = 640;
@@ -22,6 +24,7 @@ public sealed class NowPlaying : IDisposable
     private bool _failed;
     private string _track = "";
     private string? _cover;
+    private string? _tone;
     private int _coverAttempts;
     private bool _playing;
     private double _position;
@@ -70,12 +73,27 @@ public sealed class NowPlaying : IDisposable
         finally { _reading = false; }
     }
 
+    public async Task ControlAsync(SongAction action)
+    {
+        _sessions ??= await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
+        var session = ChooseSession() ?? throw new InvalidOperationException("Gerade ist kein Player offen.");
+        bool done = action switch
+        {
+            SongAction.Previous => await session.TrySkipPreviousAsync(),
+            SongAction.Next => await session.TrySkipNextAsync(),
+            _ => await session.TryTogglePlayPauseAsync()
+        };
+        if (!done) throw new InvalidOperationException("Der Player nimmt das gerade nicht an.");
+        await Task.Delay(250);
+        await ReadAsync();
+    }
+
     private GlobalSystemMediaTransportControlsSession? ChooseSession()
     {
-        var all = _sessions!.GetSessions();
+        var all = _sessions!.GetSessions().Where(s => TestMode.Player is null || s.SourceAppUserModelId.Contains(TestMode.Player, StringComparison.OrdinalIgnoreCase)).ToList();
         return all.Where(IsPlaying).OrderByDescending(IsSpotify).FirstOrDefault()
             ?? all.FirstOrDefault(IsSpotify)
-            ?? _sessions.GetCurrentSession();
+            ?? (TestMode.Player is null ? _sessions.GetCurrentSession() : all.FirstOrDefault());
     }
 
     private static bool IsSpotify(GlobalSystemMediaTransportControlsSession session)
@@ -98,25 +116,25 @@ public sealed class NowPlaying : IDisposable
         var track = $"{session.SourceAppUserModelId}\n{media.Title}\n{media.Artist}";
         if (track != _track)
         {
-            _cover = null;
+            _cover = _tone = null;
             _coverAttempts = 0;
         }
         if (_cover is null && _coverAttempts < 5)
         {
             _coverAttempts++;
-            _cover = await ReadCoverAsync(media.Thumbnail);
+            (_cover, _tone) = await ReadCoverAsync(media.Thumbnail);
             if (_cover is not null) Json = null;
         }
         Publish(track, media.Title, media.Artist, media.AlbumTitle, playing, position, duration);
     }
 
-    private static async Task<string?> ReadCoverAsync(IRandomAccessStreamReference? reference)
+    private static async Task<(string? Cover, string? Tone)> ReadCoverAsync(IRandomAccessStreamReference? reference)
     {
-        if (reference is null) return null;
+        if (reference is null) return (null, null);
         try
         {
             using var stream = await reference.OpenReadAsync();
-            if (stream.Size is 0 or > MaxCoverBytes) return null;
+            if (stream.Size is 0 or > MaxCoverBytes) return (null, null);
             using var source = Image.FromStream(stream.AsStreamForRead());
             int side = Math.Min(source.Width, source.Height), size = Math.Min(CoverSize, side);
             using var square = new Bitmap(size, size);
@@ -128,9 +146,29 @@ public sealed class NowPlaying : IDisposable
             }
             using var target = new MemoryStream();
             square.Save(target, ImageFormat.Jpeg);
-            return "data:image/jpeg;base64," + Convert.ToBase64String(target.ToArray());
+            return ("data:image/jpeg;base64," + Convert.ToBase64String(target.ToArray()), FindTone(square));
         }
-        catch { return null; }
+        catch { return (null, null); }
+    }
+
+    private static string FindTone(Bitmap cover)
+    {
+        const int Grid = 24;
+        using var small = new Bitmap(cover, Grid, Grid);
+        double[] sum = new double[3], best = new double[3];
+        double top = -1;
+        for (int y = 0; y < Grid; y++)
+            for (int x = 0; x < Grid; x++)
+            {
+                var pixel = small.GetPixel(x, y);
+                double[] color = { pixel.R, pixel.G, pixel.B };
+                double high = color.Max(), score = (high - color.Min()) * (high > 70 ? 1 : .3);
+                for (int i = 0; i < 3; i++) sum[i] += color[i] / (Grid * Grid);
+                if (score > top) (top, best) = (score, color);
+            }
+        var pick = top > 40 ? best : sum;
+        double lift = Math.Max(1, 190 / Math.Max(1, pick.Max()));
+        return "#" + string.Concat(pick.Select(v => ((int)Math.Min(255, v * lift)).ToString("x2")));
     }
 
     private void Publish(string track, string? title, string? artist, string? album, bool playing, double position, double duration)
@@ -144,7 +182,7 @@ public sealed class NowPlaying : IDisposable
         Json = JsonSerializer.Serialize(new
         {
             type = "media",
-            data = track.Length == 0 ? null : new { title, artist, album, playing, position, duration, cover = _cover }
+            data = track.Length == 0 ? null : new { title, artist, album, playing, position, duration, cover = _cover, tone = _tone }
         });
         Changed?.Invoke(Json);
     }

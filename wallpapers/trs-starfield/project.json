@@ -8,6 +8,7 @@
   "tags": [
     "weltraum"
   ],
+  "transition": "vortex",
   "properties": [
     {
       "key": "color",

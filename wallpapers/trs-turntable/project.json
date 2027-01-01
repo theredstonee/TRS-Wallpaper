@@ -1,0 +1,46 @@
+{
+  "title": "TRS Plattenspieler",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Das laufende Lied liegt als Schallplatte auf, die Nadel zeigt den Fortschritt. Funktioniert mit Spotify und anderen Playern.",
+  "author": "TheRedStonee",
+  "tags": [
+    "3d",
+    "musik",
+    "interaktiv"
+  ],
+  "mouse": true,
+  "audio": true,
+  "media": true,
+  "transition": "vortex",
+  "properties": [
+    {
+      "key": "auto",
+      "label": "Farben aus dem Cover",
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "color",
+      "label": "Eigene Farbe",
+      "type": "color",
+      "value": "#e0584a"
+    },
+    {
+      "key": "speed33",
+      "label": "Drehtempo",
+      "type": "range",
+      "min": 20,
+      "max": 250,
+      "value": 100,
+      "unit": "%"
+    },
+    {
+      "key": "text",
+      "label": "Titel zeigen",
+      "type": "toggle",
+      "value": true
+    }
+  ]
+}
