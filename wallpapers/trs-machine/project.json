@@ -1,0 +1,40 @@
+{
+  "title": "TRS Maschine",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Eine Redstone-Maschine aus Blöcken: Signale laufen durch Leitungen, Kolben heben Blöcke, Lampen schalten.",
+  "author": "TheRedStonee",
+  "tags": [
+    "panorama",
+    "3d",
+    "verspielt",
+    "redstone"
+  ],
+  "span": true,
+  "mouse": true,
+  "transition": "tiles",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Signal",
+      "type": "color",
+      "value": "#ff2a1c"
+    },
+    {
+      "key": "color2",
+      "label": "Lampen",
+      "type": "color",
+      "value": "#ffc069"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 250,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

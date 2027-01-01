@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Stabwellen</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#1a1030;cursor:none}
+</style>
+</head>
+<body>
+<script>
+trs.sculpt(`
+uniform vec3 high, core, low; uniform float speed; const float S = .125; vec2 touch_;
+float rise(vec2 id) { vec2 c = id * S; float t = time * speed * .32, v = .34 * sin(c.x * .85 + t + .7 * sin(c.y * .9 - t * .6)) + .24 * sin(c.y * 1.5 - c.x * .55 + t * 1.25) + .15 * sin(length(c - vec2(2.4, .6)) * 2.1 - t * 2.); vec2 e = c - touch_; return v - .62 * exp(-dot(e, e) * 1.5) + .05 * (hash(id) - .5); }
+vec2 map(vec3 p) { vec2 id = floor(p.xy / S), q = p.xy - (id + .5) * S; float H = rise(id), r = length(q), w = .052, d = length(vec2(r, max(p.z - H + w, 0.))) - w; float edge = min(S * .5 - abs(q.x), S * .5 - abs(q.y)); return d < edge + .018 ? vec2(d, H) : vec2(edge + .018, -2.); }
+vec3 scene(vec2 p) {
+  vec3 d = normalize(vec3(.34, .52, -1.)), x = normalize(vec3(1., 0., .34)), y = normalize(cross(x, d)); touch_ = vec2(-9.); vec3 m = x * mouse.x * 3.1 + y * mouse.y * 3.1; m -= d * m.z / d.z; if (dot(mouse, mouse) > 0.) touch_ = m.xy;
+  vec3 o = x * p.x * 3.1 + y * p.y * 3.1; o -= d * (o.z - .82) / d.z; vec3 l = normalize(vec3(-.62, .42, .60)); Hit h = look(o, d, l, vec2(.001, 3.3), 66, vec2(.7, 8.), .13); vec3 q = h.p, n = h.n; vec2 id = floor(q.xy / S); float H = rise(id), k = clamp(H * .78 + .5 + .10 * sin(q.x * .5 + 1.), 0., 1.), deep = clamp((H - q.z) * 1.15, 0., 1.);
+  vec3 base = k < .5 ? mix(low, core, smoothstep(.02, .5, k)) : mix(core, high, smoothstep(.5, .96, k)); if (h.id < -.99) return low * .02; base = mix(base, low * .5, deep * .8); float nl = max(0., dot(n, l)), nv = max(0., dot(n, -d)); vec3 c = base * (vec3(2.5, 2.3, 2.1) * nl * h.lit + (mix(low, core, .3) * .6 + .20) * (.5 + .5 * n.z) * h.open) * mix(1., .30, deep);
+  c += glint(n, -d, l, .34) * nl * h.lit * .30 + base * pow(1. - nv, 3.) * .45 * h.open * (1. - deep) + studio(reflect(d, n), .5, vec3(0.), base * .3) * .035 * h.open; return c * mix(1.1, .68, smoothstep(.25, 1., length(p * vec2(.32, .85))));
+}`, () => ({ high: trs.light(trs.prop('color', '#ffd9a8')), core: trs.light(trs.prop('color2', '#ff5f7e')), low: trs.light(trs.prop('color3', '#2b2a8c')), speed: trs.prop('speed', 100) / 100 }), { bloom: .22, vignette: 0, maxPixels: 1250000, fps: 30 });
+</script>
+</body>
+</html>

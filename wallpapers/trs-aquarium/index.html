@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Aquarium</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#04222f;cursor:none}
+</style>
+</head>
+<body>
+<script>
+const SCHOOLS = [
+  { n: 15, kind: 0, way: 1, pace: .080, lead: .08, y: .17, size: .046, wide: .80, high: .30 }, { n: 10, kind: 1, way: -1, pace: .058, lead: .52, y: -.04, size: .062, wide: .85, high: .34 }, { n: 7, kind: 2, way: 1, pace: .044, lead: .66, y: .05, size: .078, wide: .80, high: .36 },
+  { n: 12, kind: 0, way: -1, pace: .070, lead: .36, y: .26, size: .040, wide: .70, high: .22 }, { n: 3, kind: 3, way: 1, pace: .030, lead: .30, y: .02, size: .105, wide: 1.1, high: .30 }, { n: 2, kind: 4, way: -1, pace: .034, lead: .78, y: .16, size: .125, wide: .9, high: .28 }, { n: 2, kind: 3, way: -1, pace: .026, lead: .02, y: .12, size: .115, wide: .8, high: .3 }
+];
+const fish = SCHOOLS.flatMap((s, g) => Array.from({ length: s.n }, (_, i) => { const r = n => { const v = Math.sin((i + 1 + g * 23) * 127.1 + n * 311.7) * 43758.5; return v - Math.floor(v); }; return { s, a: (i + .5 + (r(1) - .5) * .7) / s.n, b: (i * .618 + r(2) * .25) % 1, c: r(3), d: r(4), size: s.size * (.85 + .35 * r(5)), depth: r(6) > .45 ? 2 : 1, px: 0, py: 0 }; })), COUNT = fish.length;
+trs.sculpt(`
+const int N = ${COUNT}; uniform vec4 body[N], gaze[N]; uniform vec3 sea, reef; uniform float speed;
+vec2 map(vec3 p) { return vec2(1.); }
+float caustic(vec2 q) { float t = time * .5 * speed, v = 0.; for (int i = 0; i < 2; i++) { q = turn(.9) * q * 1.25; vec2 w = q + vec2(sin(q.y * 1.7 + t), cos(q.x * 1.6 - t * .8)) * .6; v += pow(1. - abs(sin(w.x * 2.1) * sin(w.y * 2.3 + t * .3)) , 7.); } return v * .5; }
+vec3 water(vec2 p) {
+  float y = p.y + .5; vec3 c = mix(sea * .10 + vec3(0., .004, .014), sea * .72 + .015, smoothstep(-.1, 1.25, y + .12 * sin(p.x * 1.1 + .6))); float a = p.x - (p.y - 1.1) * .32, ray = 0.; for (int i = 0; i < 3; i++) { float k = float(i); ray += pow(noise(vec2(a * (3.5 + 3. * k) + time * .05 * (k - 1.) + k * 9., time * .10 * speed + k * 4.)), 3.) / (1. + k * .6); } return c + (sea * 1.1 + .12) * ray * .55 * smoothstep(-.35, .55, p.y);
+}
+vec4 swim(vec2 q, float kind, float seed, vec2 dir) {
+  float wag = sin(time * (5.5 + 2. * seed) * speed + seed * 20. - q.x * 3.2); q.y -= wag * .045 * smoothstep(.35, -1., q.x); float tall = kind < .5 ? .25 : kind < 1.5 ? .44 : kind < 2.5 ? .33 : kind < 3.5 ? .58 : .36, x = clamp((q.x + .62) / 1.42, 0., 1.), h = tall * pow(sin(pow(x, .80) * 3.1416 * .965 + .07), .78) * (q.y > 0. ? 1. : .92), d = abs(q.y) - h; if (q.x > .80 || q.x < -.62) d = max(d, .06);
+  vec3 one = kind < .5 ? vec3(.10, .42, .95) : kind < 1.5 ? vec3(1., .66, .05) : kind < 2.5 ? vec3(.95, .26, .06) : kind < 3.5 ? vec3(.92, .88, .74) : vec3(.20, .26, .75), two = kind < .5 ? vec3(.95, .10, .08) : kind < 1.5 ? vec3(1., .93, .75) : kind < 2.5 ? vec3(.95, .93, .9) : kind < 3.5 ? vec3(.06, .055, .07) : vec3(1., .75, .08); float px = .035, v = q.y / max(h, .01);
+  vec3 c = mix(two, one, smoothstep(-.75, .25, v)); if (kind < .5) c = mix(vec3(.55, .62, .66), mix(vec3(.02, .55, .95), vec3(.95, .06, .05), step(q.y, -.03) * step(q.x, .25)), smoothstep(.17, .13, abs(q.y + .01))); else if (kind > 1.5 && kind < 2.5) { float s = min(abs(q.x - .36 - .05 * v * v), min(abs(q.x + .02 + .05 * v), abs(q.x + .44))); c = mix(c, two, smoothstep(.085, .07, s)); c = mix(c, vec3(.03), smoothstep(.03, .015, abs(s - .095))); } else if (kind > 2.5 && kind < 3.5) { float s = min(abs(q.x - .46 - .06 * v), min(abs(q.x - .04 + .05 * v), abs(q.x + .40))); c = mix(c, two, smoothstep(.10, .06, s)); } else if (kind > 3.5) { c = mix(c, vec3(.02, .03, .12), smoothstep(.16, .08, abs(q.y - .05 - .22 * q.x * q.x)) * step(q.x, .5)); c = mix(c, two, smoothstep(-.44, -.5, q.x)); }
+  float scale = noise(vec2(q.x * 30. + step(.5, fract(q.y * 15.)) * .5, q.y * 30.)); vec3 n = normalize(vec3(-.35 * (q.x - .1), v * .95, sqrt(max(.05, 1. - v * v)))); float light = .30 + .95 * max(0., dot(n, normalize(vec3(-.25 * dir.x, .85, .5)))); c *= light * (.85 + .3 * scale); c += pow(max(0., dot(n, normalize(vec3(.1, .66, .75)))), 22.) * .55 * (.5 + scale); c += caustic(q * 1.3 + seed * 9.) * .32 * max(0., n.y) * c; c *= 1. - .35 * smoothstep(.02, .0, abs(q.x - .44 + .5 * v * v * .15)) * step(abs(v), .75);
+  float e = length(q - vec2(.60, h * .22 + .01)); c = mix(c, vec3(.96, .9, .7), smoothstep(.060, .048, e)); c = mix(c, vec3(.01), smoothstep(.040, .030, e)); c += smoothstep(.016, .006, length(q - vec2(.612, h * .22 + .026))) * 1.4;
+  float solid = smoothstep(px, -px * .3, d); vec2 t = vec2(-q.x - .54, q.y); float fork = kind > 2.5 && kind < 3.5 ? .05 : .16, edge = abs(t.y) - .055 - t.x * .78, tail = max(max(edge, t.x - .44 + fork * (1. - smoothstep(0., .25, abs(t.y)))), -t.x), crest = kind > 2.5 && kind < 3.5 ? .62 : .17; float top = max(q.y - h - crest * smoothstep(.36, -.12, q.x) * smoothstep(-.66, -.30, q.x), max(-q.y, max(q.x - .36, -.60 - q.x))), low = max(-q.y - h - crest * .8 * smoothstep(.05, -.25, q.x) * smoothstep(-.64, -.36, q.x), max(q.y, max(q.x - .05, -.58 - q.x))), fin = min(tail, min(top, low)), veil = smoothstep(px, -px, fin) * (1. - solid) * .74; float ribs = .72 + .28 * sin(tail < min(top, low) ? atan(t.y, t.x + .1) * 34. : (q.x + q.y * .5) * 70.); vec3 f = mix(one, two, .3) * ribs * .95;
+  vec2 g = q - vec2(.16, -.10); g = turn(.5 + .35 * sin(time * 4. * speed + seed * 30.)) * g; float side = length(vec2(g.x + .13, g.y) / vec2(.16, .075)) - 1.; c = mix(c, f * 1.15 * light, smoothstep(.1, -.1, side) * .62 * solid); return vec4(mix(f, c, solid), max(solid, veil));
+}
+vec3 scene(vec2 p) {
+  vec3 c = water(p), fog = c; float t = time * speed;
+  for (int k = 0; k < 3; k++) {
+    float z = float(k), s = 1. + .55 * z, x = (p.x - mouse.x * .012 * z) * s + z * 13.7, ground = -.40 - .035 * z + .11 * (noise(vec2(x * (2.4 - .4 * z), z)) - .35) * (1.4 - .35 * z) + .012 * noise(vec2(x * 22., z)); vec3 far = mix(sea * .30, sea * .12, z * .5);
+    for (int i = -1; i < 2; i++) { float id = floor(x * 2.3) + float(i), h = hash(id + z * 31.), kind = hash(id * 1.7 + z * 11.), cx = (id + .2 + .6 * h) / 2.3, base = -.41 - .035 * z; vec2 q = vec2(x - cx, (p.y - base) * 1.); float H = (.16 + .17 * hash(id + 5.)) * (1. - .16 * z);
+      if (kind < .40) { for (int j = 0; j < 5; j++) { float m = float(j), grow = H * (1.15 + .55 * hash(id + m * 3.)), y = clamp(q.y / grow, 0., 1.), lane = (m - 2.) * .026 + sin(q.y * 9. + t * .8 + m * 1.9 + id) * .030 * y; float w = abs(q.x - lane) - .012 * (1. - y * y) * (1. + .35 * sin(q.y * 70. + m)); if (q.y < grow && q.y > -.1) { vec3 g = mix(vec3(.02, .13, .06), vec3(.22, .52, .12), y) * (.6 + .6 * smoothstep(.0, -.010, w)) + sea * .05; c = mix(c, mix(g, far + sea * .1, .66 - .33 * z), smoothstep(.003, -.001, w)); } } }
+      else if (kind < .74) { float d = 1., lit = 0.; for (int j = 0; j < 5; j++) { float m = float(j) - 2., lean = m * .30 + .05 * sin(t * .5 + m + id); vec2 a = turn(lean) * q; float len = H * (.95 - .10 * abs(m)), y = clamp(a.y / len, 0., 1.), r = .017 * (1.25 - .35 * y) + .005 * noise(vec2(a.y * 60., m)); vec2 b = a - vec2(.02 * sin(a.y * 26. + m * 2.), clamp(a.y, 0., len)); float e = length(b) - r; if (e < d) { d = e; lit = .35 + .75 * clamp(.5 - b.x / r * .35 + b.y / r * .5, 0., 1.) * (.5 + .5 * y); } } vec3 tone = kind < .58 ? reef : mix(reef, vec3(.72, .25, .85), .72); c = mix(c, mix(tone * lit * (.8 + .4 * noise(q * 130.)), far + sea * .1, .62 - .31 * z), smoothstep(.003, -.001, d)); }
+      else { vec2 a = q / vec2(.17 + .12 * h, .12 + .15 * hash(id + 8.)); float r = length(a) - 1. + .22 * (noise(q * 14. + id) - .5); if (r < .02) { vec3 n = normalize(vec3(a + (vec2(noise(vec3(q * 15., 1.)) + noise(vec3(turn(.6) * q * 38., 2.)) * .5, noise(vec3(q * 15., 6.)) + noise(vec3(turn(.6) * q * 38., 7.)) * .5) - .75) * 1.5, .7)); vec3 g = vec3(.26, .22, .24) * (.18 + 1.05 * max(0., dot(n, normalize(vec3(-.3, .9, .4))))) * (.8 + .35 * noise(vec3(turn(1.) * q * 60., 3.))); g = mix(g, mix(reef, vec3(.55, .25, .75), h) * (.25 + .6 * max(0., n.y)), .75 * smoothstep(.56, .70, noise(vec3(turn(.4) * q * 15., 8.)))); g += caustic(q * 7. + 3.) * .16 * sea * max(0., n.y); c = mix(c, mix(g, far + sea * .1, .62 - .31 * z), smoothstep(.02, -.01, r)); } } }
+    if (p.y < ground) { float deep = (ground - p.y) * 5.; vec3 sand = mix(vec3(.62, .50, .34), vec3(.80, .70, .52), noise(vec2(x * 60., p.y * 160.))) * (.34 + .16 * sin(x * 30. + 9. * noise(vec2(x * 3., p.y * 20.)) + p.y * 120.) * .5); sand += caustic(vec2(x * 5., p.y * 22.)) * .34 * (sea + .4); c = mix(sand * (sea * 1.1 + .35) * (1. - .25 * clamp(deep, 0., 1.)), far + sea * .1, .60 - .30 * z); }
+    for (int i = 0; i < N; i++) { vec4 b = body[i], l = gaze[i]; if (int(l.z) != k) continue; vec2 q = (p - b.xy) / b.z; if (dot(q, q) > 2.1) continue; float a = l.x; q.x *= l.w; q = turn(a) * q; vec4 f = swim(q / vec2(.34 + .66 * abs(b.w), 1.), floor(l.y), fract(l.y), vec2(l.w)); c = mix(c, mix(f.rgb * (sea * .55 + .50), fog, .46 - .22 * z), f.a * .98); }
+  }
+  for (int k = 0; k < 2; k++) { vec2 g = vec2(p.x * 1.1 + float(k) * .5, 0.); float id = floor(g.x), h = hash(id + float(k) * 17.); for (int j = 0; j < 4; j++) { float m = float(j), y = fract(t * (.045 + .02 * h) + m * .083 + h) * 1.35 - .5, r = .0045 + .006 * hash(id + m * 7.); vec2 q = p - vec2((id + .3 + .4 * h - float(k) * .5) / 1.1 + .012 * sin(y * 26. + m * 2.), y); float d = length(q) / r; if (d < 1.1) c += (sea * .8 + .35) * (smoothstep(.55, .95, d) * smoothstep(1.1, .95, d) * .8 + smoothstep(.35, .1, length(q / r - vec2(-.35, .4))) * 1.4 + .05); } }
+  vec2 dust = p * 17. + vec2(t * .10, t * .05); vec2 id = floor(dust); c += (sea + .2) * smoothstep(.06, .0, length(fract(dust) - .2 - .6 * hash2(id))) * .16 * step(.6, hash(id)); return c * mix(1., .78, smoothstep(.2, .55, abs(p.y)));
+}`, (delta, time, mouse) => {
+  const t = time * trs.prop('speed', 100) / 100, [left, right] = trs.span.stage, wide = right - left + 1.2, body = [], look = [], near = Math.min(1, (delta || .03) * 2.5);
+  for (const f of fish) {
+    const g = f.s, at = q => { const go = g.lead * wide + g.way * q * g.pace + (f.a - .5) * g.wide + .05 * Math.sin(q * .31 + f.c * 9), x = ((go % wide) + wide) % wide + left - .6; return [x, g.y + .09 * Math.sin(q * .12 + g.lead * 9) + (f.b - .5) * g.high + .018 * Math.sin(q * .9 + f.d * 9)]; };
+    const a = at(t), b = at(t + .2), dx = a[0] - mouse.x, dy = a[1] - mouse.y, d = Math.hypot(dx, dy) + .001, push = (mouse.x || mouse.y) ? .17 * Math.exp(-d * d * 22) : 0;
+    f.px += (dx / d * push - f.px) * near; f.py += (dy / d * push - f.py) * near;
+    body.push(a[0] + f.px, a[1] + f.py, f.size * (f.depth === 2 ? 1.12 : .85), 1); look.push(Math.atan2(b[1] - a[1], Math.abs(b[0] - a[0]) + .001) * .7, g.kind + f.d * .98, f.depth, g.way);
+  }
+  return { body, gaze: look, sea: trs.light(trs.prop('color', '#1f8fa8')), reef: trs.light(trs.prop('color2', '#ff7d5c')), speed: trs.prop('speed', 100) / 100 };
+}, { bloom: .35, vignette: 0, smooth: 0, maxPixels: 1700000, fps: 30 });
+</script>
+</body>
+</html>

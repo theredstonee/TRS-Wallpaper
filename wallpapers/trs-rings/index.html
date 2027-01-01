@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Ringe</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#1a1512;cursor:none}
+</style>
+</head>
+<body>
+<script>
+trs.sculpt(`
+uniform vec3 metal_, room; uniform float speed; mat3 way[5]; float cell;
+mat3 rot(float a, float b) { float s = sin(a), c = cos(a), u = sin(b), v = cos(b); return mat3(c, 0., s, 0., 1., 0., -s, 0., c) * mat3(1., 0., 0., 0., v, -u, 0., u, v); }
+float size_(float k) { return .62 + .34 * k; }
+vec3 home(vec3 p) { float c = clamp(floor(p.x / 6.6 + .5), -cell, cell); p.x -= c * 6.6; p.y -= .22 * sin(time * .31 + c * 2.) + .55 * abs(c); return c > .5 ? p.zxy : c < -.5 ? p.yzx : p; }
+vec2 map(vec3 p) {
+  vec2 h = vec2(p.y + 2.35, 0.); vec3 o = home(p); float far = length(o); if (far > 2.9) return near(h, vec2(far - 2.5, 1.));
+  h = near(h, vec2(far - .40, 2.));
+  for (int i = 0; i < 5; i++) { vec3 q = way[i] * o; float r = size_(float(i)), a = length(q.xz) - r; vec2 w = abs(vec2(a, q.y)) - vec2(.030, .085 + .012 * float(i)); h = near(h, vec2(length(max(w, 0.)) + min(max(w.x, w.y), 0.) - .016, 3. + float(i))); vec3 b = vec3(abs(q.x) - r, q.y, q.z); if (i < 4) h = near(h, vec2(length(b - vec3(.10, 0., 0.)) - .055, 9.)); }
+  return h;
+}
+vec3 wall(vec3 d) { float y = d.y * 2.; vec3 c = room * mix(.30, .95, smoothstep(-.5, .9, y)); vec2 q = d.xy / max(.2, -d.z); q.x -= 1.03 * clamp(floor(q.x / 1.03 + .5), -cell, cell); return c + metal_ * vec3(1., .72, .66) * .42 * exp(-dot(q - vec2(0., .02), q - vec2(0., .02)) * 5.) * step(d.z, 0.); }
+vec3 hall(vec3 r, float rough) { return studio(r, rough, room * .16, room * .75 + .05); }
+vec3 skin(vec3 q, vec3 n, vec3 d, float id, float s, float ao) {
+  float f = pow(1. - max(0., dot(n, -d)), 5.); vec3 r = reflect(d, n), l = normalize(vec3(-.5, .8, .55));
+  if (id > 1.5 && id < 2.5) { vec3 pearl = mix(vec3(1., .86, .74), vec3(.80, .86, 1.), .5 + .5 * sin(dot(n, vec3(2., 3., 1.)) * 2.4)); return pearl * (1.15 + .5 * max(0., dot(n, l))) + hall(r, .1) * (.05 + .9 * f); }
+  vec3 base = id > 8.5 ? vec3(.75, .76, .8) : mod(id, 2.) < .5 ? vec3(.72, .73, .76) : metal_; float glow = .30 / (.35 + dot(home(q), home(q)) * 1.6);
+  return mix(base, vec3(1.), f) * (hall(r, .13) * ao * (.45 + .55 * s) + vec3(1., .94, .86) * glint(n, -d, l, .2) * s + vec3(1., .80, .60) * glow * (.4 + max(0., 1. - .5 * abs(n.y))) * 1.3);
+}
+vec3 scene(vec2 p) {
+  float yaw = p.x * .66; vec3 o = vec3(mouse.x * .5, .35 + mouse.y * .3, 6.4), d = normalize(vec3(p.x * .78, (p.y - .03) * .78, -1.)), l = normalize(vec3(-.5, .8, .55));
+  float wide = stage.y - stage.x; cell = wide > 2.6 ? 1. : 0.;
+  for (int i = 0; i < 5; i++) { float k = float(i), t = time * speed * (.16 + .035 * k) * (i % 2 == 0 ? 1. : -1.); way[i] = rot(t + k, t * .73 + k * 1.3); }
+  vec3 back = wall(d), c = back, hold, rd = d, ro = o; float blend = 0., haze = 0.;
+  for (int i = 0; i < 2; i++) {
+    Hit h = look(ro, rd, l, i == 0 ? vec2(2.5, 24.) : vec2(.02, 11.), i == 0 ? 78 : 44, vec2(i == 0 ? 6. : 0., 7.), .3); vec3 m;
+    if (h.id > .5) m = skin(h.p, h.n, rd, h.id, h.lit, h.open); else if (h.id < 0. || i == 1) m = wall(rd);
+    else { vec3 core = home(h.p); hold = room * (.36 + .42 * h.lit) * (.6 + .4 * h.open) + vec3(1., .78, .58) * .55 * room / (.6 + dot(core, core) * .22); blend = .05 + .75 * pow(1. - max(0., -d.y), 4.); haze = smoothstep(9., 21., h.t); ro = h.p + vec3(0., .01, 0.); rd = reflect(d, vec3(0., 1., 0.)); continue; }
+    c = i == 0 ? m : mix(mix(hold, m, blend), back, haze); break;
+  }
+  return c;
+}`, () => ({ metal_: trs.light(trs.prop('color', '#f0b98a')), room: trs.light(trs.prop('color2', '#5e4358')), speed: trs.prop('speed', 100) / 100 }), { bloom: .45, vignette: .35, maxPixels: 1300000, fps: 30 });
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Himmelsinseln</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#6f8fb8;cursor:none}
+</style>
+</head>
+<body>
+<script>
+trs.sculpt(`
+uniform vec3 sunny, blue; uniform float speed; const int N = 9; vec4 land[N]; vec3 sun; int pick[3], many = 0;
+void settle() {
+  for (int i = 0; i < N; i++) { float k = float(i); vec3 c = i == 0 ? vec3(.3, -.35, 9.) : i == 1 ? vec3(-7.6, .5, 12.) : i == 2 ? vec3(8.0, .7, 12.5) : i == 3 ? vec3(4.2, 2.9, 19.) : i == 4 ? vec3(-4.2, 2.6, 20.) : i == 5 ? vec3(-14.5, .6, 6.8) : i == 6 ? vec3(15., 1.4, 6.) : i == 7 ? vec3(-20., 3.2, 14.) : vec3(20., 3.6, 13.); c.y += .16 * sin(time * speed * .22 + k * 2.1); land[i] = vec4(c, i == 0 ? 2.5 : i < 3 ? 2.1 : 1.7 + .2 * mod(k, 2.)); }
+}
+vec2 map(vec3 p) {
+  vec2 h = vec2(40., 0.); int best = 0; float low = 1e3; for (int j = 0; j < many; j++) { int i = pick[j]; float d = length((p - land[i].xyz - vec3(0., -.55 * land[i].w, 0.)) * vec3(1., .72, 1.)) - land[i].w * 1.18; if (d < low) { low = d; best = i; } }
+  if (low > .6) return vec2(low * .9, 0.);
+  vec4 c = land[best]; vec3 q = (p - c.xyz) / c.w; if (q.y > .72) return vec2(max(.05, q.y - .66) * c.w, 1. + float(best) * 10.); float seed = float(best) * 7.3, a = length(q.xz), rim = .80 + .22 * noise(q.xz * 1.8 + seed), n = noise(q * vec3(3.2, 1.6, 3.2) + seed) * .6 + noise(q * vec3(7., 4., 7.) + seed) * .3 + noise(q * vec3(17., 11., 17.)) * .12;
+  float hill = .07 * noise(q.xz * 2.6 + seed) + .025 * noise(q.xz * 7.) + .10 * smoothstep(.6, .1, length(q.xz - vec2(-.25, .2))), body = max(q.y - hill, a - rim * pow(clamp(1. + (q.y - .1) * .66, 0., 1.), .62) + (n - .5) * .34 * smoothstep(.05, -.25, q.y)); body = max(body, -q.y - 1.5);
+  h = vec2(body * .55, 1.);
+  if (q.y > -.12) for (int i = 0; i < 6; i++) { vec2 t = (hash2(vec2(float(i) * 3.1 + seed, seed + 1.)) - .5) * 1.15; if (length(t) > .62) t *= .6; float r = .085 + .06 * hash(float(i) + seed), y = .07 * noise(t * 2.6 + seed) + .10 * smoothstep(.6, .1, length(t - vec2(-.25, .2))); vec3 b = q - vec3(t.x, y, t.y); h = near(h, vec2(max(length(b.xz) - .013, abs(b.y - .07) - .09) * .9, 3.)); b.y -= .13 + r; float blob = melt(length(b) - r, length(b - vec3(r * .7, -r * .35, r * .3)) - r * .7, .05); blob = melt(blob, length(b - vec3(-r * .6, -r * .3, -r * .4)) - r * .72, .05); h = near(h, vec2((blob - .018 * noise(b * 42.)) * .8, 2.)); }
+  vec2 fall = vec2(.22 + .06 * sin(seed), -rim * .98 + .02); float drop = max(0., .05 - q.y), z = q.z + length(vec2(.0, .80)) * 1.02 + .10 * sqrt(drop); vec3 w = vec3(q.x - fall.x + .05 * sin(drop * 2.), q.y + .85, z); float thick = .015 + .012 * noise(vec2(w.x * 50., drop * 6. - time * speed * 2.)); h = near(h, vec2(max(box(w, vec3(.075 + .03 * drop, .93, thick), .01), -1.) * .7, 4.));
+  return vec2(min(h.x * c.w, 1.2), h.y + float(best) * 10.);
+}
+vec3 heaven(vec3 d) {
+  float s = max(0., dot(d, sun)), up = max(0., d.y); vec3 c = mix(mix(sunny * 1.0, blue * 1.1 + .16, .45), blue * .62, smoothstep(-.02, .6, up)); c += sunny * (pow(s, 6.) * .42 + pow(s, 40.) * .5) + vec3(1., .9, .75) * smoothstep(.9988, .9994, s) * 12.;
+  vec2 q = d.xz / (abs(d.y) + .12); float f = d.y > 0. ? fbm(q * .8 + time * .01 * speed) : 0.; c = mix(c, mix(blue * .5 + .35, sunny * 1.2 + .25, .35 + .6 * s), smoothstep(.48, .80, f) * .75 * smoothstep(.0, .18, d.y));
+  if (d.y < .06) { float a = fbm(vec2(q.x * .9, q.y * .9) + vec2(time * .03 * speed, 0.)), b = fbm(q * 2.3 + a * 1.5 - time * .015 * speed), v = a * .65 + b * .5; vec3 w = mix(blue * .45 + sunny * .12, sunny * .85 + .42, smoothstep(.34, .78, v)); w += sunny * pow(s, 8.) * .5; c = mix(c, w, smoothstep(.06, -.10, d.y)); }
+  return c;
+}
+vec3 scene(vec2 p) {
+  sun = normalize(vec3(-.55, .30, .72)); settle(); float yaw = p.x * .74 + mouse.x * .05; vec3 o = vec3(mouse.x * .8 + sin(time * .05) * .5, 1.6 + mouse.y * .5, 0.), d = normalize(vec3(sin(yaw), (p.y + .0) * .80, cos(yaw))); vec3 l = normalize(vec3(-.72, .62, -.25)), sky; vec2 span = vec2(40., 0.), fit = vec2(1., .72);
+  for (int i = 0; i < N; i++) { vec3 c = (o - land[i].xyz + vec3(0., .55 * land[i].w, 0.)) * fit.xyx, e = d * fit.xyx; float a = dot(e, e), b = dot(c, e), r = land[i].w * 1.18 + .55, k = b * b - a * (dot(c, c) - r * r); if (k > 0. && many < 3) { k = sqrt(k); pick[many++] = i; span = vec2(min(span.x, (-b - k) / a), max(span.y, (-b + k) / a)); } }
+  if (many == 0) return heaven(d);
+  Hit h = look(o, d, l, vec2(max(span.x, 1.), span.y), 80, vec2(4., 9.), .5); if (h.id < 0.) return heaven(d); sky = heaven(normalize(vec3(d.x, max(d.y, .02), d.z)));
+  float id = mod(h.id, 10.); int k = int(h.id / 10.); vec4 c = land[k]; vec3 q = (h.p - c.xyz) / c.w, n = h.n, base, glow = vec3(0.);
+  if (id < 1.5) { float g = smoothstep(.35, .7, n.y + .25 * noise(q * 22.)) * smoothstep(-.14, -.02, q.y); vec3 rock = mix(vec3(.20, .15, .125), vec3(.46, .38, .31), noise(q * vec3(2., 15., 2.)) * .6 + noise(q * 26.) * .4); rock = mix(rock, vec3(.14, .20, .06), .55 * smoothstep(.55, .8, noise(q * 5. + 3.)) * smoothstep(-.9, -.1, q.y)); vec3 grass = mix(vec3(.10, .24, .035), vec3(.34, .40, .07), noise(q.xz * 9.) * .7 + .3 * hash(floor(q.xz * 150.))); base = mix(rock, grass, g); }
+  else if (id < 2.5) { float m = hash(floor(h.p.xz / c.w * 3.) + 2.); base = mix(vec3(.07, .20, .035), m > .78 ? vec3(.62, .22, .20) : vec3(.24, .34, .05), .5 + .5 * n.y) * (.75 + .5 * noise(q * 60.)); glow = base * sunny * pow(max(0., dot(d, sun)), 3.) * .7; } else if (id < 3.5) base = vec3(.16, .09, .05);
+  else { float foam = noise(vec2(q.x * 46., q.y * 5. + time * speed * 2.4)) * .6 + noise(vec2(q.x * 110., q.y * 11. + time * speed * 3.6)) * .4; base = mix(vec3(.30, .52, .66), vec3(.95), smoothstep(.35, .75, foam)); glow = base * .12; }
+  vec3 day = sunny * vec3(1.5, 1.55, 1.5) * 1.5, shade_ = blue * .55 + .12; float nl = max(0., dot(n, l)), rim = pow(1. - max(0., dot(n, -d)), 3.) * (.35 + .65 * max(0., dot(d, sun)));
+  vec3 a = base * (day * nl * h.lit + shade_ * (.55 + .45 * n.y) * h.open + (sunny * .35 + .1) * max(0., -n.y) * .5) + glow + sunny * rim * .32 * h.open; if (id > 3.5) a = mix(sky, a, smoothstep(-1.75, -.7, q.y) * .9);
+  return mix(a, sky, (1. - exp(-max(0., h.t - 6.) * .030)) + .5 * smoothstep(-.9, -1.7, q.y));
+}`, () => ({ sunny: trs.light(trs.prop('color', '#ffb27a')), blue: trs.light(trs.prop('color2', '#5f93d6')), speed: trs.prop('speed', 100) / 100 }), { bloom: .4, vignette: .2, maxPixels: 850000, fps: 30 });
+</script>
+</body>
+</html>

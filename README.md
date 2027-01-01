@@ -1,7 +1,7 @@
 # TRS Live Desktop
 
 Animierte Hintergründe für Windows im **TheRedStonee**-Design: dunkel, rot und hinter deinen
-Desktop-Icons. Mit 45 Wallpapern, eigenem Ersteller und einem eigenen Bild für jeden Monitor.
+Desktop-Icons. Mit 57 Wallpapern, eigenem Ersteller und einem eigenen Bild für jeden Monitor.
 
 ![TRS Crystals](wallpapers/trs-crystals/preview.png)
 
@@ -53,6 +53,18 @@ Wallpaper, Einstellungen und Autostart.
 | TRS Flüssigmetall | Panorama: flüssiges Metall, das verschmilzt |
 | TRS Glaskugeln | Panorama: Glaskugeln mit echter Lichtbrechung |
 | TRS Dünen | Panorama: Wüstendünen im Streiflicht |
+| TRS Uhrwerk | Panorama in 3D: Goldenes Räderwerk mit Zeigern, die deine Uhrzeit zeigen |
+| TRS Ringe | Panorama in 3D: Ringe aus poliertem Metall um eine leuchtende Perle |
+| TRS Murmelbahn | Panorama in 3D: Murmeln aus Glas und Stahl auf Messingschienen |
+| TRS Miniaturstadt | Panorama in 3D: Modellstadt mit Verkehr, Tag und Nacht nach deiner Uhr |
+| TRS Himmelsinseln | Panorama in 3D: schwebende Inseln mit Wasserfällen über den Wolken |
+| TRS Maschine | Panorama in 3D: Redstone-Maschine mit Kolben, Leitungen und Lampen |
+| TRS Schwarzes Loch | Panorama in 3D: schwarzes Loch, das das Sternenlicht krümmt |
+| TRS Nachtzug | Panorama in 3D: jeder Monitor ist ein Zugfenster in der Regennacht |
+| TRS Aquarium | Panorama in 3D: Fischschwärme, die deiner Maus ausweichen |
+| TRS Glasbänder | Panorama in 3D: schwingende Bänder aus farbigem Glas |
+| TRS Samt und Keramik | Panorama in 3D: schwebende Formen in einem hellen Studio |
+| TRS Stabwellen | Panorama in 3D: Tausende Stäbe in Wellen, die unter der Maus nachgeben |
 | TRS System Monitor | CPU, RAM, Speicher und Netzwerk live |
 | TRS Logo Pulse | Logo mit pulsierenden Ringen |
 | TRS Particle Network | Vernetzte Partikel |
@@ -139,7 +151,8 @@ trs.paint(`
 `, () => ({ tint: trs.light(trs.prop('color', '#dc2626')) }), { bloom: .4, fps: 30 });
 ```
 
-`p` ist in Bildschirmhöhen gemessen, der Hauptmonitor liegt in der Mitte.
+`p` ist in Bildschirmhöhen gemessen, der Hauptmonitor liegt in der Mitte. Für Körper in 3D gibt es `trs.sculpt`: gleich wie
+`trs.paint`, dazu mit Schatten, Spiegelungen und Formen wie `box` und `pill`. Dein Shader beschreibt die Körper in `vec2 map(vec3 p)`.
 
 Arten für `properties`: `color`, `range`, `text`, `toggle`, `select` und `image`.
 

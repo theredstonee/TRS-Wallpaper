@@ -1,0 +1,47 @@
+{
+  "title": "TRS Stabwellen",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Tausende feine Stäbe heben und senken sich in Wellen. Unter deiner Maus geben sie nach.",
+  "author": "TheRedStonee",
+  "tags": [
+    "panorama",
+    "3d",
+    "ruhig",
+    "abstrakt",
+    "interaktiv"
+  ],
+  "span": true,
+  "mouse": true,
+  "transition": "page",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Spitzen",
+      "type": "color",
+      "value": "#ffd9a8"
+    },
+    {
+      "key": "color2",
+      "label": "Mitte",
+      "type": "color",
+      "value": "#ff5f7e"
+    },
+    {
+      "key": "color3",
+      "label": "Tiefe",
+      "type": "color",
+      "value": "#2b2a8c"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 250,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

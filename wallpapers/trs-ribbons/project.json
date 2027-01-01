@@ -1,0 +1,46 @@
+{
+  "title": "TRS Glasbänder",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Bänder aus farbigem Glas schwingen langsam durch den Raum und brechen das Licht.",
+  "author": "TheRedStonee",
+  "tags": [
+    "panorama",
+    "3d",
+    "ruhig",
+    "abstrakt"
+  ],
+  "span": true,
+  "mouse": true,
+  "transition": "melt",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Erste Farbe",
+      "type": "color",
+      "value": "#ff6a8d"
+    },
+    {
+      "key": "color2",
+      "label": "Zweite Farbe",
+      "type": "color",
+      "value": "#4a5cff"
+    },
+    {
+      "key": "color3",
+      "label": "Dritte Farbe",
+      "type": "color",
+      "value": "#ffb55c"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 250,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

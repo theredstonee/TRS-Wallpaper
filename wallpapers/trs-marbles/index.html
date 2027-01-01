@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Murmelbahn</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#d8c9b8;cursor:none}
+</style>
+</head>
+<body>
+<script>
+const LANES = [[1.15, -.9, .30, 1.3, 0], [.10, 0, .36, 1.05, 2.1], [-1.05, .9, .26, 1.5, 4.2]], PER = 6;
+const height = (lane, x) => lane[0] + lane[2] * (Math.sin(x * lane[3] + lane[4]) * .7 + Math.sin(x * lane[3] * .47 + lane[4] * 2) * .5);
+let tables = [], key = '';
+const plan = stage => {
+  const left = stage[0] * 3.9 - 2, right = stage[1] * 3.9 + 2, COUNT = 700;
+  tables = LANES.map(lane => { const list = [0]; for (let i = 1; i <= COUNT; i++) { const x = left + (right - left) * i / COUNT, dx = (right - left) / COUNT, rise = height(lane, x) - height(lane, x - dx), v = Math.sqrt(.42 + 1.5 * Math.max(0, lane[0] + lane[2] * 1.15 - height(lane, x))); list.push(list[i - 1] + Math.hypot(dx, rise) / v); } return { list, left, right, lane }; });
+};
+const find = (table, t) => { let a = 0, b = table.list.length - 1; while (b - a > 1) { const m = a + b >> 1; if (table.list[m] > t) b = m; else a = m; } const k = (t - table.list[a]) / (table.list[b] - table.list[a]); return table.left + (table.right - table.left) * (a + k) / (table.list.length - 1); };
+trs.sculpt(`
+const int N = ${LANES.length * 6}; uniform vec4 balls[N]; uniform vec3 room, brass; int pick[6], many = 0;
+void choose(vec3 o, vec3 d) { many = 0; for (int i = 0; i < N; i++) { vec3 t = balls[i].xyz - o; float a = max(0., dot(t, d)); t -= d * a; if (many < 6 && dot(t, t) < .24) pick[many++] = i; } }
+vec4 curve(int i) { return i == 0 ? vec4(1.15, .30, 1.3, 0.) : i == 1 ? vec4(.10, .36, 1.05, 2.1) : vec4(-1.05, .26, 1.5, 4.2); }
+vec2 rise(int i, float x) { vec4 c = curve(i); return vec2(c.x + c.y * (sin(x * c.z + c.w) * .7 + sin(x * c.z * .47 + c.w * 2.) * .5), c.y * c.z * (cos(x * c.z + c.w) * .7 + cos(x * c.z * .47 + c.w * 2.) * .235)); }
+vec2 map(vec3 p) {
+  vec2 h = vec2(min(p.y + 2.05, p.z + 2.6), 0.); if (p.z > 1.35) return vec2(min(h.x, p.z - 1.15), 0.);
+  for (int i = 0; i < 3; i++) {
+    float z = -.9 + .9 * float(i); vec2 r = rise(i, p.x); float y = (p.y - r.x) / sqrt(1. + r.y * r.y), w = p.z - z, tube = length(vec2(y + .135, abs(w) - .095)) - .022; h = near(h, vec2(tube, 1.));
+    float k = (floor(p.x / 1.5) + .5) * 1.5; vec2 e = rise(i, k); float x = p.x - k; h = near(h, vec2(max(length(vec2(x, w)) - .020, p.y - e.x + .22), 2.)); h = near(h, vec2(length(vec2(length(vec2(w, p.y - e.x + .135)) - .095, x)) + step(e.x - .135, p.y) * .2 - .015, 2.)); h = near(h, vec2(max(length(vec2(x, w)) - .13, abs(p.y + 2.03) - .02) - .008, 2.));
+  }
+  for (int j = 0; j < many; j++) { int i = pick[j]; vec3 b = p - balls[i].xyz; float e = dot(b, b), m = h.x + .190; if (m > 0. && e < m * m) h = vec2(sqrt(e) - .190, 10. + float(i)); }
+  return h;
+}
+vec3 hall(vec3 r, float rough) { return studio(r, rough, room * .22, room * .85); }
+vec3 skin(vec3 q, vec3 n, vec3 d, float id, float s, float ao) {
+  vec3 r = reflect(d, n), l = normalize(vec3(-.42, .85, .55)); float f = pow(1. - max(0., dot(n, -d)), 5.);
+  if (id < .5) return room * (.34 * ao + .78 * s * max(0., dot(n, l)));
+  if (id < 2.5) { vec3 base = id < 1.5 ? brass : vec3(.10, .09, .09); return mix(base, vec3(1.), f) * (hall(r, .22) * ao * (.5 + .5 * s) + glint(n, -d, l, .25) * s); }
+  int i = int(id - 9.5); vec4 b = balls[i]; float kind = mod(float(i), 7.); vec3 e = n; e.xy = turn(b.w) * e.xy; e.yz = turn(.6 + float(i)) * e.yz;
+  vec3 hue = kind < 1. ? vec3(.02, .22, .62) : kind < 2. ? vec3(.85, .10, .05) : kind < 3. ? vec3(.02, .42, .30) : kind < 4. ? vec3(.95, .52, .05) : vec3(.40, .08, .46);
+  if (kind > 4.5) return mix(kind > 5.5 ? vec3(.83, .84, .87) : vec3(.90, .52, .36), vec3(1.), f) * (hall(r, .05) * (.4 + .6 * ao) + glint(n, -d, l, .1) * s);
+  vec3 t = refract(d, n, 1. / 1.5); float run = -2. * dot(t, n); vec3 x = n + t * run, g = refract(t, -x, 1.5); if (dot(g, g) < .1) g = reflect(t, -x); vec3 mid = n + t * run * .5; mid.xy = turn(b.w) * mid.xy; mid.yz = turn(.6 + float(i)) * mid.yz;
+  float deep = .35 + .65 * max(0., dot(n, l)); float band = smoothstep(.20, .10, abs(mid.y + .28 * sin(mid.x * 3.4 + 1.))) * smoothstep(1., .55, length(mid)); vec3 glass = hall(g, .1) * mix(vec3(1.), hue * 1.2 + .25, .55) * .9; glass = mix(glass, hue * deep * 1.05, band * .9); glass += hue * pow(max(0., dot(t, -l) * .5 + .5), 3.) * .16;
+  return mix(glass, hall(r, .03), .04 + .9 * f) + glint(n, -d, l, .08) * s * .25;
+}
+vec3 scene(vec2 p) {
+  vec3 o = vec3(p * 3.9 + mouse * .5 + vec2(0., .95), 8.), d = normalize(vec3(p * .10 - mouse * .05 - vec2(0., .13), -1.)), l = normalize(vec3(-.42, .85, .55));
+  vec3 c = room * .5, hold, ro = o, rd = d; float blend = 0.;
+  for (int i = 0; i < 2; i++) {
+    choose(ro, rd); Hit h = look(ro, rd, l, i == 0 ? vec2(5.5, 14.) : vec2(.02, 5.), i == 0 ? 72 : 32, vec2(i == 0 ? 4. : 0., 11.), .28); if (i == 0 && h.lit > 0.) for (int j = 0; j < N; j++) { if (h.id > 9.5 && j == int(h.id - 9.5)) continue; vec3 t = balls[j].xyz - h.p; float a = dot(t, l); if (a > 0.) h.lit *= smoothstep(-1., 1., (length(t - l * a) - .19) / (.012 + a * .07)); } vec3 m = h.id < 0. ? room * .8 : skin(h.p, h.n, rd, h.id, h.lit, h.open);
+    if (i == 1) { c = mix(hold, m, blend); break; } c = m;
+    if (h.id < 0. || h.id > .5) break;
+    for (int j = 0; j < N; j++) { if (j % 7 > 4) continue; vec3 t = h.p - balls[j].xyz; float a = dot(t, l); if (a < 0.) { float w = length(t - l * a); c += room * .5 * smoothstep(.09, .0, w) * (1. - h.lit) * exp(a * .25); } }
+    if (h.n.y < .5) break; hold = c; blend = .10 + .4 * pow(1. - max(0., -d.y), 5.); ro = h.p + h.n * .01; rd = reflect(d, h.n);
+  }
+  return c * mix(1.06, .62, smoothstep(.25, 1., length(p * vec2(.34, .8))));
+}`, () => {
+  const s = trs.span.stage, now = s.join(); if (now !== key) { key = now; plan(s); }
+  const time = (trs.frozen ?? trs.clock()) * trs.prop('speed', 100) / 100, balls = [];
+  tables.forEach((table, j) => { const total = table.list[table.list.length - 1]; for (let i = 0; i < PER; i++) { let t = (time + total * (i + hashy(i * 5 + j)) / PER) % total; const x = find(table, j === 1 ? total - t : t); balls.push(x, height(table.lane, x) + .047, LANES[j][1], x / .19); } });
+  return { balls, room: trs.light(trs.prop('color', '#cdb9a6')), brass: trs.light(trs.prop('color2', '#d9a24e')) };
+}, { bloom: .3, vignette: .25, maxPixels: 1150000, fps: 30 });
+function hashy(n) { const v = Math.sin(n * 91.7) * 4375.5; return (v - Math.floor(v)) * .55; }
+</script>
+</body>
+</html>

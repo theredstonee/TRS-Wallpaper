@@ -1,0 +1,40 @@
+{
+  "title": "TRS Murmelbahn",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Murmeln aus Glas und Stahl rollen endlos über Messingschienen, von einem Monitor zum nächsten.",
+  "author": "TheRedStonee",
+  "tags": [
+    "panorama",
+    "3d",
+    "ruhig",
+    "verspielt"
+  ],
+  "span": true,
+  "mouse": true,
+  "transition": "strips",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Raum",
+      "type": "color",
+      "value": "#cdb9a6"
+    },
+    {
+      "key": "color2",
+      "label": "Schienen",
+      "type": "color",
+      "value": "#d9a24e"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 30,
+      "max": 200,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Uhrwerk</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#120d0a;cursor:none}
+</style>
+</head>
+<body>
+<script>
+const TEETH = [48, 18, 36, 14, 44, 20, 32, 16], WAYS = [0, -.62, .60, .75, -.35, -.5, .7, .3], STEP = .026;
+const wheels = [{ x: 0, y: 0, n: 48, k: 1, f: 0 }];
+for (const side of [1, -1]) {
+  let last = wheels[0];
+  for (let i = 1; i < 8; i++) {
+    const n = TEETH[(i + (side < 0 && i > 1 ? 2 : 0)) % 8] || 24, way = side > 0 ? WAYS[i] : Math.PI + WAYS[i] * .9, r = (last.n + n) * STEP, ratio = last.n / n;
+    wheels.push(last = { x: last.x + Math.cos(way) * r, y: last.y + Math.sin(way) * r, n, k: -last.k * ratio, f: -last.f * ratio + (1 + ratio) * way + Math.PI + Math.PI / n });
+  }
+}
+for (let i = 0; i < 8; i++) wheels.push({ x: (i - 3.5) * 1.95 + (i % 2) * .25, y: (i % 2 ? -1 : 1) * (1.02 + (i % 3) * .12), n: 40 + (i * 7) % 17, k: (i % 2 ? .6 : -.5), f: i, back: 1 });
+trs.sculpt(`
+const int N = 23, FRONT = 15; uniform vec4 gears[N]; uniform vec3 gold, plate, hands; uniform float dial; int pick[8], many = 0;
+vec2 spin(vec2 q, float a) { return turn(a) * q; }
+float wheel(vec3 p, vec4 g, float thick) {
+  float R = g.z * ${STEP}, r = length(p.xy); if (r > R + .25) return max(r - R - .05, abs(p.z) - thick);
+  float a = atan(p.y, p.x) - g.w, w = 6.28318 / g.z; a = (fract(a / w + .5) - .5) * w;
+  float d = min(r - R + .034, max(abs(r - R) - .034, (abs(r * a) - R * w * .25 * (1. - (r - R) * 11.)) * .9));
+  if (g.z > 30.) { float s = 6.28318 / 5., b = atan(p.y, p.x) - g.w, c = (fract(b / s + .5) - .5) * s, hole = max(.30 * R - r, r - R + .17); hole = max(hole, .035 + .05 * r - abs(r * sin(.5 * s - abs(c)))); d = max(d, -hole - .0); }
+  else if (g.z > 17.) { float s = 6.28318 / 6., b = atan(p.y, p.x) - g.w, c = (fract(b / s + .5) - .5) * s; d = max(d, .075 - length(vec2(cos(c), sin(c)) * r - vec2(R * .58, 0.))); }
+  vec2 q = vec2(d, abs(p.z) - thick) + .010; return min(max(q.x, q.y), 0.) + length(max(q, 0.)) - .010;
+}
+vec2 map(vec3 p) {
+  vec2 h = vec2(p.z + .42, 3.);
+  for (int j = 0; j < many; j++) {
+    int i = pick[j]; vec4 g = gears[i]; vec3 q = p - vec3(g.xy, i >= FRONT ? -.23 : i % 2 == 0 ? 0. : .03); float r = length(q.xy); if (r - g.z * ${STEP} - .1 > h.x) continue;
+    h = near(h, vec2(wheel(q, g, .055), i >= FRONT ? 7. : g.z < 22. ? 2. : 1.));
+    if (r < .4) { h = near(h, vec2(max(r - .085, abs(q.z) - .13), 2.)); h = near(h, vec2(length(vec3(q.xy, (q.z - .13) * 1.5)) - .052, 4.)); h = near(h, vec2(length(vec2(r - .062, q.z - .13)) - .013, 1.)); }
+  }
+  if (dial > .5 && p.z > -.1 && length(p.xy) < 1.6) {
+    vec3 q = p - vec3(0., 0., .30); float r = length(q.xy), a = atan(q.x, q.y), w = 6.28318 / 12., c = (fract(a / w + .5) - .5) * w; vec2 m = vec2(sin(c), cos(c)) * r;
+    h = near(h, vec2(length(max(vec2(abs(r - 1.33) - .035, abs(q.z) - .022), 0.)) - .010, 1.)); h = near(h, vec2(box(vec3(m - vec2(0., 1.20), q.z), vec3(.017, .095, .014), .006), 2.));
+    vec2 e = spin(q.xy, hands.x); h = near(h, vec2(box(vec3(e.x, e.y - .33, q.z - .05), vec3(.040 * (1.1 - e.y * .9), .43, .014), .008), 5.));
+    e = spin(q.xy, hands.y); h = near(h, vec2(box(vec3(e.x, e.y - .50, q.z - .10), vec3(.030 * (1.1 - e.y * .62), .63, .012), .008), 5.));
+    e = spin(q.xy, hands.z); h = near(h, vec2(box(vec3(e.x, e.y - .44, q.z - .145), vec3(.0075, .74, .007), .004), 6.)); h = near(h, vec2(length(vec3(q.xy, (q.z - .13) * 1.6)) - .062, 1.));
+  }
+  return h;
+}
+vec3 metal(vec3 base, vec3 n, vec3 d, float rough, float s, float ao) {
+  float f = pow(1. - max(0., dot(n, -d)), 5.); vec3 f0 = mix(base, vec3(1.), f), r = reflect(d, n); return f0 * (studio(r, rough, vec3(.018, .014, .014), vec3(.20, .17, .16)) * ao * (.35 + .65 * s) + vec3(1., .92, .8) * glint(n, -d, normalize(vec3(-.45, .75, .6)), rough) * s * 1.1);
+}
+vec3 scene(vec2 p) {
+  vec3 o = vec3(p * 3.05 + mouse * .25 + vec2(0., .18), 6.), d = normalize(vec3(p * .14 - mouse * .05 + vec2(0., -.03), -1.)), l = normalize(vec3(-.45, .75, .6));
+  vec2 at = (o + d * 6.1).xy; for (int i = 0; i < N; i++) if (many < 8 && length(at - gears[i].xy - vec2(.12, -.2)) < gears[i].z * ${STEP} + .42) pick[many++] = i;
+  Hit h = look(o, d, l, vec2(5.4, 8.), 56, vec2(1.1, 9.), .22); vec3 q = h.p, n = h.n, c; float s = h.lit, ao = h.open;
+  if (h.id < 0.) return plate * .05;
+  if (h.id < 1.5) { vec2 near_ = vec2(9.); for (int i = 0; i < FRONT; i++) { float w = length(q.xy - gears[i].xy); if (w < near_.x && w < gears[i].z * ${STEP} + .05) near_ = vec2(w, float(i)); } float ring = (hash(floor(near_.x * 260.)) - .5) * .05 * step(.6, n.z); c = metal(gold * (1. + ring * 3.), normalize(n + vec3(ring, -ring, 0.)), d, .30, s, ao); if (n.z > .6) { vec2 w = q.xy - gears[int(near_.y)].xy; float a = atan(w.y, w.x); c *= .72 + .95 * pow(abs(cos(a - .9 + mouse.x * .5)), 9.) + .35 * pow(abs(cos(a + .5)), 24.); } }
+  else if (h.id < 2.5) c = metal(vec3(.60, .62, .66), n, d, .2, s, ao);
+  else if (h.id < 3.5) {
+    vec2 g = q.xy * 4.2; g.x += .5 * mod(floor(g.y), 2.); vec2 id = floor(g), e = fract(g) - .5; float swirl = sin(length(e) * 70. + hash(id) * 6.) * .5 + .5; vec2 t = vec2(-e.y, e.x) / (length(e) + .01); n = normalize(vec3(t * (.05 + .05 * swirl) * smoothstep(.02, .2, length(e)) + e * .07, 1.));
+    c = metal(plate * (.85 + .3 * swirl), n, d, .42, s, ao) * 1.3;
+  } else if (h.id < 4.5) { float f = pow(1. - max(0., dot(n, -d)), 4.); c = vec3(.55, .008, .035) * (.35 + 1.6 * pow(max(0., dot(refract(d, n, .6), -l)), 3.)) * (.4 + .6 * s) + studio(reflect(d, n), .05, vec3(.01), vec3(.12)) * (.05 + .8 * f); }
+  else if (h.id < 5.5) c = metal(vec3(.035, .10, .42), n, d, .16, s, ao) * 1.7 + vec3(.004, .010, .04);
+  else if (h.id > 6.5) c = metal(gold * vec3(.34, .26, .24), n, d, .42, s, ao);
+  else c = vec3(.75, .07, .03) * (.25 + .75 * s * max(0., dot(n, l))) + .08 * studio(reflect(d, n), .2, vec3(0.), vec3(.1));
+  float away = length((p - vec2(0., .02)) * vec2(.30, .55)); return c * mix(1.25, .42, smoothstep(.1, .85, away));
+}`, () => {
+  const now = new Date(), part = now.getMilliseconds() / 1000, tick = trs.frozen != null ? 0 : 1 - Math.exp(-part * 16) * Math.cos(part * 42), s = now.getSeconds() - 1 + tick, m = now.getMinutes() + Math.max(0, s) / 60, h = now.getHours() % 12 + m / 60, turn = -(now.getMinutes() * 60 + s) * Math.PI * 2 / 240, full = Math.PI * 2;
+  return { gears: wheels.flatMap(w => [w.x, w.y, w.n, (turn * w.k + w.f) % full]), hands: [h / 12 * full, m / 60 * full, s / 60 * full], dial: trs.prop('dial', true) ? 1 : 0, gold: trs.light(trs.prop('color', '#e8b25c')), plate: trs.light(trs.prop('color2', '#3a2c2a')) };
+}, { bloom: .5, vignette: .3, maxPixels: 1500000, fps: 30 });
+</script>
+</body>
+</html>

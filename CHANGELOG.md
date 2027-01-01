@@ -3,7 +3,13 @@
 ## 1.5.0
 
 **Neu**
-- Zehn Panorama-Wallpaper: Ozean, Polarlicht, Umlaufbahn, Wolkenmeer, Seide, Tiefsee, Regenfenster, Flüssigmetall, Glaskugeln und Dünen. Jedes läuft als ein durchgehendes Bild über alle Monitore, auch wenn sie verschieden groß sind. Keines braucht Musik. Damit sind es 45 Wallpaper.
+- Zehn Panorama-Wallpaper: Ozean, Polarlicht, Umlaufbahn, Wolkenmeer, Seide, Tiefsee, Regenfenster, Flüssigmetall, Glaskugeln und Dünen. Jedes läuft als ein durchgehendes Bild über alle Monitore, auch wenn sie verschieden groß sind. Keines braucht Musik.
+- Zwölf neue 3D-Wallpaper, ebenfalls über alle Monitore und ohne Musik:
+  - Uhrwerk (zeigt deine Uhrzeit), Ringe und Murmelbahn
+  - Miniaturstadt (Tag und Nacht nach deiner Uhr), Himmelsinseln und Maschine
+  - Schwarzes Loch, Nachtzug und Aquarium (die Fische weichen der Maus aus)
+  - Glasbänder, Samt und Keramik und Stabwellen
+- Damit sind es 57 Wallpaper. Die Farben der neuen lassen sich in der App ändern.
 - Filter „Panorama“ in der Übersicht.
 - Eigene HTML-Wallpaper können mit `"span": true` ebenfalls über alle Monitore laufen.
 

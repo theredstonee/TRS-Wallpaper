@@ -1,0 +1,40 @@
+{
+  "title": "TRS Ringe",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Schwebende Ringe aus poliertem Metall drehen sich um eine leuchtende Perle, wie in einem Designstudio.",
+  "author": "TheRedStonee",
+  "tags": [
+    "panorama",
+    "3d",
+    "ruhig",
+    "abstrakt"
+  ],
+  "span": true,
+  "mouse": true,
+  "transition": "vortex",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Metall",
+      "type": "color",
+      "value": "#f0b98a"
+    },
+    {
+      "key": "color2",
+      "label": "Raum",
+      "type": "color",
+      "value": "#5e4358"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 250,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "title": "TRS Samt und Keramik",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Formen aus Samt, Keramik und Messing schweben in einem hellen Studio, ruhig wie eine Ausstellung.",
+  "author": "TheRedStonee",
+  "tags": [
+    "panorama",
+    "3d",
+    "ruhig",
+    "abstrakt"
+  ],
+  "span": true,
+  "mouse": true,
+  "transition": "page",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Raum",
+      "type": "color",
+      "value": "#e3a893"
+    },
+    {
+      "key": "color2",
+      "label": "Samt",
+      "type": "color",
+      "value": "#1f5f5b"
+    },
+    {
+      "key": "color3",
+      "label": "Keramik",
+      "type": "color",
+      "value": "#f3e6d4"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 250,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

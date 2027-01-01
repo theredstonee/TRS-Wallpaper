@@ -1,0 +1,41 @@
+{
+  "title": "TRS Aquarium",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Ein großes Aquarium über alle Monitore. Fischschwärme ziehen vorbei und weichen deiner Maus aus.",
+  "author": "TheRedStonee",
+  "tags": [
+    "panorama",
+    "3d",
+    "ruhig",
+    "natur",
+    "interaktiv"
+  ],
+  "span": true,
+  "mouse": true,
+  "transition": "melt",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Wasser",
+      "type": "color",
+      "value": "#1f8fa8"
+    },
+    {
+      "key": "color2",
+      "label": "Korallen",
+      "type": "color",
+      "value": "#ff7d5c"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 200,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

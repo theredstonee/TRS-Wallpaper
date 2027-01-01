@@ -1,0 +1,40 @@
+{
+  "title": "TRS Schwarzes Loch",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Ein schwarzes Loch krümmt das Licht der Sterne. Seine glühende Scheibe reicht über alle Monitore.",
+  "author": "TheRedStonee",
+  "tags": [
+    "panorama",
+    "3d",
+    "ruhig",
+    "weltraum"
+  ],
+  "span": true,
+  "mouse": true,
+  "transition": "vortex",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Glut",
+      "type": "color",
+      "value": "#ff9a4a"
+    },
+    {
+      "key": "color2",
+      "label": "Sternenstaub",
+      "type": "color",
+      "value": "#3a4fa8"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 250,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

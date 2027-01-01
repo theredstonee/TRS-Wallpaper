@@ -1,0 +1,37 @@
+{
+  "title": "TRS Uhrwerk",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Ein goldenes Uhrwerk aus echten Zahnrädern. Die Zeiger zeigen deine Uhrzeit, das Räderwerk läuft über alle Monitore.",
+  "author": "TheRedStonee",
+  "tags": [
+    "panorama",
+    "3d",
+    "ruhig",
+    "uhr"
+  ],
+  "span": true,
+  "mouse": true,
+  "transition": "vortex",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Gold",
+      "type": "color",
+      "value": "#e8b25c"
+    },
+    {
+      "key": "color2",
+      "label": "Platine",
+      "type": "color",
+      "value": "#3a2c2a"
+    },
+    {
+      "key": "dial",
+      "label": "Zeiger zeigen",
+      "type": "toggle",
+      "value": true
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Schwarzes Loch</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#020204;cursor:none}
+</style>
+</head>
+<body>
+<script>
+trs.sculpt(`
+uniform vec3 hot, dust; uniform float speed;
+vec2 map(vec3 p) { return vec2(1.); }
+vec3 heaven(vec3 d) {
+  vec3 c = vec3(0.), a = abs(d); vec2 q = a.z >= a.x && a.z >= a.y ? d.xy / a.z : a.x >= a.y ? d.zy / a.x + 7. : d.xz / a.y + 13.;
+  for (int i = 0; i < 2; i++) { vec2 g = q * (34. + 44. * float(i)), id = floor(g); vec2 h = hash2(id + float(i) * 19.); float k = hash(id + 5.), b = smoothstep(.74, 1., k); vec2 e = fract(g) - .2 - h * .6; c += mix(vec3(1., .72, .5), vec3(.65, .8, 1.), h.x) * b * b * (1.6 - .7 * float(i)) * exp(-dot(e, e) * (420. - 150. * float(i))) * 2.4; }
+  float band = exp(-pow(d.y * 2.4 + d.x * .9 - .25, 2.) * 2.2), n = noise(d * 3.1 + 3.) * .5 + noise(d * 6.7) * .3 + noise(d * 14.) * .2; c += dust * band * n * n * .62 + hot * band * pow(n, 5.) * .45; return c;
+}
+vec4 disc(vec3 q, vec3 d) {
+  float r = length(q.xz); if (r < 2.5 || r > 15.) return vec4(0.); float a = atan(q.z, q.x), t = time * speed * .9, w = 3. / pow(r, 1.5);
+  float one = fract(t * .05), v = 0.; for (int i = 0; i < 2; i++) { float f = fract(one + float(i) * .5), turn_ = a + (f * 20. + 9.) * w; vec2 u = vec2(cos(turn_), sin(turn_)); float n = noise(vec3(u * 2.6, r * 2.3 + float(i) * 9.)) * .5 + noise(vec3(u * 5.5, r * 6.2)) * .32 + noise(vec3(u * 9., r * 17.)) * .18; v += n * (1. - abs(f * 2. - 1.)); }
+  float lane = smoothstep(2.5, 3.1, r) * smoothstep(15., 5., r), dense = lane * smoothstep(.22, .78, v + .22 * smoothstep(7., 2.6, r)); vec3 way = normalize(vec3(-q.z, 0., q.x)); float fast = .58 / sqrt(r * .42), shift = 1. / (1. + fast * dot(way, d)); shift *= shift * shift;
+  float heat = pow(2.9 / r, 1.5); vec3 c = mix(hot * vec3(.62, .30, .22), mix(hot, vec3(1., .93, .84), .62), smoothstep(.06, .9, heat * (.55 + .45 * shift))); return vec4(c * (.22 + 2.1 * heat) * min(shift, 2.2) * dense * (.55 + .9 * v), clamp(dense * .92, 0., 1.));
+}
+vec3 scene(vec2 p) {
+  float s = .045 * sin(time * .05 * speed), k = .13; vec2 q = turn(-.20) * (p - vec2(.0, .03)); vec3 o = vec3(0., 2.35 + mouse.y * .8 + 9. * s, -24.); o.xz = turn(mouse.x * .12) * o.xz; vec3 f = normalize(-o), x = normalize(cross(vec3(0., 1., 0.), f)), y = cross(f, x), d = normalize(f + x * q.x * .80 + y * q.y * .80), v = d;
+  vec3 c = vec3(0.); float open = 1., h2 = dot(cross(o, d), cross(o, d)); bool gone = false; vec3 u = o + d * max(0., -dot(o, d) - 17.);
+  for (int i = 0; i < 110; i++) {
+    float r2 = dot(u, u), r = sqrt(r2); if (r < 1.02) { gone = true; break; } if (r > 17.5 && dot(u, v) > 0.) break;
+    float e = clamp((r - .9) * .17, .035, 1.1); if (abs(u.y) < 1.2 && abs(v.y) > .001) e = min(e, max(.06, abs(u.y / v.y) + .02)); vec3 w = u + v * e; v += -1.5 * h2 * u / (r2 * r2 * r) * e;
+    if (u.y * w.y < 0.) { vec4 g = disc(mix(u, w, u.y / (u.y - w.y)), normalize(v)); c += g.rgb * open; open *= 1. - g.a; if (open < .02) break; }
+    u = w;
+  }
+  if (!gone && open > .02) c += heaven(normalize(v)) * open; return c;
+}`, () => ({ hot: trs.light(trs.prop('color', '#ff9a4a')), dust: trs.light(trs.prop('color2', '#3a4fa8')), speed: trs.prop('speed', 100) / 100 }), { bloom: .42, vignette: .2, maxPixels: 1200000, fps: 30 });
+</script>
+</body>
+</html>

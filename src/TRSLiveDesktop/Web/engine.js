@@ -44,10 +44,19 @@
     const grow = link(FULL, `uniform sampler2D picture; uniform vec2 texel, size; out vec4 color;
       void main() { vec2 p = gl_FragCoord.xy / size; vec3 a = vec3(0.);
         for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) a += texture(picture, p + vec2(x, y) * texel).rgb * float((2 - abs(x)) * (2 - abs(y))); color = vec4(a / 16., 1.); }`);
-    const show = link(FULL, `uniform sampler2D picture, haze; uniform vec4 crop; uniform vec2 size; uniform float bloom, exposure, vignette, seed; out vec4 color;
+    const show = link(FULL, `uniform sampler2D picture, haze; uniform vec4 crop; uniform vec2 size; uniform float bloom, exposure, vignette, seed, smooth_; out vec4 color;
       float chance(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+      float weight(vec2 p) { vec3 c = texture(picture, p).rgb; return sqrt(dot(c, vec3(.3, .59, .11)) / (1. + dot(c, vec3(.3, .59, .11)))); }
+      vec3 soften(vec2 p) {
+        vec3 c = texture(picture, p).rgb; if (smooth_ < .5) return c;
+        vec2 t = 1. / vec2(textureSize(picture, 0)); float m = weight(p), a = weight(p + vec2(-.5, -.5) * t), b = weight(p + vec2(.5, -.5) * t), d = weight(p + vec2(-.5, .5) * t), e = weight(p + vec2(.5, .5) * t), low = min(m, min(min(a, b), min(d, e))), high = max(m, max(max(a, b), max(d, e)));
+        if (high - low < max(.02, high * .07)) return c;
+        vec2 way = vec2(-((a + b) - (d + e)), (a + d) - (b + e)); way = clamp(way / (min(abs(way.x), abs(way.y)) + max((a + b + d + e) * .03, .004)), -6., 6.) * t;
+        vec3 one = .5 * (min(texture(picture, p - way / 6.).rgb, 6.) + min(texture(picture, p + way / 6.).rgb, 6.)), two = one * .5 + .25 * (min(texture(picture, p - way * .5).rgb, 6.) + min(texture(picture, p + way * .5).rgb, 6.));
+        float k = sqrt(dot(two, vec3(.3, .59, .11)) / (1. + dot(two, vec3(.3, .59, .11)))); return k < low || k > high ? one : two;
+      }
       void main() {
-        vec2 uv = gl_FragCoord.xy / size, p = crop.xy + uv * crop.zw; vec3 c = texture(picture, p).rgb + texture(haze, p).rgb * bloom * .3;
+        vec2 uv = gl_FragCoord.xy / size, p = crop.xy + uv * crop.zw; vec3 c = soften(p) + texture(haze, p).rgb * bloom * .3;
         vec2 q = uv * 2. - 1.; c *= exposure * (1. - vignette * dot(q, q) * .5);
         float m = max(1e-5, max(c.r, max(c.g, c.b))), k = m < .5 ? m : .5 + .5 * (1. - exp(-(m - .5) * 2.)); c = mix(c / m * k, vec3(k), smoothstep(1., 9., m) * .75);
         c = mix(12.92 * c, 1.055 * pow(max(c, vec3(0.)), vec3(1. / 2.4)) - .055, step(.0031308, c));
@@ -78,7 +87,7 @@
         picture = target(w, h);
         for (let i = 0; i < 5; i++) { w = Math.max(2, w >> 1); h = Math.max(2, h >> 1); levels.push(target(w, h)); }
       },
-      finish({ pad = 0, bloom = .3, exposure = 1, vignette = 0 } = {}) {
+      finish({ pad = 0, bloom = .3, exposure = 1, vignette = 0, smooth = 0 } = {}) {
         gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
         levels.forEach((level, i) => pass(shrink, i ? levels[i - 1] : picture, level, () => gl.uniform1f(shrink.at('first'), i ? 0 : 1)));
         gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
@@ -88,7 +97,7 @@
           gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, levels[0].texture); gl.uniform1i(show.at('haze'), 1); gl.activeTexture(gl.TEXTURE0);
           const x = pad / picture.w, y = pad / picture.h;
           gl.uniform4f(show.at('crop'), x, y, 1 - 2 * x, 1 - 2 * y); gl.uniform2f(show.at('size'), element.width, element.height);
-          gl.uniform1f(show.at('bloom'), bloom); gl.uniform1f(show.at('exposure'), exposure); gl.uniform1f(show.at('vignette'), vignette); gl.uniform1f(show.at('seed'), Math.random() * 97);
+          gl.uniform1f(show.at('bloom'), bloom); gl.uniform1f(show.at('exposure'), exposure); gl.uniform1f(show.at('vignette'), vignette); gl.uniform1f(show.at('smooth_'), smooth); gl.uniform1f(show.at('seed'), Math.random() * 97);
         });
         if (drawn) { drawn(); drawn = null; }
       }
@@ -137,14 +146,54 @@
       gl.uniform2f(part.at('place'), s.left - pad * step, s.bottom - pad * step); gl.uniform1f(part.at('grain'), step); gl.uniform1f(part.at('time'), time);
       gl.uniform2f(part.at('mouse'), mouse.x, mouse.y); gl.uniform4f(part.at('stage'), ...s.stage); gl.uniform2f(part.at('size'), picture.w, picture.h);
       for (const [name, value] of Object.entries(values)) {
-        if (name in look || ['bloom', 'exposure', 'vignette'].includes(name)) continue;
-        if (Array.isArray(value)) gl['uniform' + value.length + 'fv'](part.at(name), value); else gl.uniform1f(part.at(name), value);
+        if (name in look || ['bloom', 'exposure', 'vignette', 'smooth'].includes(name)) continue;
+        if (value.length > 4) gl.uniform4fv(part.at(name + '[0]'), value); else if (Array.isArray(value)) gl['uniform' + value.length + 'fv'](part.at(name), value); else gl.uniform1f(part.at(name), value);
       }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      out.finish({ pad, bloom: values.bloom, exposure: values.exposure, vignette: s.shared ? 0 : values.vignette });
+      out.finish({ pad, bloom: values.bloom, exposure: values.exposure, vignette: s.shared ? 0 : values.vignette, smooth: values.smooth });
     });
     return { element, gl };
   };
+
+  // Skulptur
+  const SCULPT = `
+    vec2 map(vec3 p);
+    float box(vec3 p, vec3 b, float r) { vec3 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, max(q.y, q.z)), 0.) - r; }
+    float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+    float pill(vec3 p, vec3 a, vec3 b, float r) { vec3 q = p - a, c = b - a; return length(q - c * clamp(dot(q, c) / dot(c, c), 0., 1.)) - r; }
+    float melt(float a, float b, float k) { float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
+    vec2 near(vec2 a, vec2 b) { return a.x < b.x ? a : b; }
+    struct Hit { vec3 p, n; float t, id, lit, open; };
+    Hit look(vec3 o, vec3 d, vec3 l, vec2 span, int steps, vec2 lamp, float reach) {
+      Hit h; h.t = span.x; h.id = -1.; h.lit = 1.; h.open = 1.; h.n = vec3(0.); h.p = o; int phase = 0, k = 0; float s = .03, w = 1., v = 0.; vec3 q = o + d * h.t, e = vec3(0.);
+      for (int i = 0; i < steps + 30; i++) {
+        vec2 m = map(q);
+        if (phase == 0) {
+          if (m.x < .0006 * h.t) { h.id = m.y; h.p = q; phase = 1; }
+          else { h.t += m.x; if (h.t > span.y || i > steps) { h.t = span.y; h.p = o + d * span.y; break; } q = o + d * h.t; continue; }
+        } else if (phase == 1) { h.n += e * m.x; k++; if (k == 4) { h.n = normalize(h.n); phase = 2; k = 0; if (reach <= 0.) break; } }
+        else if (phase == 2) {
+          if (m.y > -1.5) v += (reach * (.12 + .88 * float(k) / 3.) - m.x) * w; w *= .62; k++;
+          if (k == 4) { h.open = clamp(1. - v * 1.15 / reach, 0., 1.); phase = 3; if (dot(h.n, l) <= 0.) { h.lit = 0.; break; } if (lamp.x <= 0.) break; }
+        } else { if (m.y > -1.5) h.lit = min(h.lit, lamp.y * m.x / s); s += clamp(m.x * .8, lamp.x * .012, lamp.x * .085); if (h.lit < .004 || s > lamp.x) break; }
+        if (phase == 1) { e = .5773 * (2. * vec3(((k + 3) >> 1) & 1, (k >> 1) & 1, k & 1) - 1.); q = h.p + e * .0016; }
+        else if (phase == 2) q = h.p + h.n * reach * (.12 + .88 * float(k) / 3.);
+        else q = h.p + h.n * .008 + l * s;
+      }
+      h.lit = clamp(h.lit, 0., 1.); h.lit *= h.lit * (3. - 2. * h.lit); return h;
+    }
+    float glint(vec3 n, vec3 v, vec3 l, float rough) { vec3 h = normalize(l + v); float a = rough * rough, a2 = a * a, nh = max(0., dot(n, h)), nl = max(0., dot(n, l)), nv = max(.03, dot(n, v)), k = a * .5 + .05, d = a2 / (PI * pow(nh * nh * (a2 - 1.) + 1., 2.)); return d * nl * .25 / ((nl * (1. - k) + k) * (nv * (1. - k) + k)); }
+    float panel(vec2 q, vec2 b, float s) { q = abs(q) - b; return smoothstep(s, -s, max(q.x, q.y)); }
+    vec3 studio(vec3 r, float rough, vec3 low, vec3 high) {
+      float s = .05 + rough * .75; vec3 c = mix(low, high, smoothstep(-.7, .9, r.y));
+      c += vec3(1., .97, .93) * panel(r.xz / max(.15, r.y + .25) - vec2(-.25, .35), vec2(.75, .42), s) * smoothstep(-.1, .25, r.y) * mix(3.4, 1.3, rough);
+      c += vec3(1., .93, .84) * panel(vec2(r.y - .12, atan(r.x, r.z) + 1.25), vec2(.62, .16), s * .7) * mix(2.6, .7, rough);
+      c += vec3(.78, .88, 1.) * panel(vec2(r.y - .05, atan(r.x, r.z) - 1.45), vec2(.55, .10), s * .7) * mix(2.2, .6, rough);
+      c += vec3(1., .96, .90) * smoothstep(.45, 1., r.z) * (.16 + .10 * r.y) * (1. + high * 2.);
+      return c;
+    }
+  `;
+  trs.sculpt = (fragment, uniforms, options = {}) => trs.paint(SCULPT + fragment, uniforms, { smooth: 1, ...options });
   trs.light = hex => trs.unit(hex).map(v => v ** 2.2);
 
   // Raum

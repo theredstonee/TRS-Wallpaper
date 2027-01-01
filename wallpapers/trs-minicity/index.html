@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Miniaturstadt</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#20222c;cursor:none}
+</style>
+</head>
+<body>
+<script>
+const clock = () => { const now = new Date(), mode = trs.prop('mode', 'clock'); return mode === 'day' ? 13 : mode === 'evening' ? 19.3 : mode === 'night' ? 23 : now.getHours() + now.getMinutes() / 60; };
+trs.sculpt(`
+uniform vec3 lamps; uniform float hour, traffic; float night, dusk;
+const float ROAD = 1.25, TILE = 4.;
+float home(vec2 id) { return hash(id + 3.7); }
+float tall(vec2 id) { float k = home(id), c = noise(id * .23 + 4.); return k < .16 ? 0. : .6 + min(3.9, 4.6 * k * c * c + step(.88, k) * 1.3 * c); }
+vec2 cars(vec3 p) {
+  vec2 h = vec2(9., 0.); if (p.y > .5) return vec2(p.y - .3, 0.);
+  for (int j = 0; j < 2; j++) {
+    vec3 q = j == 0 ? p : vec3(-p.z, p.y, p.x); float row = floor(q.z / TILE + .5), lane = q.z - row * TILE, side = sign(lane); if (abs(lane) > ROAD * .5) continue;
+    float gap = 3.4, x = q.x - side * time * (.55 + .25 * hash(row * 7. + side + float(j) * 31.)) + hash(row + side * 9. + float(j) * 17.) * 9., k = floor(x / gap), u = (fract(x / gap) - .5) * gap + (hash(vec2(k, row * 3. + side)) - .5) * 1.4;
+    if (hash(vec2(k * 1.7, row + side * 5. + float(j) * 40.)) > traffic) { h.x = min(h.x, .5); continue; }
+    vec3 c = vec3(u, p.y - .13, abs(lane) - .27); float d = min(box(c, vec3(.27, .065, .115), .045), box(c - vec3(-.03, .085, 0.), vec3(.15, .065, .095), .05)); h = near(h, vec2(d, 20. + hash(vec2(k, row + side + float(j) * 7.)) * 6.9 + (j == 0 ? 0. : 10.)));
+  }
+  return h;
+}
+vec2 map(vec3 p) {
+  if (p.y > 5.45) return vec2(p.y - 5.35, -2.);
+  vec2 h = vec2(p.y, 0.), id = floor(p.xz / TILE), q = p.xz - (id + .5) * TILE; float lot = TILE * .5 - ROAD * .5; vec2 e = abs(q) - lot; float border = -max(e.x, e.y);
+  vec2 s = clamp(floor(q / lot + 1.), 0., 1.), cell = id * 2. + s, o = q - (s - .5) * lot, u = abs(q) - lot, g = .5 * lot - abs(o); float k = home(cell), H = tall(cell), top = max(.8, H + .75), wall = border > 0. ? min(g.x, g.y) + .09 : min(min(u.x > 0. ? ROAD * .5 - u.x : 9., u.y > 0. ? ROAD * .5 - u.y : 9.) + ROAD * .5 + .09, length(max(vec2(u.x > 0. ? u.x : g.x, u.y > 0. ? u.y : g.y), 0.) + .09));
+  if (p.y > top) return vec2(min(wall, p.y - top + .06), -2.);
+  h = near(h, vec2(box(vec3(q.x, p.y, q.y), vec3(lot, .05, lot), .03), 1.));
+  float w = lot * .5 * (.66 + .16 * hash(cell + 9.));
+  if (H < .1) {
+    for (int i = 0; i < 4; i++) { vec2 t = (hash2(cell + float(i) * 5.3) - .5) * lot * .74; float r = .15 + .10 * hash(cell + float(i)); vec3 a = vec3(o - t, p.y).xzy; h = near(h, vec2(max(length(a.xz) - .025, a.y - .3), 4.)); a.y -= .30 + r * .6; h = near(h, vec2((length(a) - r - .02 * sin(a.x * 26.) * sin(a.y * 24.) * sin(a.z * 25.)) * .85, 3.)); }
+  } else {
+    vec3 a = vec3(o.x, p.y - H * .5, o.y); float kind = hash(cell + 21.);
+    if (kind < .55) { h = near(h, vec2(box(a, vec3(w, H * .5, w * .92), .03), 2.)); if (H > 1.5) h = near(h, vec2(box(a - vec3(0., H * .5 + .22, 0.), vec3(w * .62, .26, w * .58), .03), 2.)); h = near(h, vec2(box(a - vec3(w * .3, H * .5 + (H > 1.5 ? .52 : .06), -w * .2), vec3(.09, .07, .11), .01), 5.)); }
+    else if (kind < .78) h = near(h, vec2(max(length(a.xz) - w * .95, abs(a.y) - H * .5) - .0, 2.));
+    else { float L = min(H, 1.0); vec3 b = vec3(o.x, p.y - L * .36, o.y); h = near(h, vec2(box(b, vec3(w, L * .36, w * .8), .01), 2.)); b.y -= L * .36; float roof = max((abs(b.z) * .62 + b.y - w * .56) * .85, max(abs(b.x) - w * 1.04, -b.y)); h = near(h, vec2(roof, 6.)); }
+  }
+  vec2 z = abs(q) - lot + .10; vec3 post = vec3(z.x, p.y, mod(q.y, lot) - lot * .5); h = near(h, vec2(max(length(post.xz) - .016, p.y - .62), 5.)); h = near(h, vec2(length(post - vec3(.06, .63, 0.)) - .045, 7.));
+h = near(h, cars(p)); if (wall < h.x) h = vec2(wall, -2.); return vec2(h.x * .96, h.y);
+}
+vec3 scene(vec2 p) {
+  night = smoothstep(18., 20.6, hour) + 1. - smoothstep(5.4, 7.6, hour); dusk = smoothstep(16.6, 18.8, hour) * smoothstep(21., 19.2, hour) + smoothstep(5., 6.6, hour) * smoothstep(9., 7.2, hour);
+  vec3 d = normalize(vec3(-.62, -.74, -.72)), x = normalize(vec3(-d.z, 0., d.x)), y = cross(x, d) * 1.; vec2 pan = vec2(time * .10, sin(time * .03) * 1.5) + mouse * .5; vec3 o = -d * 26. + x * (p.x * 11.5 + pan.x) + y * (p.y * 11.5 + pan.y); o -= d * (o.y - 5.6) / d.y;
+  vec3 l = normalize(mix(vec3(-.72, .78, .32), vec3(-.9, .42, .15), dusk)); Hit h = look(o, d, l, vec2(.05, 10.5), 76, vec2(4.5, 12.), .42); vec3 q = h.p, n = h.n, r = reflect(d, n);
+  vec3 sun = mix(mix(vec3(2.1, 1.95, 1.7), vec3(2.3, 1.05, .5), dusk), vec3(.16, .25, .50), night), sky = mix(mix(vec3(.34, .44, .60), vec3(.38, .27, .40), dusk), vec3(.045, .075, .18), night), base = vec3(.2), glow = vec3(0.);
+  vec2 id = floor(q.xz / TILE), g = q.xz - (id + .5) * TILE; float lot = TILE * .5 - ROAD * .5; vec2 s = clamp(floor(g / lot + 1.), 0., 1.), cell = id * 2. + s, b = g - (s - .5) * lot; float k = hash(cell + 51.);
+  if (h.id < .5) {
+    base = vec3(.060, .062, .070); vec2 e = TILE * .5 - abs(g); float a = min(e.x, e.y), u = e.x < e.y ? q.z : q.x; bool cross_ = e.x < ROAD * .5 && e.y < ROAD * .5; if (!cross_) { base = mix(base, vec3(.62), smoothstep(.022, .012, a) * step(.45, fract(u * 1.6))); float m = max(e.x, e.y) - ROAD * .5; base = mix(base, vec3(.60), step(.06, m) * step(m, .26) * step(.5, fract(a * 6.5 + .2))); }
+  } else if (h.id < 1.5) { base = tall(cell) < .1 ? vec3(.11, .20, .06) * (.8 + .4 * noise(q.xz * 9.)) : vec3(.40, .38, .36); if (max(abs(g.x), abs(g.y)) > lot - .2) base = vec3(.44, .42, .40) * (.9 + .1 * step(.06, fract(q.x * 4.)) * step(.06, fract(q.z * 4.))); }
+  else if (h.id < 2.5) {
+    vec3 tone = k < .2 ? vec3(.74, .70, .64) : k < .4 ? vec3(.62, .30, .20) : k < .58 ? vec3(.24, .33, .42) : k < .75 ? vec3(.82, .66, .44) : k < .88 ? vec3(.50, .55, .52) : vec3(.85, .82, .78); base = tone;
+    if (abs(n.y) < .5) { float u = abs(n.x) > abs(n.z) ? q.z : q.x; if (abs(abs(n.x) - .7) < .22 && hash(cell + 21.) > .55) u = atan(b.y, b.x) * .6; vec2 w = vec2(u * 7.2, q.y * 5.4), wid = floor(w), f = fract(w); float pane = smoothstep(.16, .22, f.x) * smoothstep(.84, .78, f.x) * smoothstep(.18, .24, f.y) * smoothstep(.86, .80, f.y) * step(.18, q.y); float on = step(hash(wid + cell * 3.), .30 * night + .20 * dusk) ;
+      float fr = .06 + .8 * pow(1. - max(0., dot(n, -d)), 4.); base = mix(base, vec3(.035, .05, .07), pane); glow += pane * (sky * 1.1 * (fr + .25) * (1. - night * .6) + on * lamps * (.25 + 1.5 * hash(wid + 7.) * hash(wid + 7.)) * mix(vec3(1.), vec3(.8, .95, 1.3), step(.86, hash(wid + 2.)))); }
+    else base = mix(base * .6, vec3(.32), .5);
+  } else if (h.id < 3.5) base = mix(vec3(.07, .17, .04), vec3(.20, .27, .05), hash(cell + 77.)) * (1. + .5 * n.y); else if (h.id < 4.5) base = vec3(.13, .08, .05); else if (h.id < 5.5) base = vec3(.16, .17, .18);
+  else if (h.id < 6.5) base = (k < .5 ? vec3(.50, .14, .08) : vec3(.20, .22, .27)) * (.8 + .3 * step(.3, fract(b.y * 11.))); else if (h.id < 7.5) { base = vec3(.8); glow += lamps * night * 5.; }
+  else { float j = h.id >= 30. ? 1. : 0., c = h.id - 20. - j * 10., way = j < .5 ? q.x : q.z; base = c < 1.5 ? vec3(.70, .05, .03) : c < 2.8 ? vec3(.85, .83, .78) : c < 4. ? vec3(.04, .16, .42) : c < 5.2 ? vec3(.90, .50, .04) : vec3(.05, .055, .06); if (q.y > .20 && n.y < .7) base = vec3(.03, .04, .05);
+    vec3 a = j < .5 ? n : vec3(-n.z, n.y, n.x), v = j < .5 ? q : vec3(-q.z, q.y, q.x); float side = sign(v.z - floor(v.z / TILE + .5) * TILE); if (abs(a.x) > .6 && q.y < .17 && q.y > .08) glow += (a.x * side > 0. ? vec3(1., .92, .74) * 4. : vec3(1., .05, .02) * 2.2) * (.12 + night); glow += sky * pow(1. - max(0., dot(n, -d)), 3.) * .6; }
+  float nl = max(0., dot(n, l)); vec3 c = base * (sun * nl * h.lit + sky * (.35 + .65 * (n.y * .5 + .5)) * h.open + sun * .10 * h.open) + glow;
+  if (night > .01 && q.y < 2.5) { vec2 z = abs(g) - lot + .10; float v = mod(g.y, lot) - lot * .5, w = length(vec2(min(abs(z.x - .06), 9.), v)); c += base * lamps * night * 1.6 * exp(-w * w * 2.2 - max(0., q.y - .3) * 1.2) * (.3 + .7 * max(0., n.y)); float near_ = ROAD * .5 - (TILE * .5 - min(abs(g.x), 9.)); c += base * lamps * night * .10; }
+  return c * 1.05;
+}`, () => ({ hour: clock(), lamps: trs.light(trs.prop('color', '#ffc07a')), traffic: trs.prop('traffic', 70) / 100 }), { bloom: .4, vignette: .3, maxPixels: 1000000, fps: 25 });
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+{
+  "title": "TRS Nachtzug",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Jeder Monitor ist ein Zugfenster. Draußen ziehen Stadt, Wald und Fluss durch die Regennacht.",
+  "author": "TheRedStonee",
+  "tags": [
+    "panorama",
+    "3d",
+    "ruhig",
+    "stadt",
+    "regen"
+  ],
+  "span": true,
+  "mouse": true,
+  "transition": "strips",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Lampe",
+      "type": "color",
+      "value": "#ffb066"
+    },
+    {
+      "key": "color2",
+      "label": "Nacht",
+      "type": "color",
+      "value": "#33548f"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 200,
+      "value": 100,
+      "unit": "%"
+    },
+    {
+      "key": "rain",
+      "label": "Regen",
+      "type": "range",
+      "min": 0,
+      "max": 100,
+      "value": 60,
+      "unit": "%"
+    }
+  ]
+}

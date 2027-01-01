@@ -1,0 +1,46 @@
+{
+  "title": "TRS Miniaturstadt",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Eine kleine Modellstadt mit Autos, Bäumen und beleuchteten Fenstern. Tag und Nacht folgen deiner Uhr.",
+  "author": "TheRedStonee",
+  "tags": [
+    "panorama",
+    "3d",
+    "ruhig",
+    "stadt"
+  ],
+  "span": true,
+  "mouse": true,
+  "transition": "tiles",
+  "properties": [
+    {
+      "key": "mode",
+      "label": "Tageszeit",
+      "type": "select",
+      "options": {
+        "clock": "Wie deine Uhr",
+        "day": "Immer Tag",
+        "evening": "Immer Abend",
+        "night": "Immer Nacht"
+      },
+      "value": "clock"
+    },
+    {
+      "key": "color",
+      "label": "Fensterlicht",
+      "type": "color",
+      "value": "#ffc07a"
+    },
+    {
+      "key": "traffic",
+      "label": "Verkehr",
+      "type": "range",
+      "min": 0,
+      "max": 100,
+      "value": 70,
+      "unit": "%"
+    }
+  ]
+}

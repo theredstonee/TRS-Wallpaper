@@ -1,0 +1,41 @@
+{
+  "title": "TRS Himmelsinseln",
+  "type": "scene",
+  "file": "index.html",
+  "preview": "preview.png",
+  "description": "Schwebende Inseln mit Bäumen und Wasserfällen über einem Meer aus Wolken.",
+  "author": "TheRedStonee",
+  "tags": [
+    "panorama",
+    "3d",
+    "ruhig",
+    "natur",
+    "fantasie"
+  ],
+  "span": true,
+  "mouse": true,
+  "transition": "melt",
+  "properties": [
+    {
+      "key": "color",
+      "label": "Sonne",
+      "type": "color",
+      "value": "#ffb27a"
+    },
+    {
+      "key": "color2",
+      "label": "Himmel",
+      "type": "color",
+      "value": "#5f93d6"
+    },
+    {
+      "key": "speed",
+      "label": "Tempo",
+      "type": "range",
+      "min": 20,
+      "max": 200,
+      "value": 100,
+      "unit": "%"
+    }
+  ]
+}

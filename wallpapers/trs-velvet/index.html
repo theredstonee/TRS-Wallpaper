@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TRS Samt und Keramik</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#d9b3a6;cursor:none}
+</style>
+</head>
+<body>
+<script>
+const chance = n => { const v = Math.sin(n * 91.73 + 4.1) * 43758.5; return v - Math.floor(v); };
+const place = t => {
+  const spot = [], pose = [];
+  for (let k = 0; k < 18; k++) { const row = Math.floor(k / 9), a = .5 * Math.sin(t * .17 + k) + k * 1.3, b = .45 * Math.sin(t * .13 + k * 2) + .25; spot.push((k % 9 - 4) * 1.62 + (row - .5) * .8 + (chance(k) - .5) * .35, (row - .5) * 1.62 + (chance(k + 40) - .5) * .55 + .1 * Math.sin(t * .35 + k * 1.7), .05 + .45 * chance(k + 80), .88 + .62 * chance(k + 120)); pose.push(Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b)); }
+  return { spot, pose };
+};
+trs.sculpt(`
+uniform vec3 room, cloth, clay; const int N = 18; uniform vec4 spot[N], pose[N]; int pick[10], many = 0;
+vec3 face(vec3 q, int i) { vec4 a = pose[i]; q.xz = vec2(a.x * q.x - a.y * q.z, a.y * q.x + a.x * q.z); q.xy = vec2(a.z * q.x - a.w * q.y, a.w * q.x + a.z * q.y); return q; }
+float shape(vec3 q, int kind) {
+  if (kind == 0) return length(q) - .46;
+  if (kind == 1) return length(vec2(length(q.xy) - .36, q.z)) - .135;
+  if (kind == 2) { vec2 w = vec2(length(q.xz) - .30, abs(q.y) - .36); return length(max(w + .07, 0.)) + min(max(w.x + .07, w.y + .07), 0.) - .07; }
+  if (kind == 3) { float a = length(vec2(q.x, max(q.y, 0.))); return length(max(vec2(abs(a - .34) - .11, max(abs(q.z) - .17, -q.y - .42)) + .03, 0.)) - .03; }
+  if (kind == 4) { float y = clamp(q.y, -.30, .30); return length(vec3(q.x, q.y - y, q.z)) - .185; }
+  if (kind == 5) { float y = q.y + .36; vec2 w = vec2(length(q.xz) - .40 * (1. - y / .82), -y); return max(w.x * .88, w.y) - .035; }
+  if (kind == 6) return max(length(q) - .48, q.y - .02) - .012;
+  return box(q, vec3(.34), .09);
+}
+vec2 map(vec3 p) {
+  vec2 h = vec2(p.z + 1.25, 0.);
+  for (int j = 0; j < many; j++) { int i = pick[j]; vec3 q = p - spot[i].xyz; float s = spot[i].w, far = length(q) - .62 * s; if (far > h.x) continue; if (far > .55) { h = vec2(min(h.x, far), h.y); if (far < h.x + .001) h.y = float(i) + 1.; continue; } q = face(q, i); h = near(h, vec2(shape(q / s, i % 8) * s, float(i) + 1.)); }
+  return h;
+}
+vec3 scene(vec2 p) {
+  vec3 o = vec3(p * 3.0 + mouse * .22, 6.), d = normalize(vec3(p * .12 - mouse * .035, -1.)), l = normalize(vec3(-.42, .52, .74)), at = o + d * 6.;
+  for (int i = 0; i < N; i++) { vec2 e = at.xy - spot[i].xy, w = normalize(vec2(.42, -.52)); float u = clamp(dot(e, w), 0., 1.7); if (many < 10 && length(e - w * u) < .62 * spot[i].w + .36) pick[many++] = i; }
+  Hit h = look(o, d, l, vec2(4.2, 7.9), 52, vec2(2.6, 6.5), .34); vec3 q = h.p, n = h.n, r = reflect(d, n), c; float nl = max(0., dot(n, l)), nv = max(0., dot(n, -d)), rim = 1. - nv;
+  float sweep = .5 + .5 * sin(q.x * .55 + 1.) ; vec3 wall = mix(room, mix(room, clay, .35), sweep), sky = mix(room * .75, vec3(1., .95, .92), .5 + .5 * n.y) * .55;
+  if (h.id < .5) { c = wall * (nl * h.lit * 1.02 + .40 * h.open) * mix(1.08, .72, smoothstep(.3, 1.1, length(p * vec2(.3, .9) + vec2(.1, -.15)))); return c; }
+  int i = int(h.id - .5); float kind = mod(float(i) * 5. + floor(float(i) / 8.), 4.); vec3 e = q - spot[i].xyz; e = face(e, i);
+  if (kind < 1.) { float pile = noise(e * 70.) * .6 + noise(e * 160.) * .4, lay = noise(e * 5.); vec3 v = cloth * (.75 + .5 * lay); c = v * (nl * h.lit * .75 + sky * h.open) * (.72 + .5 * pile) + mix(v, vec3(1.), .30) * pow(rim, 2.2) * (.55 + .55 * h.lit) * (.65 + .6 * pile) * h.open * 1.1; }
+  else if (kind < 2.) { float f = .04 + .96 * pow(rim, 5.); vec3 v = clay * (.97 + .05 * noise(e * 9.)); float dot_ = smoothstep(.79, .82, hash(floor(e * 46.))) * .10; c = v * (1. - dot_) * (nl * h.lit * 1.05 + sky * h.open) + studio(r, .10, room * .15, room * .6 + .2) * f * (.4 + .6 * h.open) * 1.25 + glint(n, -d, l, .22) * h.lit * .35; }
+  else if (kind < 3.) { vec3 b = mix(vec3(.86, .58, .24), vec3(1.), pow(rim, 5.)); c = b * (studio(r, .18, room * .16, room * .72) * (.35 + .65 * h.open) + glint(n, -d, l, .22) * h.lit * .8); }
+  else { vec3 v = mix(room * vec3(.95, .46, .36), room, .18); float f = .03 + .5 * pow(rim, 5.); c = v * (nl * h.lit * 1.05 + sky * h.open) + studio(r, .55, room * .2, room * .6) * f * h.open; }
+  return c;
+}`, (delta, time) => ({ room: trs.light(trs.prop('color', '#e3a893')), cloth: trs.light(trs.prop('color2', '#1f5f5b')), clay: trs.light(trs.prop('color3', '#f3e6d4')), ...place(time * trs.prop('speed', 100) / 100) }), { bloom: .18, vignette: 0, maxPixels: 1150000, fps: 30 });
+</script>
+</body>
+</html>
