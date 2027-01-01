@@ -10,7 +10,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>TRSLiveDesktop</AssemblyName>
     <RootNamespace>TRSLiveDesktop</RootNamespace>
-    <Version>1.4.0</Version>
+    <Version>1.4.1</Version>
     <Authors>TheRedStonee</Authors>
     <Company>TheRedStonee</Company>
     <Product>TRS Live Desktop</Product>

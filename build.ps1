@@ -4,7 +4,7 @@
 
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
-$version = "1.4.0"
+$version = "1.4.1"
 $publish = Join-Path $root "publish"
 $dist = Join-Path $root "dist"
 $assets = Join-Path $root "build\installer"
@@ -41,7 +41,7 @@ if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
 
 # Prüfsummen
 $files = Get-ChildItem $dist -File | Where-Object { $_.Name -like "*-$version.*" }
-$files | Get-FileHash -Algorithm SHA256 |
-    ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } |
-    Set-Content "$dist\SHA256SUMS.txt" -Encoding ascii
+$sums = $files | Get-FileHash -Algorithm SHA256 |
+    ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" }
+[IO.File]::WriteAllText("$dist\SHA256SUMS.txt", ($sums -join "`n") + "`n")
 Write-Host "Done: $dist" -ForegroundColor Green

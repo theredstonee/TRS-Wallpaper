@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.1
+
+**Behoben**
+- `SHA256SUMS.txt` lässt sich jetzt auch unter Linux und in Git Bash direkt prüfen.
+
+Die App ist sonst gleich wie 1.4.0.
+
 ## 1.4.0
 
 **Neu**
